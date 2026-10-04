@@ -1,7 +1,33 @@
-# custom-validators
+# @mother-ofall-demos/custom-validators
 
 A lightweight library of reusable validation checks and checksum algorithms for JavaScript and
 TypeScript applications.
+
+## Installation
+
+This private package is hosted in the `mother-ofall-demos` organization on GitHub Packages.
+In the consuming project's `.npmrc`, route the organization scope to GitHub Packages:
+
+```ini
+@mother-ofall-demos:registry=https://npm.pkg.github.com
+```
+
+Authenticate with your GitHub username and a personal access token (classic) with `read:packages`
+as the password. Your account must also have access to the package:
+
+```sh
+npm login --scope=@mother-ofall-demos --auth-type=legacy --registry=https://npm.pkg.github.com
+npm install @mother-ofall-demos/custom-validators
+```
+
+Keep credentials in your user npm configuration, outside the repository. Public development
+dependencies continue to use npm's public registry.
+
+For installation in another repository's GitHub Actions workflow, grant that repository access
+under the package's **Manage Actions access** settings. Configure `actions/setup-node` with
+`registry-url: https://npm.pkg.github.com` and `scope: '@mother-ofall-demos'`, give the installing
+job `packages: read` permission, and pass `${{ secrets.GITHUB_TOKEN }}` as `NODE_AUTH_TOKEN` to
+`npm ci` or `npm install`.
 
 ## Usage
 
@@ -12,7 +38,7 @@ and returns a boolean. It does not narrow the input's type, because a rejected v
 be a number, such as `3.14`.
 
 ```ts
-import { isInteger } from 'custom-validators';
+import { isInteger } from '@mother-ofall-demos/custom-validators';
 
 isInteger(42); // true
 isInteger(-7); // true
@@ -35,7 +61,7 @@ All ASCII spaces (` `) and hyphens (`-`) are removed before checking, so grouped
 accepted. Other characters, including tabs, newlines, and Unicode digits, return `false`.
 
 ```ts
-import { isCorrectCreditCardNumber } from 'custom-validators';
+import { isCorrectCreditCardNumber } from '@mother-ofall-demos/custom-validators';
 
 isCorrectCreditCardNumber('4111111111111111'); // true
 isCorrectCreditCardNumber('4111 1111 1111 1111'); // true
@@ -137,8 +163,8 @@ The package ships `.d.ts` declarations for the entry point and source modules al
 JavaScript. Both `types` and `exports.types` in `package.json` expose `dist/index.d.ts` to TypeScript
 consumers, so a separate `@types` package is unnecessary. Re-export public interfaces and type
 aliases from the root `index.ts` using `export type`; consumers can then import them with
-`import type` from `custom-validators`. Types are erased from the JavaScript output and retained
-in the declarations.
+`import type` from `@mother-ofall-demos/custom-validators`. Types are erased from the JavaScript
+output and retained in the declarations.
 
 ## GitHub Actions
 
@@ -172,33 +198,28 @@ Dependabot keeps those pins current.
 
 ### Configure publishing
 
-The `Release` workflow publishes the public package to npm, then creates a GitHub release with
-generated notes and the published tarball. Configure authentication before pushing a release tag.
+The `Release` workflow publishes `@mother-ofall-demos/custom-validators` to
+`https://npm.pkg.github.com`, then creates a GitHub release with generated notes. Package tarballs
+are distributed through the private registry; GitHub releases contain only release notes.
 
-For an existing npm package, configure a GitHub Actions trusted publisher in the package's npm
-settings with these exact values:
+The publishing job uses the automatically supplied `GITHUB_TOKEN` with `packages: write`
+permission. Create the `github-packages` environment under GitHub repository settings and configure
+any deployment protection rules there before pushing a release tag. No additional token secret
+or npm trusted publisher is needed.
 
-| Setting           | Value                |
-| ----------------- | -------------------- |
-| Organization/user | `Mother-ofall-Demos` |
-| Repository        | `custom-validators`  |
-| Workflow filename | `release.yml`        |
-| Environment       | `npm`                |
-| Allowed actions   | Allow `npm publish`  |
+In the organization's **Settings → Packages → Package Creation**, allow private packages.
+GitHub Packages creates new npm packages with **Private** visibility. Visibility is controlled
+in the package's GitHub settings; retain **Private** there and grant the required organization
+teams read access. The `repository` field in `package.json` links the package to this repository.
+If the package already exists, ensure this repository has write access under **Manage Actions
+access**, especially if automatic permission inheritance is disabled for the organization.
+See [GitHub's npm registry documentation](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry)
+and [package access settings](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility).
 
-Create the `npm` environment under GitHub repository settings. Deployment protection rules can
-be added there if releases need approval. The workflow uses npm's OIDC trusted publishing and
-automatically generated provenance; no npm token is required once trusted publishing is configured.
-See [npm's trusted publishing instructions](https://docs.npmjs.com/trusted-publishers/).
-
-For the first publication of a new package, or when trusted publishing is unavailable, add a
-granular npm token with publish access as the `NPM_TOKEN` secret in the `npm` environment. The token
-must support noninteractive publishing under your npm account's authentication settings. After
-the first publication, configure the trusted publisher and remove the token secret.
-
-The publishing job checks that `.nvmrc` supplies npm 11.5.1 or later in the supported npm 11 release
-line. All build, test, and package installation steps run in jobs without publishing permissions;
-the publishing job downloads the verified tarball and disables lifecycle scripts.
+The release validation checks the organization scope, registry, restricted access configuration,
+and package versions before building. All build, test, and package installation steps run in jobs
+without publishing permissions; the publishing job downloads the verified tarball and disables
+lifecycle scripts.
 
 ### Publish a version
 
@@ -218,12 +239,15 @@ git tag 0.0.2
 git push origin 0.0.2
 ```
 
-The existing `0.0.1` package version can be released by tagging its merged commit `0.0.1`.
+The tagged commit must include the GitHub Packages configuration. If `0.0.1` already points to the
+old publishing workflow, bump the package version and push a new matching tag, such as `0.0.2`.
+Rerunning an old release run uses the workflow from its original tagged commit.
 Tags use stable `MAJOR.MINOR.PATCH` versions without a prefix. The release workflow rejects tags
 that do not match both package versions in `package-lock.json` and `package.json`, tags with leading
 zeros or prerelease suffixes, and commits that have not been merged into the repository's default
 branch. Any failed check prevents publishing.
 
 Only tag pushes trigger publishing; creating a GitHub release from the UI does not trigger it.
-Each npm version can be published once. If publishing succeeds but GitHub release creation fails,
-rerun only the failed GitHub release job rather than trying to publish the npm version again.
+Each package version can be published once. If publishing succeeds but GitHub release creation
+fails, rerun only the failed GitHub release job rather than trying to publish the package version
+again.
