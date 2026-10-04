@@ -1,46 +1,48 @@
 {
-  "name": "custom-validators",
-  "version": "0.0.1",
-  "description": "A lightweight library of reusable validation checks and algorithms, including Luhn and other checksum-based validators, designed for easy integration into JavaScript and TypeScript applications.",
-  "keywords": [
-    "checksum",
-    "checksum-algorithm",
-    "custom-validation",
-    "data-validation",
-    "javascript",
-    "luhn",
-    "luhn-algorithm",
-    "nodejs",
-    "npm",
-    "npm-package",
-    "typescript",
-    "utilities",
-    "utility-library",
-    "validation",
-    "validator"
-  ],
-  "homepage": "https://github.com/Mother-ofall-Demos/custom-validators#readme",
-  "bugs": {
-    "url": "https://github.com/Mother-ofall-Demos/custom-validators/issues"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/Mother-ofall-Demos/custom-validators.git"
-  },
-  "license": "MIT",
-  "author": "Anastasios Tsalmas",
-  "type": "module",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "engines": {
-    "node": "^22.0.0 || ^24.0.0",
-    "npm": "^10.0.0 || ^11.0.0"
-  },
-  "devDependencies": {
-    "husky": "^9.1.7",
-    "prettier": "^3.9.9",
-    "typescript": "^7.0.2"
-  }
+    "name": "custom-validators",
+    "version": "0.0.1",
+    "description": "A lightweight library of reusable validation checks and algorithms, including Luhn and other checksum-based validators, designed for easy integration into JavaScript and TypeScript applications.",
+    "keywords": [
+        "checksum",
+        "checksum-algorithm",
+        "custom-validation",
+        "data-validation",
+        "javascript",
+        "luhn",
+        "luhn-algorithm",
+        "nodejs",
+        "npm",
+        "npm-package",
+        "typescript",
+        "utilities",
+        "utility-library",
+        "validation",
+        "validator"
+    ],
+    "homepage": "https://github.com/Mother-ofall-Demos/custom-validators#readme",
+    "bugs": {
+        "url": "https://github.com/Mother-ofall-Demos/custom-validators/issues"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Mother-ofall-Demos/custom-validators.git"
+    },
+    "license": "MIT",
+    "author": "Anastasios Tsalmas",
+    "type": "module",
+    "main": "index.js",
+    "scripts": {
+        "format": "prettier . --check",
+        "format:fix": "prettier . --write",
+        "test": "echo \"Error: no test specified\" && exit 1"
+    },
+    "engines": {
+        "node": "^22.0.0 || ^24.0.0",
+        "npm": "^10.0.0 || ^11.0.0"
+    },
+    "devDependencies": {
+        "husky": "^9.1.7",
+        "prettier": "^3.9.9",
+        "typescript": "^7.0.2"
+    }
 }
