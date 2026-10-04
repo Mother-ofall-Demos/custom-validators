@@ -85,9 +85,9 @@ jobs:
                   npm install --prefix "$RUNNER_TEMP/consumer" --ignore-scripts \
                       --no-package-lock --no-audit --no-fund "$RUNNER_TEMP/package/"*.tgz
                   cd "$RUNNER_TEMP/consumer"
-                  node --input-type=module -e "await import('custom-validators');"
-                  node -e "require('custom-validators');"
-                  printf "import * as validators from 'custom-validators';\nvoid validators;\n" > consumer.mts
+                  node --input-type=module -e "await import('@mother-ofall-demos/custom-validators');"
+                  node -e "require('@mother-ofall-demos/custom-validators');"
+                  printf "import * as validators from '@mother-ofall-demos/custom-validators';\nvoid validators;\n" > consumer.mts
                   "$GITHUB_WORKSPACE/node_modules/.bin/tsc" --noEmit --strict \
                       --module NodeNext --target ES2022 consumer.mts
 
