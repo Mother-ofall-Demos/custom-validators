@@ -165,7 +165,7 @@ Commit the version changes and merge through a passing PR. From the updated defa
 and push the matching tag:
 
 ```sh
-git switch develop
+git switch master
 git pull --ff-only
 git tag 0.0.2
 git push origin 0.0.2
