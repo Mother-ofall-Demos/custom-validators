@@ -71,6 +71,7 @@ branch, line, and statement coverage. Coverage does not replace assertions about
 Reports are generated in `coverage/`, including `coverage/index.html` and `coverage/lcov.info`, and
 are ignored by Git.
 
-There are no validator implementations or unit tests yet. Test commands deliberately fail when no
-tests are found, so missing or incorrectly named suites cannot silently pass. Add the first
-implementation and its colocated suite before running the pre-push checks.
+A sanity test in `src/index.unit.test.ts` verifies that the library entry point loads successfully.
+There are no validator implementations yet; add a colocated unit test suite for each new implementation.
+Test commands deliberately fail when no tests are found, so missing or incorrectly named suites
+cannot silently pass.
