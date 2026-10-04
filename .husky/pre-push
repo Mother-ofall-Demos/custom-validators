@@ -1,0 +1,5 @@
+npm run concurrently -- --kill-others-on-fail \
+    --names "FORMAT,TYPECHECK" \
+    -c auto \
+    "npm run format" \
+    "npm run tsc"
