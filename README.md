@@ -28,6 +28,28 @@ Non-number inputs, including bigints and boxed numbers, return `false`. This fol
 the safe range can pass, and floating-point rounding may already have occurred before the check.
 Use `Number.isSafeInteger` when safe-integer precision is required.
 
+### `isCorrectCreditCardNumber(cardNumber: string): boolean`
+
+Checks whether a card number contains exactly 16 ASCII digits and satisfies the Luhn checksum.
+All ASCII spaces (` `) and hyphens (`-`) are removed before checking, so grouped numbers are
+accepted. Other characters, including tabs, newlines, and Unicode digits, return `false`.
+
+```ts
+import { isCorrectCreditCardNumber } from 'custom-validators';
+
+isCorrectCreditCardNumber('4111111111111111'); // true
+isCorrectCreditCardNumber('4111 1111 1111 1111'); // true
+isCorrectCreditCardNumber('5555-5555-5555-4444'); // true
+isCorrectCreditCardNumber('4111111111111112'); // false (incorrect checksum)
+isCorrectCreditCardNumber('378282246310005'); // false (15 digits)
+isCorrectCreditCardNumber('411111111111111a'); // false (contains a letter)
+isCorrectCreditCardNumber(''); // false
+```
+
+The input must be a string. Card numbers with any digit count other than 16 return `false`, even
+if they have a valid Luhn checksum. This validates format and checksum only; it does not confirm
+that a card was issued or is usable. For example, `'0000000000000000'` passes the checksum.
+
 ## Development
 
 Use the Node.js version in `.nvmrc` (`nvm use`), then install dependencies with `npm ci`.
