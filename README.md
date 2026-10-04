@@ -3,6 +3,31 @@
 A lightweight library of reusable validation checks and checksum algorithms for JavaScript and
 TypeScript applications.
 
+## Usage
+
+### `isInteger(value: unknown): boolean`
+
+Checks whether a value is a finite, whole-number primitive without coercing it. Accepts any input
+and returns a boolean. It does not narrow the input's type, because a rejected value can still
+be a number, such as `3.14`.
+
+```ts
+import { isInteger } from 'custom-validators';
+
+isInteger(42); // true
+isInteger(-7); // true
+isInteger(0); // true (also accepts -0)
+isInteger(3.14); // false
+isInteger('42'); // false
+isInteger(NaN); // false
+isInteger(Infinity); // false
+```
+
+Non-number inputs, including bigints and boxed numbers, return `false`. This follows
+`Number.isInteger` semantics and does not guarantee safe-integer precision. Integers outside
+the safe range can pass, and floating-point rounding may already have occurred before the check.
+Use `Number.isSafeInteger` when safe-integer precision is required.
+
 ## Development
 
 Use the Node.js version in `.nvmrc` (`nvm use`), then install dependencies with `npm ci`.
@@ -72,8 +97,8 @@ branch, line, and statement coverage. Coverage does not replace assertions about
 Reports are generated in `coverage/`, including `coverage/index.html` and `coverage/lcov.info`, and
 are ignored by Git.
 
-A sanity test in `src/index.unit.test.ts` verifies that the library entry point loads successfully.
-There are no validator implementations yet; add a colocated unit test suite for each new implementation.
+A sanity test in `src/index.unit.test.ts` verifies the library's public `isInteger` export.
+Add a colocated unit test suite for each new implementation.
 Test commands deliberately fail when no tests are found, so missing or incorrectly named suites
 cannot silently pass.
 
