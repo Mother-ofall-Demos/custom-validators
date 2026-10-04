@@ -1,0 +1,74 @@
+{
+    "name": "custom-validators",
+    "version": "0.0.1",
+    "description": "A lightweight library of reusable validation checks and algorithms, including Luhn and other checksum-based validators, designed for easy integration into JavaScript and TypeScript applications.",
+    "keywords": [
+        "checksum",
+        "checksum-algorithm",
+        "custom-validation",
+        "data-validation",
+        "javascript",
+        "luhn",
+        "luhn-algorithm",
+        "nodejs",
+        "npm",
+        "npm-package",
+        "typescript",
+        "utilities",
+        "utility-library",
+        "validation",
+        "validator"
+    ],
+    "homepage": "https://github.com/Mother-ofall-Demos/custom-validators#readme",
+    "bugs": {
+        "url": "https://github.com/Mother-ofall-Demos/custom-validators/issues"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Mother-ofall-Demos/custom-validators.git"
+    },
+    "license": "MIT",
+    "author": "Anastasios Tsalmas",
+    "type": "module",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        }
+    },
+    "files": [
+        "dist"
+    ],
+    "publishConfig": {
+        "access": "public",
+        "registry": "https://registry.npmjs.org/"
+    },
+    "scripts": {
+        "build": "npm run clean && tsc --project tsconfig.build.json",
+        "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+        "format": "prettier . --check",
+        "format:fix": "prettier . --write",
+        "test": "vitest run",
+        "test:watch": "vitest --watch",
+        "test:coverage": "vitest run --coverage",
+        "tsc": "tsc --noEmit",
+        "prepack": "npm run build",
+        "prepare": "husky",
+        "concurrently": "concurrently"
+    },
+    "engines": {
+        "node": "^22.12.0 || ^24.0.0",
+        "npm": "^10.0.0 || ^11.0.0"
+    },
+    "devDependencies": {
+        "@types/node": "22.20.5",
+        "@vitest/coverage-v8": "5.0.3",
+        "concurrently": "^10.0.5",
+        "husky": "^9.1.7",
+        "prettier": "^3.9.9",
+        "typescript": "^7.0.2",
+        "vitest": "5.0.3"
+    }
+}

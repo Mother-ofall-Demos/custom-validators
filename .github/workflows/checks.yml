@@ -1,0 +1,101 @@
+name: Checks
+
+on:
+    workflow_call:
+        inputs:
+            cache:
+                description: Whether npm's download cache can be used
+                type: boolean
+                default: true
+            upload-package:
+                description: Retain the verified package for publishing
+                type: boolean
+                default: false
+
+permissions:
+    contents: read
+
+env:
+    HUSKY: '0'
+
+defaults:
+    run:
+        shell: bash
+
+jobs:
+    check:
+        name: ${{ matrix.name }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - name: Node 22.12.0
+                      node-version: '22.12.0'
+                      artifact: node-22
+                      upload-package: false
+                    - name: Node from .nvmrc
+                      node-version: ''
+                      artifact: node-nvmrc
+                      upload-package: true
+        steps:
+            - name: Check out source
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Set up Node.js
+              uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+              with:
+                  node-version: ${{ matrix.node-version }}
+                  node-version-file: .nvmrc
+                  cache: ${{ inputs.cache && 'npm' || '' }}
+                  package-manager-cache: false
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Check formatting
+              run: npm run format
+
+            - name: Check TypeScript
+              run: npm run tsc
+
+            - name: Test with 100% coverage
+              id: coverage
+              run: npm run test:coverage
+
+            - name: Upload coverage reports
+              if: ${{ !cancelled() && steps.coverage.outcome != 'skipped' }}
+              uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+              with:
+                  name: coverage-${{ matrix.artifact }}
+                  path: coverage/
+                  if-no-files-found: ignore
+                  retention-days: 14
+
+            - name: Build package
+              run: npm run build
+
+            - name: Verify packed JavaScript and TypeScript entry points
+              run: |
+                  mkdir -p "$RUNNER_TEMP/package" "$RUNNER_TEMP/consumer"
+                  npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/package"
+                  npm install --prefix "$RUNNER_TEMP/consumer" --ignore-scripts \
+                      --no-package-lock --no-audit --no-fund "$RUNNER_TEMP/package/"*.tgz
+                  cd "$RUNNER_TEMP/consumer"
+                  node --input-type=module -e "await import('custom-validators');"
+                  node -e "require('custom-validators');"
+                  printf "import * as validators from 'custom-validators';\nvoid validators;\n" > consumer.mts
+                  "$GITHUB_WORKSPACE/node_modules/.bin/tsc" --noEmit --strict \
+                      --module NodeNext --target ES2022 consumer.mts
+
+            - name: Upload verified package
+              if: ${{ inputs.upload-package && matrix.upload-package }}
+              uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+              with:
+                  name: npm-package
+                  path: ${{ runner.temp }}/package/*.tgz
+                  if-no-files-found: error
+                  retention-days: 7
