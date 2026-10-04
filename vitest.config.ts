@@ -11,7 +11,7 @@ export default defineConfig({
         unstubGlobals: true,
         coverage: {
             provider: 'v8',
-            include: ['src/**/*.ts'],
+            include: ['index.ts', 'src/**/*.ts'],
             exclude: ['**/*.{test,spec}.ts', '**/*.d.ts'],
             reporter: ['text', 'html', 'lcov'],
             thresholds: {
