@@ -31,6 +31,9 @@ job `packages: read` permission, and pass `${{ secrets.GITHUB_TOKEN }}` as `NODE
 
 ## Usage
 
+See the [API reference](docs/API.md) for all public validators, IBAN exports, and internal
+utilities, including parameters, return values, edge cases, and examples.
+
 ### `isInteger(value: unknown): boolean`
 
 Checks whether a value is a finite, whole-number primitive without coercing it. Accepts any input
