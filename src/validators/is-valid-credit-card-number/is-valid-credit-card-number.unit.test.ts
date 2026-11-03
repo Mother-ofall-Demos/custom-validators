@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { isCorrectCreditCardNumber } from './is-correct-credit-card-number.ts';
+import { isValidCreditCardNumber } from './is-valid-credit-card-number.ts';
 
-describe('isCorrectCreditCardNumber', () => {
+describe('isValidCreditCardNumber', () => {
     it.each([
         { name: 'a Visa test number', value: '4111111111111111' },
         { name: 'a Mastercard test number', value: '5555555555554444' },
@@ -16,7 +16,7 @@ describe('isCorrectCreditCardNumber', () => {
         { name: 'leading and trailing separators', value: ' --4111111111111111-- ' },
         { name: 'separators between individual digits', value: '4-1 1-1 1-1 1-1 1-1 1-1 1-1 1-1' },
     ])('accepts $name', ({ value }) => {
-        expect(isCorrectCreditCardNumber(value)).toBe(true);
+        expect(isValidCreditCardNumber(value)).toBe(true);
     });
 
     it.each([
@@ -46,6 +46,6 @@ describe('isCorrectCreditCardNumber', () => {
         { name: 'full-width Unicode digits', value: '４１１１１１１１１１１１１１１１' },
         { name: 'Arabic-Indic digits', value: '٤١١١١١١١١١١١١١١١' },
     ])('rejects $name', ({ value }) => {
-        expect(isCorrectCreditCardNumber(value)).toBe(false);
+        expect(isValidCreditCardNumber(value)).toBe(false);
     });
 });

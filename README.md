@@ -54,22 +54,22 @@ Non-number inputs, including bigints and boxed numbers, return `false`. This fol
 the safe range can pass, and floating-point rounding may already have occurred before the check.
 Use `Number.isSafeInteger` when safe-integer precision is required.
 
-### `isCorrectCreditCardNumber(cardNumber: string): boolean`
+### `isValidCreditCardNumber(cardNumber: string): boolean`
 
 Checks whether a card number contains exactly 16 ASCII digits and satisfies the Luhn checksum.
 All ASCII spaces (` `) and hyphens (`-`) are removed before checking, so grouped numbers are
 accepted. Other characters, including tabs, newlines, and Unicode digits, return `false`.
 
 ```ts
-import { isCorrectCreditCardNumber } from '@mother-ofall-demos/custom-validators';
+import { isValidCreditCardNumber } from '@mother-ofall-demos/custom-validators';
 
-isCorrectCreditCardNumber('4111111111111111'); // true
-isCorrectCreditCardNumber('4111 1111 1111 1111'); // true
-isCorrectCreditCardNumber('5555-5555-5555-4444'); // true
-isCorrectCreditCardNumber('4111111111111112'); // false (incorrect checksum)
-isCorrectCreditCardNumber('378282246310005'); // false (15 digits)
-isCorrectCreditCardNumber('411111111111111a'); // false (contains a letter)
-isCorrectCreditCardNumber(''); // false
+isValidCreditCardNumber('4111111111111111'); // true
+isValidCreditCardNumber('4111 1111 1111 1111'); // true
+isValidCreditCardNumber('5555-5555-5555-4444'); // true
+isValidCreditCardNumber('4111111111111112'); // false (incorrect checksum)
+isValidCreditCardNumber('378282246310005'); // false (15 digits)
+isValidCreditCardNumber('411111111111111a'); // false (contains a letter)
+isValidCreditCardNumber(''); // false
 ```
 
 The input must be a string. Card numbers with any digit count other than 16 return `false`, even

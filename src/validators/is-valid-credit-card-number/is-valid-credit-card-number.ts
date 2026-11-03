@@ -15,14 +15,14 @@ import { removeCharacterFromStringUtility } from '../../utilities/remove-charact
  *
  * @example
  * ```ts
- * isCorrectCreditCardNumber('4111111111111111'); // true
- * isCorrectCreditCardNumber('4111 1111 1111 1111'); // true
- * isCorrectCreditCardNumber('5555-5555-5555-4444'); // true
- * isCorrectCreditCardNumber('4111111111111112'); // false
- * isCorrectCreditCardNumber('378282246310005'); // false (15 digits)
+ * isValidCreditCardNumber('4111111111111111'); // true
+ * isValidCreditCardNumber('4111 1111 1111 1111'); // true
+ * isValidCreditCardNumber('5555-5555-5555-4444'); // true
+ * isValidCreditCardNumber('4111111111111112'); // false
+ * isValidCreditCardNumber('378282246310005'); // false (15 digits)
  * ```
  */
-export function isCorrectCreditCardNumber(cardNumber: string): boolean {
+export function isValidCreditCardNumber(cardNumber: string): boolean {
     const sanitizedCardNumber = removeCharacterFromStringUtility(cardNumber, [' ', '-']);
 
     // Require exactly 16 digits after removing spaces and hyphens.
