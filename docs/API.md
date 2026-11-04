@@ -12,6 +12,7 @@ import {
     isInteger,
     isValidCreditCardNumber,
     isValidIban,
+    isValidIbanCountryCode,
     IBAN_CODE_LENGTHS,
     type IbanCode,
 } from '@mother-ofall-demos/custom-validators';
@@ -22,6 +23,7 @@ import {
 | [`isInteger`](#isinteger)                             | Check whether a value is an integer number.          |
 | [`isValidCreditCardNumber`](#isvalidcreditcardnumber) | Check a 16-digit card number using Luhn.             |
 | [`isValidIban`](#isvalidiban)                         | Check an IBAN's format, length, and mod-97 checksum. |
+| [`isValidIbanCountryCode`](#isvalidibancountrycode)   | Look up an uppercase IBAN country code.              |
 | [`IBAN_CODE_LENGTHS`](#iban_code_lengths)             | Look up supported IBAN codes and their lengths.      |
 | [`IbanCode`](#ibancode)                               | TypeScript union of the supported IBAN codes.        |
 
@@ -158,11 +160,47 @@ does not confirm that a bank account exists.
 
 [Source](../src/validators/is-valid-iban/is-valid-iban.ts)
 
+## isValidIbanCountryCode
+
+```ts
+function isValidIbanCountryCode(countryCode: string): boolean;
+```
+
+Looks up a country code in `IBAN_CODE_LENGTHS`. Callers should supply a two-letter uppercase
+ASCII code. The lookup is case-sensitive and does not trim whitespace, remove separators,
+or convert lowercase letters.
+
+| Parameter     | Type     | Description                                 |
+| ------------- | -------- | ------------------------------------------- |
+| `countryCode` | `string` | The uppercase IBAN country code to look up. |
+
+**Returns:** `true` if the string names an own or inherited property of `IBAN_CODE_LENGTHS`;
+otherwise, `false`.
+
+```ts
+isValidIbanCountryCode('DE'); // true
+isValidIbanCountryCode('GB'); // true
+isValidIbanCountryCode('de'); // false: case-sensitive
+isValidIbanCountryCode(' DE '); // false: whitespace is not removed
+isValidIbanCountryCode('D-E'); // false: hyphens are not removed
+isValidIbanCountryCode('ZZ'); // false: unsupported code
+isValidIbanCountryCode(''); // false
+isValidIbanCountryCode('toString'); // true: inherited property
+```
+
+The function uses JavaScript's `in` operator, which also finds inherited properties such as
+`toString`, `constructor`, and `__proto__`. It does not enforce the two-letter code format.
+It does not validate a complete IBAN's length or checksum, or confirm that an account exists.
+Use `isValidIban` to check a complete IBAN; that validator normalizes its input before calling
+this function.
+
+[Source](../src/validators/is-valid-iban-country-code/is-valid-iban-country-code.ts)
+
 ## IBAN_CODE_LENGTHS
 
 An object mapping each supported uppercase IBAN code to its required total length, including
-the country code and two check digits. `isValidIban` uses this same object to check support
-and normalized length.
+the country code and two check digits. `isValidIbanCountryCode` uses this object for its lookup,
+and `isValidIban` uses it to check support and normalized length.
 
 ```ts
 IBAN_CODE_LENGTHS.DE; // 22
