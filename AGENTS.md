@@ -105,7 +105,7 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
 - `isInteger(value: unknown): boolean` follows `Number.isInteger` without coercion. It
   accepts integers outside the safe range and returns a plain boolean, not a type predicate.
   Rejecting a value does not prove that it is not a number.
-- The card and IBAN validators accept strings. They remove every ASCII space and hyphen;
+- `isValidCreditCardNumber` and `isValidIban` accept strings. They remove every ASCII space and hyphen;
   tabs, newlines, nonbreaking spaces, Unicode dashes, and non-ASCII digits are rejected.
   They do not provide runtime type validation for non-string arguments.
 - `isValidCreditCardNumber` requires exactly 16 ASCII digits after normalization and a
@@ -113,6 +113,10 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
 - `isValidIban` accepts ASCII letters in either case, requires a supported code, the
   configured country length, two numeric check digits, and a mod-97 remainder of one.
   It does not enforce country-specific account patterns or domestic checksums.
+- `isValidIbanCountryCode(countryCode: string): boolean` performs a case-sensitive `in`
+  lookup in `IBAN_CODE_LENGTHS`, without normalization. Callers should supply a two-letter
+  uppercase ASCII code; the function does not enforce that format, and inherited property
+  names such as `toString` also return `true`. It does not validate a complete IBAN.
 - `mod97` expects a decimal digit string and processes it in chunks to preserve precision.
   It returns `NaN` for an empty string and does not validate or normalize arbitrary input.
 - `removeCharacterFromStringUtility` treats entries as regex source patterns. It applies
