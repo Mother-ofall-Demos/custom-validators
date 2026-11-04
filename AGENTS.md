@@ -1,0 +1,196 @@
+# Development instructions
+
+These instructions apply throughout this repository. Keep this file aligned with the source,
+package scripts, and configuration when development conventions change.
+
+## Project and structure
+
+`@mother-ofall-demos/custom-validators` is a small TypeScript library of synchronous validators
+and checksum algorithms. It has no runtime dependencies and publishes an ESM package with
+TypeScript declarations to GitHub Packages.
+
+| Path                                    | Responsibility                                                           |
+| --------------------------------------- | ------------------------------------------------------------------------ |
+| `index.ts`                              | Public entry point: validators, `IBAN_CODE_LENGTHS`, and `IbanCode`.     |
+| `src/validators/<validator>/`           | One validator and its colocated unit test suite.                         |
+| `src/utilities/<utility>/`              | Internal shared algorithms and their colocated unit tests.               |
+| `src/enums/iban-code-lengths.type.ts`   | Supported IBAN lengths as an `as const` object and its derived key type. |
+| `docs/API.md`                           | Detailed reference for public exports and internal utilities.            |
+| `README.md`                             | Installation, usage, development, and release instructions.              |
+| `vitest.config.ts`                      | Test discovery, isolation, and coverage requirements.                    |
+| `tsconfig.json` / `tsconfig.build.json` | Development type checking / package emission.                            |
+| `.github/workflows/`                    | CI, reusable quality checks, and releases.                               |
+| `.husky/pre-push`                       | Formatting, type checking, and coverage checks before pushing.           |
+| `dist/`, `coverage/`, `node_modules/`   | Generated output; do not edit or commit.                                 |
+
+Keep each validator in `src/validators/<kebab-case-name>/<kebab-case-name>.ts`, with its tests
+in `<kebab-case-name>.unit.test.ts` in the same directory. Utilities follow the existing
+`<name>.utility.ts` and `<name>.utility.unit.test.ts` convention. Follow the existing
+`.type.ts` suffix for related type/data modules. Do not introduce another source root.
+
+## Setup and commands
+
+Run commands from the repository root. Use `nvm use` to select the version in `.nvmrc`, then
+`npm ci` to install the locked dependencies and prepare Husky. The supported Node.js and npm
+ranges are defined in `package.json`; CI checks Node.js 22.12.0 and the version in `.nvmrc`.
+Use npm and maintain `package-lock.json` when dependencies change.
+
+| Command                                    | Purpose                                                               |
+| ------------------------------------------ | --------------------------------------------------------------------- |
+| `npm run format`                           | Check formatting throughout the project.                              |
+| `npm run format:fix`                       | Format the project; review the diff for unrelated edits.              |
+| `npm run tsc`                              | Type-check implementation, tests, and TypeScript configuration files. |
+| `npm test`                                 | Run all unit tests once.                                              |
+| `npm run test:watch`                       | Rerun tests during development.                                       |
+| `npm test -- src/validators/is-valid-iban` | Run tests matching a path filter.                                     |
+| `npm run test:coverage`                    | Run all tests and enforce coverage thresholds.                        |
+| `npm run build`                            | Clear `dist/` and emit JavaScript and declarations.                   |
+
+For formatting only the files you changed, use the installed formatter, for example
+`npm exec -- prettier AGENTS.md --check` or replace `--check` with `--write`.
+There is no separate lint script; formatting and TypeScript checks are distinct steps.
+
+## Coding style
+
+- Follow `.prettierrc`: four-space indentation, single quotes, semicolons, trailing commas
+  where supported by ES5, and a print width of 100. Let Prettier handle wrapping.
+- Use named exports and named function declarations for validators and utilities. Use
+  `camelCase` for functions and variables, `PascalCase` for types, and `UPPER_SNAKE_CASE`
+  for shared constants such as `IBAN_CODE_LENGTHS`.
+- Give production functions explicit parameter and return types. Prefer `unknown` over
+  `any` when an input genuinely accepts arbitrary values, and narrow it before use.
+- Use ESM imports with explicit `.ts` extensions for relative source paths. Import types
+  with `import type` or inline `type` specifiers, and re-export types with `export type`
+  or inline `type` specifiers. Keep internal imports relative to the implementation.
+- Respect strict TypeScript checks, including unchecked indexed access, unused locals and
+  parameters, and switch fallthrough. Narrow or guard values rather than suppressing
+  errors with `@ts-ignore`, unjustified casts, or non-null assertions.
+- The configuration uses NodeNext modules, targets ES2022, and requires erasable TypeScript
+  syntax. Use literal objects with `as const` and derived types instead of TypeScript enums.
+- Prefer `const`, using `let` only for reassigned values. Keep functions small, use early
+  returns for invalid inputs, and choose names that explain the data being processed.
+- Keep validators deterministic and free of I/O or shared mutable state. Do not mutate
+  caller-owned inputs. Reuse utilities when behavior is shared; avoid new runtime
+  dependencies when a small, clear implementation is sufficient.
+- Comments should explain algorithm decisions, assumptions, and precision limits. Preserve
+  leading zeros in identifier strings and avoid converting large digit strings to `Number`.
+
+## Function documentation
+
+Add or update JSDoc immediately above every new or changed named production function,
+including internal utilities. Test callbacks and obvious inline callbacks do not need JSDoc.
+Follow the existing validator documentation and include:
+
+- A short summary of what the function validates or computes.
+- Accepted input types and formats, normalization rules, and relevant preconditions.
+- An `@param name - Description.` entry for each parameter and an `@returns` description
+  explaining success, failure, and special results.
+- `@throws` for intentional or propagated exceptions, including the triggering condition.
+- An `@example` with a fenced `ts` block and expected results for valid and invalid inputs,
+  where applicable. Use synthetic or established test data.
+- Important limitations: safe-integer precision, ASCII versus Unicode handling, unchecked
+  utility preconditions, and the distinction between checksum validity and real-world existence.
+
+Use TypeScript signatures for types rather than duplicating them in JSDoc type annotations.
+Document observable behavior accurately; do not promise validation or coercion the function
+does not perform. Add meaningful descriptions to new public constants and types as well.
+
+Update `docs/API.md` whenever a documented function's signature, accepted inputs, output,
+exceptions, or behavior changes. Include new public exports and internal utilities there.
+Update `README.md` for changes affecting installation, public usage, or development commands.
+Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
+
+## Existing contracts to preserve
+
+- `isInteger(value: unknown): boolean` follows `Number.isInteger` without coercion. It
+  accepts integers outside the safe range and returns a plain boolean, not a type predicate.
+  Rejecting a value does not prove that it is not a number.
+- `isValidCreditCardNumber` and `isValidIban` accept strings. They remove every ASCII space and hyphen;
+  tabs, newlines, nonbreaking spaces, Unicode dashes, and non-ASCII digits are rejected.
+  They do not provide runtime type validation for non-string arguments.
+- `isValidCreditCardNumber` requires exactly 16 ASCII digits after normalization and a
+  valid Luhn checksum. Other lengths fail even with a valid checksum; 16 zeros pass.
+- `isValidIban` accepts ASCII letters in either case, requires a supported code, the
+  configured country length, two numeric check digits, and a mod-97 remainder of one.
+  It does not enforce country-specific account patterns or domestic checksums.
+- `isValidIbanCountryCode(countryCode: string): boolean` performs a case-sensitive `in`
+  lookup in `IBAN_CODE_LENGTHS`, without normalization. Callers should supply a two-letter
+  uppercase ASCII code; the function does not enforce that format, and inherited property
+  names such as `toString` also return `true`. It does not validate a complete IBAN.
+- `mod97` expects a decimal digit string and processes it in chunks to preserve precision.
+  It returns `NaN` for an empty string and does not validate or normalize arbitrary input.
+- `removeCharacterFromStringUtility` treats entries as regex source patterns. It applies
+  them globally, case-sensitively, in array order, without changing the supplied array.
+  Invalid patterns throw `SyntaxError`, even for empty input. Do not silently change it
+  into literal-character removal.
+- `IBAN_CODE_LENGTHS` determines supported IBAN codes; `IbanCode` derives from its keys.
+  Its `as const` typing does not freeze the object at runtime. Treat it as read-only.
+
+Treat changes to these contracts as API changes, with corresponding documentation and tests.
+Verify IBAN mapping updates against an authoritative registry and add regression cases.
+
+## Testing requirements
+
+- Vitest runs in Node.js with `globals: false`. Import APIs such as `describe`, `it`,
+  `expect`, and `vi` explicitly from `vitest`.
+- Only `src/**/*.unit.test.ts` is discovered. Colocate suites with implementations and
+  import the neighboring `.ts` source file. Cover public entry-point exports from a suite
+  under `src/` when adding or changing the public API.
+- Name suites after their functions and tests after observable behavior. Use `it.each`
+  with descriptive case names when cases share the same assertion.
+- Cover valid and invalid inputs, empty values, boundaries, normalization, leading zeros,
+  checksum failures, unsupported characters, and documented exceptions as applicable.
+  For bug fixes, add a regression case that reproduces the defect.
+- Verify expected results independently of the implementation. For large-integer
+  algorithms, exact `BigInt` arithmetic can serve as a test oracle, as in the `mod97` suite.
+- Test public types when signatures matter, using `expectTypeOf` where helpful. Vitest
+  execution does not replace `npm run tsc` for compile-time validation.
+- Keep tests independent and deterministic. Mock history, spies, and stubbed environments
+  and globals are cleaned up by configuration. Restore fake timers with
+  `afterEach(() => vi.useRealTimers())` if used, and await asynchronous work if introduced.
+- Add `test/` only when shared fixtures or helpers are needed; suites remain under `src/`.
+  Register any necessary global setup explicitly in `vitest.config.ts`.
+- Coverage requires **100% functions, branches, lines, and statements for each source file**.
+  It includes `index.ts` and `src/**/*.ts`, including unimported implementations, and excludes
+  tests and declaration files. Do not lower thresholds or exclude code to bypass a failure.
+  Assertions must verify correctness as well as execute branches.
+
+For code changes, run formatting, type checking, the full coverage suite, and the build before
+finishing. Focused tests help during development but do not replace the full checks. For
+documentation-only changes, check formatting and any affected examples or links. Report the
+checks run and any failures or environment limitations accurately.
+
+## Adding or changing functionality
+
+1. Read the relevant implementation, tests, and API documentation before editing.
+2. Define the input contract, normalization, output, and error behavior; preserve existing
+   contracts unless the task calls for a behavior change.
+3. Implement the function in the appropriate directory with explicit types and JSDoc.
+4. Add colocated behavioral tests covering edge cases and every branch.
+5. Export intentional public APIs from root `index.ts`, using type-only exports for types.
+   Utilities remain internal unless deliberately promoted to public APIs.
+6. Update `docs/API.md` and relevant README examples, then run the applicable checks.
+7. Review the final diff for unrelated edits, generated output, and unintended API changes.
+
+## Packaging, CI, and releases
+
+- `npm run build` uses `tsconfig.build.json` to emit `.js` and `.d.ts` files under `dist/`
+  and rewrite relative `.ts` imports to `.js`. Tests and development configuration are
+  excluded from the build. Edit source files, then regenerate output with the build.
+- The root package export is the supported consumer entry point. Internal utility
+  subpaths are not exposed by `package.json`. Keep exports, declarations, and documentation
+  in sync when changing the public surface.
+- CI runs formatting, type checking, coverage, and builds on both supported Node.js
+  configurations. It also installs a package tarball in a clean consumer and verifies
+  JavaScript `import`, Node.js `require`, and TypeScript entry points. Preserve these
+  checks when changing packaging or workflows.
+- `prepack` runs the build for `npm pack` and local publishing. Package contents are
+  `dist/` plus npm's included package metadata, README, and license.
+- Keep dependency manifests and the npm lockfile synchronized. Keep Vitest and its V8
+  coverage provider compatible, and preserve commit-SHA pins for GitHub Actions.
+- Publishing targets the organization's GitHub Packages registry with restricted access.
+  Keep credentials outside the repository; `.npmrc` contains scope routing only.
+- For release work, follow `.github/workflows/release.yml`: stable `MAJOR.MINOR.PATCH`
+  tags have no `v` prefix, must match the manifest and both lockfile version fields,
+  and must point to commits merged into `master`. Publishing uses the verified CI tarball.
+  Keep ordinary development changes separate from version bumps and release operations.

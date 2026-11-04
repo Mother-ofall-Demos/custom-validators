@@ -31,6 +31,9 @@ job `packages: read` permission, and pass `${{ secrets.GITHUB_TOKEN }}` as `NODE
 
 ## Usage
 
+See the [API reference](docs/API.md) for all public validators, IBAN exports, and internal
+utilities, including parameters, return values, edge cases, and examples.
+
 ### `isInteger(value: unknown): boolean`
 
 Checks whether a value is a finite, whole-number primitive without coercing it. Accepts any input
@@ -75,6 +78,26 @@ isValidCreditCardNumber(''); // false
 The input must be a string. Card numbers with any digit count other than 16 return `false`, even
 if they have a valid Luhn checksum. This validates format and checksum only; it does not confirm
 that a card was issued or is usable. For example, `'0000000000000000'` passes the checksum.
+
+### `isValidIbanCountryCode(countryCode: string): boolean`
+
+Looks up a two-letter uppercase ASCII IBAN country code in `IBAN_CODE_LENGTHS`. Matching is
+case-sensitive; whitespace and separators are not removed.
+
+```ts
+import { isValidIbanCountryCode } from '@mother-ofall-demos/custom-validators';
+
+isValidIbanCountryCode('DE'); // true
+isValidIbanCountryCode('GB'); // true
+isValidIbanCountryCode('de'); // false
+isValidIbanCountryCode(' DE '); // false
+isValidIbanCountryCode('ZZ'); // false
+isValidIbanCountryCode(''); // false
+```
+
+The lookup uses `in`, so inherited property names such as `'toString'` also return `true`;
+the caller must supply the two-letter code format. This does not check a complete IBAN's
+length, checksum, or account existence. Use `isValidIban` to validate a complete IBAN.
 
 ## Development
 
@@ -145,7 +168,7 @@ branch, line, and statement coverage. Coverage does not replace assertions about
 Reports are generated in `coverage/`, including `coverage/index.html` and `coverage/lcov.info`, and
 are ignored by Git.
 
-A sanity test in `src/index.unit.test.ts` verifies the library's public `isInteger` export.
+A test in `src/index.unit.test.ts` verifies the library's public `isValidIbanCountryCode` export.
 Add a colocated unit test suite for each new implementation.
 Test commands deliberately fail when no tests are found, so missing or incorrectly named suites
 cannot silently pass.
