@@ -1,6 +1,7 @@
 import { IBAN_CODE_LENGTHS } from '../../enums/iban-code-lengths.type.ts';
 import { mod97 } from '../../utilities/mod-97/mod-97.utility.ts';
 import { removeCharacterFromStringUtility } from '../../utilities/remove-character-from-strings/remove-character-from-strings.utility.ts';
+import { isValidIbanCountryCode } from '../is-valid-iban-country-code/is-valid-iban-country-code.ts';
 
 /**
  * Checks if the given IBAN (International Bank Account Number) is valid.
@@ -37,7 +38,7 @@ export function isValidIban(iban: string): boolean {
     const ibanCode = sanitizedIban.slice(0, 2).toUpperCase();
 
     // require the IBAN to have a valid country code
-    if (!(ibanCode in IBAN_CODE_LENGTHS)) {
+    if (!isValidIbanCountryCode(ibanCode)) {
         return false;
     }
 
