@@ -99,6 +99,28 @@ The lookup uses `in`, so inherited property names such as `'toString'` also retu
 the caller must supply the two-letter code format. This does not check a complete IBAN's
 length, checksum, or account existence. Use `isValidIban` to validate a complete IBAN.
 
+### `isValidBic(bic: string): boolean`
+
+Checks an 8- or 11-character Business Identifier Code. Bank, location, and optional branch
+components accept uppercase ASCII letters and digits. The country code must be supported
+by `IBAN_CODE_LENGTHS`. Lowercase letters, whitespace, and separators are not normalized.
+
+```ts
+import { isValidBic } from '@mother-ofall-demos/custom-validators';
+
+isValidBic('ABCDDE12'); // true (synthetic 8-character code)
+isValidBic('ABCDDE12XYZ'); // true (optional branch code)
+isValidBic('1234DE12'); // true (digits are accepted in the bank code)
+isValidBic('abcdde12'); // false
+isValidBic('ABCDUS12'); // false (country code is not in the IBAN mapping)
+isValidBic('ABCD DE12'); // false (spaces are not removed)
+isValidBic('ABCDDE12X'); // false (length must be 8 or 11)
+isValidBic(''); // false
+```
+
+This checks the implemented format rules only; it does not confirm BIC registration or that
+an institution exists or is available. Inputs must be strings; other types may throw.
+
 ## Development
 
 Use the Node.js version in `.nvmrc` (`nvm use`), then install dependencies with `npm ci`.
@@ -168,7 +190,7 @@ branch, line, and statement coverage. Coverage does not replace assertions about
 Reports are generated in `coverage/`, including `coverage/index.html` and `coverage/lcov.info`, and
 are ignored by Git.
 
-A test in `src/index.unit.test.ts` verifies the library's public `isValidIbanCountryCode` export.
+The `isValidBic` suite also verifies its public export from the package entry point.
 Add a colocated unit test suite for each new implementation.
 Test commands deliberately fail when no tests are found, so missing or incorrectly named suites
 cannot silently pass.
