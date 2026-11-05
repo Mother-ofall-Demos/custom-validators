@@ -6,3 +6,15 @@ export { isValidBic } from './src/validators/is-valid-bic/is-valid-bic.ts';
 
 // export the IBAN code lengths here
 export { IBAN_CODE_LENGTHS, type IbanCode } from './src/enums/iban-code-lengths.type.ts';
+
+// export the VAT countries and infos
+export { VAT_COUNTRIES, type VatCountry } from './src/enums/vat-countries.type.ts';
+export { VAT_PREFIXES, type VatPrefix } from './src/enums/vat-prefixes.type.ts';
+export {
+    VAT_ALGORITHM_GROUPS,
+    type VatAlgorithmGroup,
+} from './src/enums/vat-algorithm-groups.type.ts';
+export {
+    VAT_COUNTRY_ALGORITHMS,
+    type VatCountryAlgorithm,
+} from './src/enums/vat-country-algorithms.type.ts';
