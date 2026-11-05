@@ -13,6 +13,7 @@ import {
     isValidCreditCardNumber,
     isValidIban,
     isValidIbanCountryCode,
+    isValidBic,
     IBAN_CODE_LENGTHS,
     type IbanCode,
 } from '@mother-ofall-demos/custom-validators';
@@ -24,6 +25,7 @@ import {
 | [`isValidCreditCardNumber`](#isvalidcreditcardnumber) | Check a 16-digit card number using Luhn.             |
 | [`isValidIban`](#isvalidiban)                         | Check an IBAN's format, length, and mod-97 checksum. |
 | [`isValidIbanCountryCode`](#isvalidibancountrycode)   | Look up an uppercase IBAN country code.              |
+| [`isValidBic`](#isvalidbic)                           | Check a BIC's structure using supported IBAN codes.  |
 | [`IBAN_CODE_LENGTHS`](#iban_code_lengths)             | Look up supported IBAN codes and their lengths.      |
 | [`IbanCode`](#ibancode)                               | TypeScript union of the supported IBAN codes.        |
 
@@ -195,6 +197,55 @@ Use `isValidIban` to check a complete IBAN; that validator normalizes its input 
 this function.
 
 [Source](../src/validators/is-valid-iban-country-code/is-valid-iban-country-code.ts)
+
+## isValidBic
+
+```ts
+function isValidBic(bic: string): boolean;
+```
+
+Checks whether an 8- or 11-character Business Identifier Code matches the library's
+implemented format rules.
+
+| Parameter | Type     | Description                                       |
+| --------- | -------- | ------------------------------------------------- |
+| `bic`     | `string` | The uppercase 8- or 11-character BIC to validate. |
+
+**Returns:** `true` when the total length is 8 or 11 and all components pass these checks;
+otherwise, `false`:
+
+| Component             | Positions | Accepted characters or values                         |
+| --------------------- | --------- | ----------------------------------------------------- |
+| Bank/institution code | 1–4       | Uppercase ASCII letters or digits.                    |
+| Country code          | 5–6       | An uppercase country code in `IBAN_CODE_LENGTHS`.     |
+| Location code         | 7–8       | Uppercase ASCII letters or digits.                    |
+| Optional branch code  | 9–11      | Uppercase ASCII letters or digits, when length is 11. |
+
+The input is not normalized. Lowercase letters, spaces, hyphens, tabs, newlines, nonbreaking
+spaces, Unicode dashes, and non-ASCII letters or digits are rejected.
+
+**Throws:** `TypeError` if a non-string input causes access to the required string properties
+or methods to fail at runtime, for example `null`, `undefined`, or an object with length 8
+but no callable `slice` method. The function does not perform runtime type validation.
+
+```ts
+isValidBic('ABCDDE12'); // true: synthetic 8-character code
+isValidBic('ABCDDE12XYZ'); // true: optional branch code
+isValidBic('1234DE12'); // true: digits are accepted in the bank code
+isValidBic('ABCDDE00001'); // true: leading zeros are preserved
+isValidBic('abcdde12'); // false: lowercase is not converted
+isValidBic('ABCDUS12'); // false: country code is not in the IBAN mapping
+isValidBic('ABCD DE12'); // false: spaces are not removed
+isValidBic('ABCDDE12X'); // false: length must be 8 or 11
+isValidBic('ABCDDE12XY-'); // false: invalid branch character
+isValidBic(''); // false
+```
+
+Country support is delegated to `isValidIbanCountryCode` and follows the bundled IBAN mapping.
+Bank codes may contain digits. These checks do not verify BIC registration, institution
+existence, or availability.
+
+[Source](../src/validators/is-valid-bic/is-valid-bic.ts)
 
 ## IBAN_CODE_LENGTHS
 

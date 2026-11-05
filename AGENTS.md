@@ -117,6 +117,11 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   lookup in `IBAN_CODE_LENGTHS`, without normalization. Callers should supply a two-letter
   uppercase ASCII code; the function does not enforce that format, and inherited property
   names such as `toString` also return `true`. It does not validate a complete IBAN.
+- `isValidBic(bic: string): boolean` requires 8 or 11 characters without normalization.
+  Bank, location, and optional branch codes accept uppercase ASCII letters and digits,
+  including digits in the bank code. Country support follows `IBAN_CODE_LENGTHS` through
+  `isValidIbanCountryCode`. This checks the implemented format, not BIC registration or
+  institution existence; non-string inputs may throw because runtime types are not checked.
 - `mod97` expects a decimal digit string and processes it in chunks to preserve precision.
   It returns `NaN` for an empty string and does not validate or normalize arbitrary input.
 - `removeCharacterFromStringUtility` treats entries as regex source patterns. It applies
