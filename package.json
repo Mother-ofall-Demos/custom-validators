@@ -1,6 +1,6 @@
 {
     "name": "@mother-ofall-demos/custom-validators",
-    "version": "0.0.4",
+    "version": "0.0.5",
     "description": "A lightweight library of reusable validation checks and algorithms, including Luhn and other checksum-based validators, designed for easy integration into JavaScript and TypeScript applications.",
     "keywords": [
         "checksum",
