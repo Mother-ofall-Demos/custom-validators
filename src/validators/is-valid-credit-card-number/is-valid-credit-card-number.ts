@@ -1,7 +1,8 @@
 import { removeCharacterFromStringUtility } from '../../utilities/remove-character-from-strings/remove-character-from-strings.utility.ts';
+import { luhnChecksum } from '../../utilities/luhn/luhn.utility.ts';
 
 /**
- * Checks whether a string contains exactly 16 ASCII digits with a valid Luhn checksum.
+ * Checks exactly 16 ASCII digits using the shared decimal Luhn checksum.
  *
  * Removes all ASCII spaces (` `) and hyphens (`-`) before validating. Other
  * characters, including tabs, newlines, and Unicode digits, return `false`.
@@ -30,35 +31,5 @@ export function isValidCreditCardNumber(cardNumber: string): boolean {
         return false;
     }
 
-    const splittedCardNumber = sanitizedCardNumber.split('');
-
-    // Require ASCII digits without coercing other characters to numbers.
-    for (const char of splittedCardNumber) {
-        if (!/^[0-9]$/.test(char)) {
-            return false;
-        }
-    }
-
-    // reverse the card number for Luhn algorithm processing
-    const reversedCardNumber = splittedCardNumber.reverse();
-
-    let sum = 0;
-    for (let i = 0; i < reversedCardNumber.length; i++) {
-        let localSum = 0;
-        const digit = Number(reversedCardNumber[i]);
-
-        if (i % 2 === 0) {
-            localSum = digit;
-        } else {
-            localSum = digit * 2;
-            if (localSum > 9) {
-                localSum -= 9;
-            }
-        }
-
-        sum += localSum;
-    }
-
-    // check if the sum is divisible by 10
-    return sum % 10 === 0;
+    return luhnChecksum(sanitizedCardNumber) === 0;
 }

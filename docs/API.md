@@ -14,20 +14,26 @@ import {
     isValidIban,
     isValidIbanCountryCode,
     isValidBic,
+    isValidVat,
     IBAN_CODE_LENGTHS,
     type IbanCode,
 } from '@mother-ofall-demos/custom-validators';
 ```
 
-| Export                                                | Purpose                                              |
-| ----------------------------------------------------- | ---------------------------------------------------- |
-| [`isInteger`](#isinteger)                             | Check whether a value is an integer number.          |
-| [`isValidCreditCardNumber`](#isvalidcreditcardnumber) | Check a 16-digit card number using Luhn.             |
-| [`isValidIban`](#isvalidiban)                         | Check an IBAN's format, length, and mod-97 checksum. |
-| [`isValidIbanCountryCode`](#isvalidibancountrycode)   | Look up an uppercase IBAN country code.              |
-| [`isValidBic`](#isvalidbic)                           | Check a BIC's structure using supported IBAN codes.  |
-| [`IBAN_CODE_LENGTHS`](#iban_code_lengths)             | Look up supported IBAN codes and their lengths.      |
-| [`IbanCode`](#ibancode)                               | TypeScript union of the supported IBAN codes.        |
+| Export                                                             | Purpose                                              |
+| ------------------------------------------------------------------ | ---------------------------------------------------- |
+| [`isInteger`](#isinteger)                                          | Check whether a value is an integer number.          |
+| [`isValidCreditCardNumber`](#isvalidcreditcardnumber)              | Check a 16-digit card number using Luhn.             |
+| [`isValidIban`](#isvalidiban)                                      | Check an IBAN's format, length, and mod-97 checksum. |
+| [`isValidIbanCountryCode`](#isvalidibancountrycode)                | Look up an uppercase IBAN country code.              |
+| [`isValidBic`](#isvalidbic)                                        | Check a BIC's structure using supported IBAN codes.  |
+| [`isValidVat`](#isvalidvat)                                        | Check recognized VAT formats and national checksums. |
+| [`IBAN_CODE_LENGTHS`](#iban_code_lengths)                          | Look up supported IBAN codes and their lengths.      |
+| [`IbanCode`](#ibancode)                                            | TypeScript union of the supported IBAN codes.        |
+| [`VAT_COUNTRIES`, `VatCountry`](#vat-registries)                   | Worldwide inventory and its country-code union.      |
+| [`VAT_PREFIXES`, `VatPrefix`](#vat-registries)                     | Recognized jurisdiction prefixes and their union.    |
+| [`VAT_ALGORITHM_GROUPS`, `VatAlgorithmGroup`](#vat-registries)     | Selected mathematical families and their union.      |
+| [`VAT_COUNTRY_ALGORITHMS`, `VatCountryAlgorithm`](#vat-registries) | Exact country-to-family mapping and key union.       |
 
 The [internal utilities](#internal-utilities) are implementation helpers and are not exported
 from the package entry point. The package's export map does not expose utility subpaths.
@@ -247,6 +253,91 @@ existence, or availability.
 
 [Source](../src/validators/is-valid-bic/is-valid-bic.ts)
 
+## isValidVat
+
+```ts
+function isValidVat(vat: string): boolean;
+```
+
+Checks the national format and checksum of a strictly formatted, recognized country-prefixed
+VAT identifier. All 30 recognized jurisdictions have an implemented checksum strategy;
+support varies by identifier variant. See the [support matrix](VAT.md) for every supported
+format, mathematical family, and conservative exclusion.
+
+| Parameter | Type     | Description                                                          |
+| --------- | -------- | -------------------------------------------------------------------- |
+| `vat`     | `string` | Complete uppercase ASCII identifier with a prefix in `VAT_PREFIXES`. |
+
+**Returns:** `true` only when a recognized prefix, supported national structure, and all
+implemented checksum conditions pass. Unknown prefixes, unverifiable variants and bad
+checksums return `false`. A format match alone never succeeds.
+
+The function preserves leading zeros and performs no normalization. Lowercase, whitespace,
+separators, Unicode lookalikes and embedded/trailing newlines are rejected. Prefixes are
+resolved longest first: `EL` maps to Greece, `XI` to the British checksum scheme for Northern
+Ireland, and `CHE` to Switzerland. Arbitrary ISO codes are not recognized VAT prefixes.
+`XI` accepts only the numeric verified schemes. `NO` requires `MVA`, `CHE` requires one of
+`MWST`, `TVA`, `IVA`, `TPV`, and Sweden requires `01`.
+
+**Throws:** `TypeError` if a runtime non-string input lacks the required string methods.
+Runtime type validation is not provided.
+
+```ts
+isValidVat('DE136695976'); // true
+isValidVat('FR40303265045'); // true
+isValidVat('EL094259216'); // true
+isValidVat('XI980780684'); // true
+isValidVat('CHE107787577IVA'); // true
+isValidVat('DE123456789'); // false: checksum
+isValidVat('de136695976'); // false: lowercase
+isValidVat('DE136695976\n'); // false: newline
+isValidVat('GR094259216'); // false: use EL
+isValidVat('NO995525828'); // false: MVA is required
+isValidVat('LV32867300679'); // false: no verified personal-code checksum
+isValidVat('GBGD100'); // false: short GD/HA codes have no checksum
+isValidVat('123456782RT0001'); // false: cannot infer Canada
+isValidVat('BR12ABC34501DE35'); // false: BR is not in VAT_PREFIXES
+```
+
+The function is synchronous and never calls VIES or a tax authority. Passing does not prove
+registration, active status, issuance, or intra-community authorization. The current string-only
+signature cannot select most domestic schemes; an explicit-country API would be a separate
+future extension. Internal national helpers are not consumer APIs.
+
+[Source](../src/validators/is-valid-vat/is-valid-vat.ts)
+
+## VAT registries
+
+`VAT_COUNTRIES` retains all 176 country codes, including countries with no implemented local
+checksum. `VatCountry` is its key union. Membership is not a support guarantee.
+
+`VAT_PREFIXES` maps recognized prefix literals to `VatCountry`; `VatPrefix` is its key union.
+The three-letter `CHE` is supported alongside two-letter prefixes; `GR`, `CH`, `IM` and `MC`
+are not recognized prefixes.
+
+`VAT_ALGORITHM_GROUPS` partitions the complete inventory into 18 mathematical/classification
+families. `VatAlgorithmGroup` is its key union. Parameters and variant selection remain
+country-specific; a family assignment alone does not implement validation.
+
+`VAT_COUNTRY_ALGORITHMS` derives the inverse lookup, with readonly, exact literal values:
+
+```ts
+VAT_COUNTRY_ALGORITHMS.DE; // 'ISO7064_MOD11_10', including its TypeScript literal type
+VAT_COUNTRY_ALGORITHMS.AD; // 'UNVERIFIED'
+VAT_PREFIXES.EL; // 'GR'
+VAT_PREFIXES.CHE; // 'CH'
+```
+
+`VatCountryAlgorithm` is the closed union of country keys, equivalent to `VatCountry`.
+The single `Object.fromEntries` assertion preserves that derivation; integrity tests prove
+exhaustive, unique country membership and its agreement with the inverse lookup. All objects
+are readonly in TypeScript but are not frozen at runtime; consumers must not mutate them.
+
+The internal `VAT_SHARED_JURISDICTIONS` mapping preserves `IM → GB` and `MC → FR`; it does
+not authorize those ISO prefixes or establish registration status. Its existing filename
+`vat-shared-juristriction.type.ts` is retained for compatibility. See [VAT.md](VAT.md) for
+classification corrections and support status.
+
 ## IBAN_CODE_LENGTHS
 
 An object mapping each supported uppercase IBAN code to its required total length, including
@@ -367,3 +458,183 @@ JavaScript string, `'\\.'` represents the regex `\.` and removes literal periods
 patterns operate on the previous pattern's result, so changing the order can change the output.
 
 [Source](../src/utilities/remove-character-from-strings/remove-character-from-strings.utility.ts)
+
+### weightedModulus
+
+```ts
+type WeightedModulusOptions = {
+    readonly alphabet?: string;
+    readonly digitSum?: boolean;
+};
+function weightedModulus(
+    input: string,
+    weights: readonly number[],
+    modulus: number,
+    options?: WeightedModulusOptions
+): number;
+```
+
+Computes a weighted sum modulo an integer from 2 to 97. `input` must be nonempty and contain
+characters from `options.alphabet` (ASCII decimal digits by default). The alphabet must have
+distinct characters; each character's index is its numeric value. `weights` supplies exactly
+one safe integer per input character. Negative weights are supported unless `digitSum` is true,
+which instead sums the decimal digits of each nonnegative product. Products must be safe integers.
+Every addition is reduced modulo the divisor to preserve precision for long inputs.
+
+**Returns:** The nonnegative remainder, or `NaN` for malformed input, mismatched weights,
+invalid parameters or unsafe products. Does not normalize or mutate inputs. Country-specific
+control positions, mappings, complements, invalid remainders and additional passes are handled
+by the calling rule. This one mathematical primitive covers weighted MOD 5/9/10/11/23/31/37
+and weighted MOD 89/97 without duplicating implementations.
+
+```ts
+weightedModulus('123', [3, 2, 1], 11); // 10
+weightedModulus('99', [4, 2], 10, { digitSum: true }); // 8
+weightedModulus('', [], 11); // NaN
+```
+
+[Source](../src/utilities/weighted-modulus/weighted-modulus.utility.ts)
+
+### luhnChecksum and luhnCheckDigit
+
+```ts
+function luhnChecksum(input: string, alphabet?: string): number;
+function luhnCheckDigit(input: string, alphabet?: string): string;
+```
+
+`alphabet` defaults to decimal digits. It must contain 2–36 distinct uppercase ASCII
+alphanumeric characters in increasing value order. Generalized MOD 36 uses
+`0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ`. The rightmost character has factor one; factors
+alternate two and one moving left, and products are reduced in the alphabet's base.
+
+`luhnChecksum` expects a nonempty complete identifier and returns its remainder: zero passes,
+nonzero fails, and malformed input/alphabet returns `NaN`. `luhnCheckDigit` expects a nonempty
+payload without a check character and returns the character to append, or `''` for invalid input.
+Neither function normalizes input, checks national structure, or establishes issuance.
+
+```ts
+luhnChecksum('79927398713'); // 0
+luhnChecksum('79927398714'); // 1
+luhnCheckDigit('7992739871'); // '3'
+luhnCheckDigit('27AAPFU0939F1Z', '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'); // 'V'
+luhnCheckDigit('bad'); // ''
+```
+
+[Source](../src/utilities/luhn/luhn.utility.ts)
+
+### iso7064Mod11_10
+
+```ts
+function iso7064Mod11_10(input: string): number;
+```
+
+Iteratively computes the ISO 7064 hybrid MOD 11,10 residue. `input` includes the check digit
+and must be nonempty ASCII decimal digits, without normalization. Leading zeros participate
+in the calculation. **Returns:** one for a valid checksum, another residue for a mismatch,
+or `NaN` for empty or nondecimal input. National length and structure are caller responsibilities.
+
+```ts
+iso7064Mod11_10('794623'); // 1
+iso7064Mod11_10('794624'); // 2
+iso7064Mod11_10(''); // NaN
+```
+
+[Source](../src/utilities/iso-7064-mod-11-10/iso-7064-mod-11-10.utility.ts)
+
+### decimalModulus
+
+```ts
+function decimalModulus(input: string, modulus: number): number;
+```
+
+Processes a nonempty ASCII decimal integer string digit by digit, without whole-number
+conversion or normalization. Supports arbitrary string lengths and leading zeros.
+`modulus` must be an integer from 2 to 97. **Returns:** the remainder, or `NaN` for malformed
+input or invalid parameters. Supports MOD 89 and whole-number divisibility by 11; existing
+`mod97` is reused for country MOD 97 calculations and retains its original contract.
+
+```ts
+decimalModulus('123456', 89); // 13
+decimalModulus('00022', 11) === 0; // true: divisible by 11
+decimalModulus('1x', 11); // NaN
+```
+
+[Source](../src/utilities/decimal-modulus/decimal-modulus.utility.ts)
+
+### substitutionMod26
+
+```ts
+function substitutionMod26(input: string, substitutions: readonly number[]): string;
+```
+
+Processes a nonempty ASCII digit payload without its check letter. Even positions (zero-based)
+use a substitution table, odd positions use their digit value, and the sum modulo 26 maps to
+A–Z. `substitutions` must contain ten nonnegative safe integers. **Returns:** the uppercase
+control letter, or `''` for invalid input/parameters. No normalization or mutation is performed.
+
+```ts
+substitutionMod26('10259033', [1, 0, 5, 7, 9, 13, 15, 17, 19, 21]); // 'P'
+substitutionMod26('x', [1, 0, 5, 7, 9, 13, 15, 17, 19, 21]); // ''
+```
+
+[Source](../src/utilities/substitution-mod-26/substitution-mod-26.utility.ts)
+
+### National checksum utilities and date parts
+
+The following functions each have signature `(input: string): boolean`. They expect the
+already format-checked national portion, including control characters and without a country
+prefix. Unlike the public validator, these mathematical helpers do not validate arbitrary
+characters or lengths. Passing input outside the listed preconditions is unsupported.
+`false` means a mathematical or implemented date/range check failed; `true` never establishes
+registration. No normalization, current-clock lookup or network access is performed.
+
+| Function                | Preconditions and calculation                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `bulgarianVatChecksum`  | 9/10 digits; entity fallback, EGN with date, foreigner, or other taxpayer.                                               |
+| `czechVatChecksum`      | 8–10 digits; entity, special nine-digit, or ten-digit dated birth number. Historical unchecked birth numbers fail.       |
+| `frenchVatChecksum`     | Two numeric/allowed alphabetic key characters and nine digits; TVA key and SIREN Luhn, with Monaco exception.            |
+| `irishVatChecksum`      | Format-checked 8/9 characters; weighted MOD 23 and legacy conversion.                                                    |
+| `lithuanianVatChecksum` | 9/12 digits, penultimate 1; primary/fallback MOD 11.                                                                     |
+| `dutchVatChecksum`      | Nine digits, B and two digits; nonzero payload/establishment, eleven-test or MOD 97.                                     |
+| `spanishVatChecksum`    | Format-checked nine-character DNI/NIE/personal/entity NIF; control selection by variant.                                 |
+| `brazilianCnpjChecksum` | Twelve ASCII alphanumeric characters and two numeric controls; ASCII-minus-48 and sequential MOD 11; zero payload fails. |
+| `ecuadorianRucChecksum` | Thirteen digits; province, establishment and natural/public/juridical checksum selection.                                |
+| `newZealandIrdChecksum` | 8/9 digits; range above 10,000,000 and below 200,000,000, primary/fallback MOD 11.                                       |
+| `russianInnChecksum`    | 10/12 digits; one company or two personal MOD 11 controls.                                                               |
+| `turkishVknChecksum`    | Ten digits; offset/power-of-two transformation with MOD 9/10.                                                            |
+| `koreanBrnChecksum`     | Ten digits; weighted MOD 10 with the ninth-position carry. Office/type restrictions belong to the caller.                |
+
+`isValidDateParts(year: number, month: number, day: number): boolean` checks positive integer
+Gregorian years and exact month/day parts without rollover or a current-date cutoff. It returns
+`false` for invalid dates, including non-leap February 29.
+
+```ts
+brazilianCnpjChecksum('12ABC34501DE35'); // true
+brazilianCnpjChecksum('12ABC34501DE36'); // false
+isValidDateParts(2000, 2, 29); // true
+isValidDateParts(1900, 2, 29); // false
+```
+
+[Source and individual JSDoc](../src/utilities/vat-checksums/vat-checksums.utility.ts).
+See [VAT.md](VAT.md) for all scheme variants and algorithm references.
+
+### Internal VAT strategy dispatch
+
+`getVatValidationStrategy(country: VatCountry): VatValidationStrategy` returns
+`{ status: 'verified', rule }` or `{ status: 'unverified' }`. It resolves IM to GB and MC to FR.
+`VAT_COUNTRY_RULES` contains 71 selected national configurations; a configuration's
+`format: RegExp` and `checksum: (input: string) => boolean` must both succeed.
+
+`validateVatCountryIdentifier(country: VatCountry, identifier: string): boolean` applies that
+internal strategy to its national portion. It rejects non-ASCII, lowercase and separators;
+the ASCII ampersand is permitted for RFC. It returns `false` for unverified or malformed
+schemes. It is not exported as a consumer country-argument API and does not add VAT prefixes.
+Some selected national equivalents are different from VAT registration numbers; consult
+the [scheme matrix](VAT.md) before interpreting a result.
+
+The private `weightedRule` and `checkDigitRule` factories build static configurations for
+direct residues or mapped trailing control characters. Named country-specific callbacks
+handle the GB, BY, MX, SG, SV and TW exceptions. Input format checking precedes those callbacks;
+their JSDoc describes unchecked preconditions and examples.
+
+[Source](../src/validators/is-valid-vat/vat-country-rules.type.ts)
