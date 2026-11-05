@@ -1,0 +1,2292 @@
+[
+    {
+        "country": "AR",
+        "identifier": "20055361682",
+        "expected": true
+    },
+    {
+        "country": "AR",
+        "identifier": "20101234569",
+        "expected": true
+    },
+    {
+        "country": "AR",
+        "identifier": "20040356437",
+        "expected": true
+    },
+    {
+        "country": "AR",
+        "identifier": "20047433747",
+        "expected": true
+    },
+    {
+        "country": "AT",
+        "identifier": "U13585627",
+        "expected": true
+    },
+    {
+        "country": "AU",
+        "identifier": "83914571673",
+        "expected": true
+    },
+    {
+        "country": "AU",
+        "identifier": "11574456001",
+        "expected": true
+    },
+    {
+        "country": "AU",
+        "identifier": "12123552732",
+        "expected": true
+    },
+    {
+        "country": "AU",
+        "identifier": "12197960056",
+        "expected": true
+    },
+    {
+        "country": "BE",
+        "identifier": "0428759497",
+        "expected": true
+    },
+    {
+        "country": "BG",
+        "identifier": "175074752",
+        "expected": true
+    },
+    {
+        "country": "BG",
+        "identifier": "103873594",
+        "expected": true
+    },
+    {
+        "country": "BG",
+        "identifier": "131272009",
+        "expected": true
+    },
+    {
+        "country": "BG",
+        "identifier": "7501020018",
+        "expected": true
+    },
+    {
+        "country": "BG",
+        "identifier": "8032056031",
+        "expected": true
+    },
+    {
+        "country": "BG",
+        "identifier": "7111042925",
+        "expected": true
+    },
+    {
+        "country": "BG",
+        "identifier": "7153849522",
+        "expected": true
+    },
+    {
+        "country": "BR",
+        "identifier": "16727230000197",
+        "expected": true
+    },
+    {
+        "country": "BR",
+        "identifier": "12ABC34501DE35",
+        "expected": true
+    },
+    {
+        "country": "BR",
+        "identifier": "07195358000166",
+        "expected": true
+    },
+    {
+        "country": "BR",
+        "identifier": "08807432000110",
+        "expected": true
+    },
+    {
+        "country": "BY",
+        "identifier": "200988541",
+        "expected": true
+    },
+    {
+        "country": "BY",
+        "identifier": "MA1953684",
+        "expected": true
+    },
+    {
+        "country": "BY",
+        "identifier": "591705582",
+        "expected": true
+    },
+    {
+        "country": "BY",
+        "identifier": "100217336",
+        "expected": true
+    },
+    {
+        "country": "CH",
+        "identifier": "107787577IVA",
+        "expected": true
+    },
+    {
+        "country": "CH",
+        "identifier": "176814975MWST",
+        "expected": true
+    },
+    {
+        "country": "CH",
+        "identifier": "100155212MWST",
+        "expected": true
+    },
+    {
+        "country": "CH",
+        "identifier": "105048256MWST",
+        "expected": true
+    },
+    {
+        "country": "CL",
+        "identifier": "760864285",
+        "expected": true
+    },
+    {
+        "country": "CL",
+        "identifier": "125319092",
+        "expected": true
+    },
+    {
+        "country": "CL",
+        "identifier": "100753812",
+        "expected": true
+    },
+    {
+        "country": "CL",
+        "identifier": "102191838",
+        "expected": true
+    },
+    {
+        "country": "CN",
+        "identifier": "91110000600037341L",
+        "expected": true
+    },
+    {
+        "country": "CN",
+        "identifier": "121200004013590816",
+        "expected": true
+    },
+    {
+        "country": "CN",
+        "identifier": "911522010783762860",
+        "expected": true
+    },
+    {
+        "country": "CN",
+        "identifier": "91152201078377449P",
+        "expected": true
+    },
+    {
+        "country": "CO",
+        "identifier": "2131234321",
+        "expected": true
+    },
+    {
+        "country": "CO",
+        "identifier": "2131234351",
+        "expected": true
+    },
+    {
+        "country": "CO",
+        "identifier": "11185342480",
+        "expected": true
+    },
+    {
+        "country": "CO",
+        "identifier": "152525250",
+        "expected": true
+    },
+    {
+        "country": "CY",
+        "identifier": "10259033P",
+        "expected": true
+    },
+    {
+        "country": "CZ",
+        "identifier": "25123891",
+        "expected": true
+    },
+    {
+        "country": "CZ",
+        "identifier": "7103192745",
+        "expected": true
+    },
+    {
+        "country": "CZ",
+        "identifier": "640903926",
+        "expected": true
+    },
+    {
+        "country": "DE",
+        "identifier": "136695976",
+        "expected": true
+    },
+    {
+        "country": "DK",
+        "identifier": "13585628",
+        "expected": true
+    },
+    {
+        "country": "DO",
+        "identifier": "101850043",
+        "expected": true
+    },
+    {
+        "country": "DO",
+        "identifier": "122011226",
+        "expected": true
+    },
+    {
+        "country": "DO",
+        "identifier": "101637587",
+        "expected": true
+    },
+    {
+        "country": "DO",
+        "identifier": "10233317",
+        "expected": false
+    },
+    {
+        "country": "DO",
+        "identifier": "501050302",
+        "expected": true
+    },
+    {
+        "country": "EC",
+        "identifier": "1792060346001",
+        "expected": true
+    },
+    {
+        "country": "EC",
+        "identifier": "0101016905001",
+        "expected": true
+    },
+    {
+        "country": "EC",
+        "identifier": "0602910945001",
+        "expected": true
+    },
+    {
+        "country": "EC",
+        "identifier": "0910005917001",
+        "expected": true
+    },
+    {
+        "country": "EC",
+        "identifier": "0962467429001",
+        "expected": true
+    },
+    {
+        "country": "EE",
+        "identifier": "100594102",
+        "expected": true
+    },
+    {
+        "country": "ES",
+        "identifier": "B64717838",
+        "expected": true
+    },
+    {
+        "country": "ES",
+        "identifier": "54362315K",
+        "expected": true
+    },
+    {
+        "country": "ES",
+        "identifier": "X5253868R",
+        "expected": true
+    },
+    {
+        "country": "ES",
+        "identifier": "M1234567L",
+        "expected": true
+    },
+    {
+        "country": "FI",
+        "identifier": "20774740",
+        "expected": true
+    },
+    {
+        "country": "FR",
+        "identifier": "23334175221",
+        "expected": true
+    },
+    {
+        "country": "FR",
+        "identifier": "K7399859412",
+        "expected": true
+    },
+    {
+        "country": "FR",
+        "identifier": "4Z123456782",
+        "expected": true
+    },
+    {
+        "country": "FR",
+        "identifier": "40303265045",
+        "expected": true
+    },
+    {
+        "country": "GB",
+        "identifier": "980780684",
+        "expected": true
+    },
+    {
+        "country": "GB",
+        "identifier": "100190874",
+        "expected": true
+    },
+    {
+        "country": "GB",
+        "identifier": "242338087388",
+        "expected": true
+    },
+    {
+        "country": "GB",
+        "identifier": "GD100",
+        "expected": false
+    },
+    {
+        "country": "GB",
+        "identifier": "HA501",
+        "expected": false
+    },
+    {
+        "country": "GB",
+        "identifier": "GD888810003",
+        "expected": true
+    },
+    {
+        "country": "GB",
+        "identifier": "HA888856782",
+        "expected": true
+    },
+    {
+        "country": "GH",
+        "identifier": "C0000803561",
+        "expected": true
+    },
+    {
+        "country": "GH",
+        "identifier": "P0008816751",
+        "expected": true
+    },
+    {
+        "country": "GH",
+        "identifier": "V0022862404",
+        "expected": true
+    },
+    {
+        "country": "GH",
+        "identifier": "G0005513405",
+        "expected": true
+    },
+    {
+        "country": "GR",
+        "identifier": "094259216",
+        "expected": true
+    },
+    {
+        "country": "HR",
+        "identifier": "33392005961",
+        "expected": true
+    },
+    {
+        "country": "HU",
+        "identifier": "12892312",
+        "expected": true
+    },
+    {
+        "country": "IE",
+        "identifier": "6433435F",
+        "expected": true
+    },
+    {
+        "country": "IE",
+        "identifier": "6433435OA",
+        "expected": true
+    },
+    {
+        "country": "IE",
+        "identifier": "8D79739I",
+        "expected": true
+    },
+    {
+        "country": "IL",
+        "identifier": "039337423",
+        "expected": true
+    },
+    {
+        "country": "IT",
+        "identifier": "00743110157",
+        "expected": true
+    },
+    {
+        "country": "JP",
+        "identifier": "5835678256246",
+        "expected": true
+    },
+    {
+        "country": "JP",
+        "identifier": "1020281079130",
+        "expected": true
+    },
+    {
+        "country": "JP",
+        "identifier": "1092280840134",
+        "expected": true
+    },
+    {
+        "country": "JP",
+        "identifier": "1878613755182",
+        "expected": true
+    },
+    {
+        "country": "KR",
+        "identifier": "1168200276",
+        "expected": true
+    },
+    {
+        "country": "KR",
+        "identifier": "2098206382",
+        "expected": true
+    },
+    {
+        "country": "KR",
+        "identifier": "2118608983",
+        "expected": true
+    },
+    {
+        "country": "KR",
+        "identifier": "3178111175",
+        "expected": true
+    },
+    {
+        "country": "LT",
+        "identifier": "119511515",
+        "expected": true
+    },
+    {
+        "country": "LT",
+        "identifier": "100001919017",
+        "expected": true
+    },
+    {
+        "country": "LT",
+        "identifier": "100004801610",
+        "expected": true
+    },
+    {
+        "country": "LU",
+        "identifier": "15027442",
+        "expected": true
+    },
+    {
+        "country": "LV",
+        "identifier": "40003521600",
+        "expected": true
+    },
+    {
+        "country": "LV",
+        "identifier": "16117519997",
+        "expected": false
+    },
+    {
+        "country": "LV",
+        "identifier": "32867300679",
+        "expected": false
+    },
+    {
+        "country": "MD",
+        "identifier": "1008600038413",
+        "expected": true
+    },
+    {
+        "country": "MD",
+        "identifier": "1002600000283",
+        "expected": true
+    },
+    {
+        "country": "MD",
+        "identifier": "1002600001028",
+        "expected": true
+    },
+    {
+        "country": "MD",
+        "identifier": "1002600001338",
+        "expected": true
+    },
+    {
+        "country": "ME",
+        "identifier": "02655284",
+        "expected": true
+    },
+    {
+        "country": "ME",
+        "identifier": "02000989",
+        "expected": true
+    },
+    {
+        "country": "ME",
+        "identifier": "02005115",
+        "expected": true
+    },
+    {
+        "country": "ME",
+        "identifier": "02005328",
+        "expected": true
+    },
+    {
+        "country": "MK",
+        "identifier": "4030000375897",
+        "expected": true
+    },
+    {
+        "country": "MK",
+        "identifier": "4020990116747",
+        "expected": true
+    },
+    {
+        "country": "MK",
+        "identifier": "4057009501106",
+        "expected": true
+    },
+    {
+        "country": "MK",
+        "identifier": "4030006603425",
+        "expected": true
+    },
+    {
+        "country": "MT",
+        "identifier": "11679112",
+        "expected": true
+    },
+    {
+        "country": "MX",
+        "identifier": "GODE561231GR8",
+        "expected": true
+    },
+    {
+        "country": "MX",
+        "identifier": "MAB9307148T4",
+        "expected": true
+    },
+    {
+        "country": "MX",
+        "identifier": "COMG600703",
+        "expected": false
+    },
+    {
+        "country": "MX",
+        "identifier": "AAA390128530",
+        "expected": true
+    },
+    {
+        "country": "MX",
+        "identifier": "AAAA791128D63",
+        "expected": true
+    },
+    {
+        "country": "NL",
+        "identifier": "004495445B01",
+        "expected": true
+    },
+    {
+        "country": "NL",
+        "identifier": "002455799B11",
+        "expected": true
+    },
+    {
+        "country": "NO",
+        "identifier": "995525828MVA",
+        "expected": true
+    },
+    {
+        "country": "NO",
+        "identifier": "965920358MVA",
+        "expected": true
+    },
+    {
+        "country": "NO",
+        "identifier": "980430596MVA",
+        "expected": true
+    },
+    {
+        "country": "NO",
+        "identifier": "998772680MVA",
+        "expected": true
+    },
+    {
+        "country": "NZ",
+        "identifier": "49091850",
+        "expected": true
+    },
+    {
+        "country": "NZ",
+        "identifier": "49098576",
+        "expected": true
+    },
+    {
+        "country": "NZ",
+        "identifier": "047179025",
+        "expected": true
+    },
+    {
+        "country": "NZ",
+        "identifier": "136410132",
+        "expected": true
+    },
+    {
+        "country": "PE",
+        "identifier": "20512333797",
+        "expected": true
+    },
+    {
+        "country": "PE",
+        "identifier": "10000655959",
+        "expected": true
+    },
+    {
+        "country": "PE",
+        "identifier": "10010734121",
+        "expected": true
+    },
+    {
+        "country": "PE",
+        "identifier": "10040578108",
+        "expected": true
+    },
+    {
+        "country": "PL",
+        "identifier": "8567346215",
+        "expected": true
+    },
+    {
+        "country": "PT",
+        "identifier": "501964843",
+        "expected": true
+    },
+    {
+        "country": "PY",
+        "identifier": "800280610",
+        "expected": true
+    },
+    {
+        "country": "PY",
+        "identifier": "9991603",
+        "expected": true
+    },
+    {
+        "country": "PY",
+        "identifier": "26603",
+        "expected": true
+    },
+    {
+        "country": "PY",
+        "identifier": "800000200",
+        "expected": true
+    },
+    {
+        "country": "RO",
+        "identifier": "18547290",
+        "expected": true
+    },
+    {
+        "country": "RO",
+        "identifier": "1630615123457",
+        "expected": false
+    },
+    {
+        "country": "RS",
+        "identifier": "101134702",
+        "expected": true
+    },
+    {
+        "country": "RS",
+        "identifier": "100000303",
+        "expected": true
+    },
+    {
+        "country": "RS",
+        "identifier": "100081000",
+        "expected": true
+    },
+    {
+        "country": "RS",
+        "identifier": "100081235",
+        "expected": true
+    },
+    {
+        "country": "RU",
+        "identifier": "123456789047",
+        "expected": true
+    },
+    {
+        "country": "RU",
+        "identifier": "1234567894",
+        "expected": true
+    },
+    {
+        "country": "RU",
+        "identifier": "005826107187",
+        "expected": true
+    },
+    {
+        "country": "RU",
+        "identifier": "0108003670",
+        "expected": true
+    },
+    {
+        "country": "SE",
+        "identifier": "123456789701",
+        "expected": true
+    },
+    {
+        "country": "SI",
+        "identifier": "50223054",
+        "expected": true
+    },
+    {
+        "country": "SK",
+        "identifier": "2022749619",
+        "expected": true
+    },
+    {
+        "country": "TR",
+        "identifier": "4540536920",
+        "expected": true
+    },
+    {
+        "country": "TR",
+        "identifier": "0010213576",
+        "expected": true
+    },
+    {
+        "country": "TR",
+        "identifier": "0010441520",
+        "expected": true
+    },
+    {
+        "country": "TR",
+        "identifier": "0010448542",
+        "expected": true
+    },
+    {
+        "country": "TW",
+        "identifier": "00501503",
+        "expected": true
+    },
+    {
+        "country": "TW",
+        "identifier": "00277104",
+        "expected": true
+    },
+    {
+        "country": "TW",
+        "identifier": "10000004",
+        "expected": true
+    },
+    {
+        "country": "TW",
+        "identifier": "10000026",
+        "expected": true
+    },
+    {
+        "country": "UY",
+        "identifier": "211003420017",
+        "expected": true
+    },
+    {
+        "country": "UY",
+        "identifier": "211406340011",
+        "expected": true
+    },
+    {
+        "country": "UY",
+        "identifier": "020164180014",
+        "expected": true
+    },
+    {
+        "country": "UY",
+        "identifier": "020334150013",
+        "expected": true
+    },
+    {
+        "country": "VE",
+        "identifier": "V114702834",
+        "expected": true
+    },
+    {
+        "country": "VE",
+        "identifier": "E810812535",
+        "expected": true
+    },
+    {
+        "country": "VE",
+        "identifier": "E820238691",
+        "expected": true
+    },
+    {
+        "country": "VE",
+        "identifier": "E834220159",
+        "expected": true
+    },
+    {
+        "country": "BG",
+        "identifier": "7542011030",
+        "expected": true
+    },
+    {
+        "country": "EC",
+        "identifier": "0160000510001",
+        "expected": true
+    },
+    {
+        "country": "EC",
+        "identifier": "0190115798001",
+        "expected": true
+    },
+    {
+        "country": "FR",
+        "identifier": "53000004605",
+        "expected": true
+    },
+    {
+        "country": "CA",
+        "identifier": "123456782RT0001",
+        "expected": true
+    },
+    {
+        "country": "IN",
+        "identifier": "27AAPFU0939F1ZV",
+        "expected": true
+    },
+    {
+        "country": "TW",
+        "identifier": "04595257",
+        "expected": true
+    },
+    {
+        "country": "TW",
+        "identifier": "10458575",
+        "expected": true
+    },
+    {
+        "country": "AZ",
+        "identifier": "1401555071",
+        "expected": true
+    },
+    {
+        "country": "AZ",
+        "identifier": "1400057421",
+        "expected": true
+    },
+    {
+        "country": "AZ",
+        "identifier": "0300725012",
+        "expected": true
+    },
+    {
+        "country": "AZ",
+        "identifier": "0200432771",
+        "expected": true
+    },
+    {
+        "country": "GN",
+        "identifier": "693770885",
+        "expected": true
+    },
+    {
+        "country": "GN",
+        "identifier": "102193364",
+        "expected": true
+    },
+    {
+        "country": "GN",
+        "identifier": "102932480",
+        "expected": true
+    },
+    {
+        "country": "GN",
+        "identifier": "113906614",
+        "expected": true
+    },
+    {
+        "country": "GT",
+        "identifier": "576937K",
+        "expected": true
+    },
+    {
+        "country": "GT",
+        "identifier": "71080",
+        "expected": true
+    },
+    {
+        "country": "GT",
+        "identifier": "69468745",
+        "expected": true
+    },
+    {
+        "country": "GT",
+        "identifier": "672681K",
+        "expected": true
+    },
+    {
+        "country": "ID",
+        "identifier": "013121660091000",
+        "expected": true
+    },
+    {
+        "country": "ID",
+        "identifier": "016090524017000",
+        "expected": true
+    },
+    {
+        "country": "ID",
+        "identifier": "023869720091000",
+        "expected": true
+    },
+    {
+        "country": "ID",
+        "identifier": "014518690054000",
+        "expected": true
+    },
+    {
+        "country": "ID",
+        "identifier": "3171011708450001",
+        "expected": false
+    },
+    {
+        "country": "MA",
+        "identifier": "001561191000066",
+        "expected": true
+    },
+    {
+        "country": "MA",
+        "identifier": "002136093000040",
+        "expected": true
+    },
+    {
+        "country": "MA",
+        "identifier": "000030205000041",
+        "expected": true
+    },
+    {
+        "country": "MA",
+        "identifier": "000039557000028",
+        "expected": true
+    },
+    {
+        "country": "MZ",
+        "identifier": "400339910",
+        "expected": true
+    },
+    {
+        "country": "MZ",
+        "identifier": "400005834",
+        "expected": true
+    },
+    {
+        "country": "MZ",
+        "identifier": "100033593",
+        "expected": true
+    },
+    {
+        "country": "MZ",
+        "identifier": "500171650",
+        "expected": true
+    },
+    {
+        "country": "SG",
+        "identifier": "00192200M",
+        "expected": true
+    },
+    {
+        "country": "SG",
+        "identifier": "197401143C",
+        "expected": true
+    },
+    {
+        "country": "SG",
+        "identifier": "S16FC0121D",
+        "expected": true
+    },
+    {
+        "country": "SG",
+        "identifier": "T01FC6132D",
+        "expected": true
+    },
+    {
+        "country": "SN",
+        "identifier": "3067221",
+        "expected": true
+    },
+    {
+        "country": "SN",
+        "identifier": "30672212G2",
+        "expected": true
+    },
+    {
+        "country": "SN",
+        "identifier": "00140012G3",
+        "expected": true
+    },
+    {
+        "country": "SN",
+        "identifier": "00140512G3",
+        "expected": true
+    },
+    {
+        "country": "SV",
+        "identifier": "06140507071048",
+        "expected": true
+    },
+    {
+        "country": "SV",
+        "identifier": "02092008751012",
+        "expected": true
+    },
+    {
+        "country": "SV",
+        "identifier": "02101911710016",
+        "expected": true
+    },
+    {
+        "country": "SV",
+        "identifier": "02101411580016",
+        "expected": true
+    },
+    {
+        "country": "TH",
+        "identifier": "1234545678781",
+        "expected": true
+    },
+    {
+        "country": "TH",
+        "identifier": "0994000617721",
+        "expected": true
+    },
+    {
+        "country": "TH",
+        "identifier": "0135559012628",
+        "expected": true
+    },
+    {
+        "country": "TH",
+        "identifier": "0205560005841",
+        "expected": true
+    },
+    {
+        "country": "UA",
+        "identifier": "1759013776",
+        "expected": true
+    },
+    {
+        "country": "UA",
+        "identifier": "1941106083",
+        "expected": true
+    },
+    {
+        "country": "UA",
+        "identifier": "2019304211",
+        "expected": true
+    },
+    {
+        "country": "UA",
+        "identifier": "2029212006",
+        "expected": true
+    },
+    {
+        "country": "VN",
+        "identifier": "0100233488",
+        "expected": true
+    },
+    {
+        "country": "VN",
+        "identifier": "0314409058002",
+        "expected": true
+    },
+    {
+        "country": "VN",
+        "identifier": "0312687878001",
+        "expected": true
+    },
+    {
+        "country": "VN",
+        "identifier": "0100112437",
+        "expected": true
+    },
+    {
+        "country": "ZA",
+        "identifier": "0001339050",
+        "expected": true
+    },
+    {
+        "country": "ZA",
+        "identifier": "0843089848",
+        "expected": true
+    },
+    {
+        "country": "SV",
+        "identifier": "02101911710016",
+        "expected": true
+    },
+    {
+        "country": "ID",
+        "identifier": "0013121660091000",
+        "expected": true
+    },
+    {
+        "country": "ES",
+        "identifier": "L1111111G",
+        "expected": true
+    },
+    {
+        "country": "ES",
+        "identifier": "P1234567D",
+        "expected": true
+    },
+    {
+        "country": "ES",
+        "identifier": "C12345674",
+        "expected": true
+    },
+    {
+        "country": "ES",
+        "identifier": "C1234567D",
+        "expected": true
+    },
+    {
+        "country": "LT",
+        "identifier": "100000810",
+        "expected": true
+    },
+    {
+        "country": "AR",
+        "identifier": "20055361680",
+        "expected": false
+    },
+    {
+        "country": "AR",
+        "identifier": "20101234560",
+        "expected": false
+    },
+    {
+        "country": "AR",
+        "identifier": "20040356430",
+        "expected": false
+    },
+    {
+        "country": "AR",
+        "identifier": "20047433740",
+        "expected": false
+    },
+    {
+        "country": "AT",
+        "identifier": "U13585620",
+        "expected": false
+    },
+    {
+        "country": "AU",
+        "identifier": "83914571670",
+        "expected": false
+    },
+    {
+        "country": "AU",
+        "identifier": "11574456000",
+        "expected": false
+    },
+    {
+        "country": "AU",
+        "identifier": "12123552730",
+        "expected": false
+    },
+    {
+        "country": "AU",
+        "identifier": "12197960050",
+        "expected": false
+    },
+    {
+        "country": "BE",
+        "identifier": "0428759490",
+        "expected": false
+    },
+    {
+        "country": "BG",
+        "identifier": "175074750",
+        "expected": false
+    },
+    {
+        "country": "BG",
+        "identifier": "103873590",
+        "expected": false
+    },
+    {
+        "country": "BG",
+        "identifier": "131272000",
+        "expected": false
+    },
+    {
+        "country": "BG",
+        "identifier": "7501020010",
+        "expected": false
+    },
+    {
+        "country": "BG",
+        "identifier": "8032056030",
+        "expected": false
+    },
+    {
+        "country": "BG",
+        "identifier": "7111042921",
+        "expected": false
+    },
+    {
+        "country": "BG",
+        "identifier": "7153849520",
+        "expected": false
+    },
+    {
+        "country": "BR",
+        "identifier": "16727230000190",
+        "expected": false
+    },
+    {
+        "country": "BR",
+        "identifier": "12ABC34501DE30",
+        "expected": false
+    },
+    {
+        "country": "BR",
+        "identifier": "07195358000160",
+        "expected": false
+    },
+    {
+        "country": "BR",
+        "identifier": "08807432000111",
+        "expected": false
+    },
+    {
+        "country": "BY",
+        "identifier": "200988540",
+        "expected": false
+    },
+    {
+        "country": "BY",
+        "identifier": "MA1953680",
+        "expected": false
+    },
+    {
+        "country": "BY",
+        "identifier": "591705580",
+        "expected": false
+    },
+    {
+        "country": "BY",
+        "identifier": "100217330",
+        "expected": false
+    },
+    {
+        "country": "CH",
+        "identifier": "107787570IVA",
+        "expected": false
+    },
+    {
+        "country": "CH",
+        "identifier": "176814970MWST",
+        "expected": false
+    },
+    {
+        "country": "CH",
+        "identifier": "100155210MWST",
+        "expected": false
+    },
+    {
+        "country": "CH",
+        "identifier": "105048250MWST",
+        "expected": false
+    },
+    {
+        "country": "CL",
+        "identifier": "760864280",
+        "expected": false
+    },
+    {
+        "country": "CL",
+        "identifier": "125319090",
+        "expected": false
+    },
+    {
+        "country": "CL",
+        "identifier": "100753810",
+        "expected": false
+    },
+    {
+        "country": "CL",
+        "identifier": "102191830",
+        "expected": false
+    },
+    {
+        "country": "CN",
+        "identifier": "911100006000373410",
+        "expected": false
+    },
+    {
+        "country": "CN",
+        "identifier": "121200004013590810",
+        "expected": false
+    },
+    {
+        "country": "CN",
+        "identifier": "911522010783762861",
+        "expected": false
+    },
+    {
+        "country": "CN",
+        "identifier": "911522010783774490",
+        "expected": false
+    },
+    {
+        "country": "CO",
+        "identifier": "2131234320",
+        "expected": false
+    },
+    {
+        "country": "CO",
+        "identifier": "2131234350",
+        "expected": false
+    },
+    {
+        "country": "CO",
+        "identifier": "11185342481",
+        "expected": false
+    },
+    {
+        "country": "CO",
+        "identifier": "152525251",
+        "expected": false
+    },
+    {
+        "country": "CY",
+        "identifier": "102590330",
+        "expected": false
+    },
+    {
+        "country": "CZ",
+        "identifier": "25123890",
+        "expected": false
+    },
+    {
+        "country": "CZ",
+        "identifier": "7103192740",
+        "expected": false
+    },
+    {
+        "country": "CZ",
+        "identifier": "640903920",
+        "expected": false
+    },
+    {
+        "country": "DE",
+        "identifier": "136695970",
+        "expected": false
+    },
+    {
+        "country": "DK",
+        "identifier": "13585620",
+        "expected": false
+    },
+    {
+        "country": "DO",
+        "identifier": "101850040",
+        "expected": false
+    },
+    {
+        "country": "DO",
+        "identifier": "122011220",
+        "expected": false
+    },
+    {
+        "country": "DO",
+        "identifier": "101637580",
+        "expected": false
+    },
+    {
+        "country": "DO",
+        "identifier": "501050300",
+        "expected": false
+    },
+    {
+        "country": "EC",
+        "identifier": "1792060340001",
+        "expected": false
+    },
+    {
+        "country": "EC",
+        "identifier": "0101016900001",
+        "expected": false
+    },
+    {
+        "country": "EC",
+        "identifier": "0602910940001",
+        "expected": false
+    },
+    {
+        "country": "EC",
+        "identifier": "0910005910001",
+        "expected": false
+    },
+    {
+        "country": "EC",
+        "identifier": "0962467409001",
+        "expected": false
+    },
+    {
+        "country": "EE",
+        "identifier": "100594100",
+        "expected": false
+    },
+    {
+        "country": "ES",
+        "identifier": "B64717830",
+        "expected": false
+    },
+    {
+        "country": "ES",
+        "identifier": "543623150",
+        "expected": false
+    },
+    {
+        "country": "ES",
+        "identifier": "X52538680",
+        "expected": false
+    },
+    {
+        "country": "ES",
+        "identifier": "M12345670",
+        "expected": false
+    },
+    {
+        "country": "FI",
+        "identifier": "20774741",
+        "expected": false
+    },
+    {
+        "country": "FR",
+        "identifier": "23334175220",
+        "expected": false
+    },
+    {
+        "country": "FR",
+        "identifier": "K7399859410",
+        "expected": false
+    },
+    {
+        "country": "FR",
+        "identifier": "4Z123456780",
+        "expected": false
+    },
+    {
+        "country": "FR",
+        "identifier": "40303265040",
+        "expected": false
+    },
+    {
+        "country": "GB",
+        "identifier": "980780680",
+        "expected": false
+    },
+    {
+        "country": "GB",
+        "identifier": "100190870",
+        "expected": false
+    },
+    {
+        "country": "GB",
+        "identifier": "24233808738A",
+        "expected": false
+    },
+    {
+        "country": "GB",
+        "identifier": "GD888810000",
+        "expected": false
+    },
+    {
+        "country": "GB",
+        "identifier": "HA888856780",
+        "expected": false
+    },
+    {
+        "country": "GH",
+        "identifier": "C0000803560",
+        "expected": false
+    },
+    {
+        "country": "GH",
+        "identifier": "P0008816750",
+        "expected": false
+    },
+    {
+        "country": "GH",
+        "identifier": "V0022862400",
+        "expected": false
+    },
+    {
+        "country": "GH",
+        "identifier": "G0005513400",
+        "expected": false
+    },
+    {
+        "country": "GR",
+        "identifier": "094259210",
+        "expected": false
+    },
+    {
+        "country": "HR",
+        "identifier": "33392005960",
+        "expected": false
+    },
+    {
+        "country": "HU",
+        "identifier": "12892310",
+        "expected": false
+    },
+    {
+        "country": "IE",
+        "identifier": "64334350",
+        "expected": false
+    },
+    {
+        "country": "IE",
+        "identifier": "6433435O0",
+        "expected": false
+    },
+    {
+        "country": "IE",
+        "identifier": "8D797390",
+        "expected": false
+    },
+    {
+        "country": "IL",
+        "identifier": "039337420",
+        "expected": false
+    },
+    {
+        "country": "IT",
+        "identifier": "00743110150",
+        "expected": false
+    },
+    {
+        "country": "JP",
+        "identifier": "0835678256246",
+        "expected": false
+    },
+    {
+        "country": "JP",
+        "identifier": "0020281079130",
+        "expected": false
+    },
+    {
+        "country": "JP",
+        "identifier": "0092280840134",
+        "expected": false
+    },
+    {
+        "country": "JP",
+        "identifier": "0878613755182",
+        "expected": false
+    },
+    {
+        "country": "KR",
+        "identifier": "1168200270",
+        "expected": false
+    },
+    {
+        "country": "KR",
+        "identifier": "2098206380",
+        "expected": false
+    },
+    {
+        "country": "KR",
+        "identifier": "2118608980",
+        "expected": false
+    },
+    {
+        "country": "KR",
+        "identifier": "3178111170",
+        "expected": false
+    },
+    {
+        "country": "LT",
+        "identifier": "119511510",
+        "expected": false
+    },
+    {
+        "country": "LT",
+        "identifier": "100001919010",
+        "expected": false
+    },
+    {
+        "country": "LT",
+        "identifier": "100004801611",
+        "expected": false
+    },
+    {
+        "country": "LU",
+        "identifier": "15027440",
+        "expected": false
+    },
+    {
+        "country": "LV",
+        "identifier": "40003521601",
+        "expected": false
+    },
+    {
+        "country": "MD",
+        "identifier": "1008600038410",
+        "expected": false
+    },
+    {
+        "country": "MD",
+        "identifier": "1002600000280",
+        "expected": false
+    },
+    {
+        "country": "MD",
+        "identifier": "1002600001020",
+        "expected": false
+    },
+    {
+        "country": "MD",
+        "identifier": "1002600001330",
+        "expected": false
+    },
+    {
+        "country": "ME",
+        "identifier": "02655280",
+        "expected": false
+    },
+    {
+        "country": "ME",
+        "identifier": "02000980",
+        "expected": false
+    },
+    {
+        "country": "ME",
+        "identifier": "02005110",
+        "expected": false
+    },
+    {
+        "country": "ME",
+        "identifier": "02005320",
+        "expected": false
+    },
+    {
+        "country": "MK",
+        "identifier": "4030000375890",
+        "expected": false
+    },
+    {
+        "country": "MK",
+        "identifier": "4020990116740",
+        "expected": false
+    },
+    {
+        "country": "MK",
+        "identifier": "4057009501100",
+        "expected": false
+    },
+    {
+        "country": "MK",
+        "identifier": "4030006603420",
+        "expected": false
+    },
+    {
+        "country": "MT",
+        "identifier": "11679110",
+        "expected": false
+    },
+    {
+        "country": "MX",
+        "identifier": "GODE561231GR0",
+        "expected": false
+    },
+    {
+        "country": "MX",
+        "identifier": "MAB9307148T0",
+        "expected": false
+    },
+    {
+        "country": "MX",
+        "identifier": "AAA390128531",
+        "expected": false
+    },
+    {
+        "country": "MX",
+        "identifier": "AAAA791128D60",
+        "expected": false
+    },
+    {
+        "country": "NL",
+        "identifier": "004495445B00",
+        "expected": false
+    },
+    {
+        "country": "NL",
+        "identifier": "002455799B10",
+        "expected": false
+    },
+    {
+        "country": "NO",
+        "identifier": "995525820MVA",
+        "expected": false
+    },
+    {
+        "country": "NO",
+        "identifier": "965920350MVA",
+        "expected": false
+    },
+    {
+        "country": "NO",
+        "identifier": "980430590MVA",
+        "expected": false
+    },
+    {
+        "country": "NO",
+        "identifier": "998772681MVA",
+        "expected": false
+    },
+    {
+        "country": "NZ",
+        "identifier": "49091851",
+        "expected": false
+    },
+    {
+        "country": "NZ",
+        "identifier": "49098570",
+        "expected": false
+    },
+    {
+        "country": "NZ",
+        "identifier": "047179020",
+        "expected": false
+    },
+    {
+        "country": "NZ",
+        "identifier": "136410130",
+        "expected": false
+    },
+    {
+        "country": "PE",
+        "identifier": "20512333790",
+        "expected": false
+    },
+    {
+        "country": "PE",
+        "identifier": "10000655950",
+        "expected": false
+    },
+    {
+        "country": "PE",
+        "identifier": "10010734120",
+        "expected": false
+    },
+    {
+        "country": "PE",
+        "identifier": "10040578100",
+        "expected": false
+    },
+    {
+        "country": "PL",
+        "identifier": "8567346210",
+        "expected": false
+    },
+    {
+        "country": "PT",
+        "identifier": "501964840",
+        "expected": false
+    },
+    {
+        "country": "PY",
+        "identifier": "800280611",
+        "expected": false
+    },
+    {
+        "country": "PY",
+        "identifier": "9991600",
+        "expected": false
+    },
+    {
+        "country": "PY",
+        "identifier": "26600",
+        "expected": false
+    },
+    {
+        "country": "PY",
+        "identifier": "800000201",
+        "expected": false
+    },
+    {
+        "country": "RO",
+        "identifier": "18547291",
+        "expected": false
+    },
+    {
+        "country": "RS",
+        "identifier": "101134700",
+        "expected": false
+    },
+    {
+        "country": "RS",
+        "identifier": "100000300",
+        "expected": false
+    },
+    {
+        "country": "RS",
+        "identifier": "100081001",
+        "expected": false
+    },
+    {
+        "country": "RS",
+        "identifier": "100081230",
+        "expected": false
+    },
+    {
+        "country": "RU",
+        "identifier": "123456789040",
+        "expected": false
+    },
+    {
+        "country": "RU",
+        "identifier": "1234567890",
+        "expected": false
+    },
+    {
+        "country": "RU",
+        "identifier": "005826107180",
+        "expected": false
+    },
+    {
+        "country": "RU",
+        "identifier": "0108003671",
+        "expected": false
+    },
+    {
+        "country": "SE",
+        "identifier": "123456789001",
+        "expected": false
+    },
+    {
+        "country": "SI",
+        "identifier": "50223050",
+        "expected": false
+    },
+    {
+        "country": "SK",
+        "identifier": "2022749610",
+        "expected": false
+    },
+    {
+        "country": "TR",
+        "identifier": "4540536921",
+        "expected": false
+    },
+    {
+        "country": "TR",
+        "identifier": "0010213570",
+        "expected": false
+    },
+    {
+        "country": "TR",
+        "identifier": "0010441521",
+        "expected": false
+    },
+    {
+        "country": "TR",
+        "identifier": "0010448540",
+        "expected": false
+    },
+    {
+        "country": "TW",
+        "identifier": "00501500",
+        "expected": false
+    },
+    {
+        "country": "TW",
+        "identifier": "00277100",
+        "expected": false
+    },
+    {
+        "country": "TW",
+        "identifier": "10000000",
+        "expected": false
+    },
+    {
+        "country": "TW",
+        "identifier": "10000020",
+        "expected": false
+    },
+    {
+        "country": "UY",
+        "identifier": "211003420010",
+        "expected": false
+    },
+    {
+        "country": "UY",
+        "identifier": "211406340010",
+        "expected": false
+    },
+    {
+        "country": "UY",
+        "identifier": "020164180010",
+        "expected": false
+    },
+    {
+        "country": "UY",
+        "identifier": "020334150010",
+        "expected": false
+    },
+    {
+        "country": "VE",
+        "identifier": "V114702830",
+        "expected": false
+    },
+    {
+        "country": "VE",
+        "identifier": "E810812530",
+        "expected": false
+    },
+    {
+        "country": "VE",
+        "identifier": "E820238690",
+        "expected": false
+    },
+    {
+        "country": "VE",
+        "identifier": "E834220150",
+        "expected": false
+    },
+    {
+        "country": "BG",
+        "identifier": "7542011031",
+        "expected": false
+    },
+    {
+        "country": "EC",
+        "identifier": "0160000500001",
+        "expected": false
+    },
+    {
+        "country": "EC",
+        "identifier": "0190115790001",
+        "expected": false
+    },
+    {
+        "country": "FR",
+        "identifier": "53000004600",
+        "expected": false
+    },
+    {
+        "country": "CA",
+        "identifier": "123456780RT0001",
+        "expected": false
+    },
+    {
+        "country": "IN",
+        "identifier": "27AAPFU0939F1Z0",
+        "expected": false
+    },
+    {
+        "country": "TW",
+        "identifier": "04595250",
+        "expected": false
+    },
+    {
+        "country": "TW",
+        "identifier": "10458571",
+        "expected": false
+    },
+    {
+        "country": "AZ",
+        "identifier": "1401555001",
+        "expected": false
+    },
+    {
+        "country": "AZ",
+        "identifier": "1400057401",
+        "expected": false
+    },
+    {
+        "country": "AZ",
+        "identifier": "0300725002",
+        "expected": false
+    },
+    {
+        "country": "AZ",
+        "identifier": "0200432701",
+        "expected": false
+    },
+    {
+        "country": "GN",
+        "identifier": "693770880",
+        "expected": false
+    },
+    {
+        "country": "GN",
+        "identifier": "102193360",
+        "expected": false
+    },
+    {
+        "country": "GN",
+        "identifier": "102932481",
+        "expected": false
+    },
+    {
+        "country": "GN",
+        "identifier": "113906610",
+        "expected": false
+    },
+    {
+        "country": "GT",
+        "identifier": "5769370",
+        "expected": false
+    },
+    {
+        "country": "GT",
+        "identifier": "71081",
+        "expected": false
+    },
+    {
+        "country": "GT",
+        "identifier": "69468740",
+        "expected": false
+    },
+    {
+        "country": "GT",
+        "identifier": "6726810",
+        "expected": false
+    },
+    {
+        "country": "ID",
+        "identifier": "013121661091000",
+        "expected": false
+    },
+    {
+        "country": "ID",
+        "identifier": "016090520017000",
+        "expected": false
+    },
+    {
+        "country": "ID",
+        "identifier": "023869721091000",
+        "expected": false
+    },
+    {
+        "country": "ID",
+        "identifier": "014518691054000",
+        "expected": false
+    },
+    {
+        "country": "MA",
+        "identifier": "001561191000060",
+        "expected": false
+    },
+    {
+        "country": "MA",
+        "identifier": "002136093000041",
+        "expected": false
+    },
+    {
+        "country": "MA",
+        "identifier": "000030205000040",
+        "expected": false
+    },
+    {
+        "country": "MA",
+        "identifier": "000039557000020",
+        "expected": false
+    },
+    {
+        "country": "MZ",
+        "identifier": "400339911",
+        "expected": false
+    },
+    {
+        "country": "MZ",
+        "identifier": "400005830",
+        "expected": false
+    },
+    {
+        "country": "MZ",
+        "identifier": "100033590",
+        "expected": false
+    },
+    {
+        "country": "MZ",
+        "identifier": "500171651",
+        "expected": false
+    },
+    {
+        "country": "SG",
+        "identifier": "001922000",
+        "expected": false
+    },
+    {
+        "country": "SG",
+        "identifier": "1974011430",
+        "expected": false
+    },
+    {
+        "country": "SG",
+        "identifier": "S16FC01210",
+        "expected": false
+    },
+    {
+        "country": "SG",
+        "identifier": "T01FC61320",
+        "expected": false
+    },
+    {
+        "country": "SN",
+        "identifier": "3067220",
+        "expected": false
+    },
+    {
+        "country": "SN",
+        "identifier": "30672202G2",
+        "expected": false
+    },
+    {
+        "country": "SN",
+        "identifier": "00140002G3",
+        "expected": false
+    },
+    {
+        "country": "SN",
+        "identifier": "00140502G3",
+        "expected": false
+    },
+    {
+        "country": "SV",
+        "identifier": "06140507071040",
+        "expected": false
+    },
+    {
+        "country": "SV",
+        "identifier": "02092008751010",
+        "expected": false
+    },
+    {
+        "country": "SV",
+        "identifier": "02101911710010",
+        "expected": false
+    },
+    {
+        "country": "SV",
+        "identifier": "02101411580010",
+        "expected": false
+    },
+    {
+        "country": "TH",
+        "identifier": "1234545678780",
+        "expected": false
+    },
+    {
+        "country": "TH",
+        "identifier": "0994000617720",
+        "expected": false
+    },
+    {
+        "country": "TH",
+        "identifier": "0135559012620",
+        "expected": false
+    },
+    {
+        "country": "TH",
+        "identifier": "0205560005840",
+        "expected": false
+    },
+    {
+        "country": "UA",
+        "identifier": "1759013770",
+        "expected": false
+    },
+    {
+        "country": "UA",
+        "identifier": "1941106080",
+        "expected": false
+    },
+    {
+        "country": "UA",
+        "identifier": "2019304210",
+        "expected": false
+    },
+    {
+        "country": "UA",
+        "identifier": "2029212000",
+        "expected": false
+    },
+    {
+        "country": "VN",
+        "identifier": "0100233480",
+        "expected": false
+    },
+    {
+        "country": "VN",
+        "identifier": "0314409050002",
+        "expected": false
+    },
+    {
+        "country": "VN",
+        "identifier": "0312687870001",
+        "expected": false
+    },
+    {
+        "country": "VN",
+        "identifier": "0100112430",
+        "expected": false
+    },
+    {
+        "country": "ZA",
+        "identifier": "0001339051",
+        "expected": false
+    },
+    {
+        "country": "ZA",
+        "identifier": "0843089840",
+        "expected": false
+    },
+    {
+        "country": "ID",
+        "identifier": "0013121661091000",
+        "expected": false
+    },
+    {
+        "country": "ES",
+        "identifier": "L11111110",
+        "expected": false
+    },
+    {
+        "country": "ES",
+        "identifier": "P12345670",
+        "expected": false
+    },
+    {
+        "country": "ES",
+        "identifier": "C12345670",
+        "expected": false
+    },
+    {
+        "country": "LT",
+        "identifier": "100000811",
+        "expected": false
+    }
+]
