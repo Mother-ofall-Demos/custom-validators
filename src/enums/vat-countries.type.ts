@@ -1,3 +1,4 @@
+/** Country inventory for VAT and equivalent national tax schemes, including unverified schemes. */
 export const VAT_COUNTRIES = {
     AD: 'Andorra',
     AE: 'United Arab Emirates',
@@ -177,4 +178,5 @@ export const VAT_COUNTRIES = {
     ZW: 'Zimbabwe',
 } as const;
 
+/** Union of inventory country codes; membership does not imply checksum support. */
 export type VatCountry = keyof typeof VAT_COUNTRIES;

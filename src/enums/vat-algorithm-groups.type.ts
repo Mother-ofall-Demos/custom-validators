@@ -1,14 +1,18 @@
+import type { VatCountry } from './vat-countries.type.ts';
+
+/** Mathematical families for the selected national schemes, not a support guarantee. */
 export const VAT_ALGORITHM_GROUPS = {
-    LUHN_MOD10: ['CA', 'IL', 'IT', 'SE'],
+    LUHN_MOD10: ['CA', 'GN', 'IL', 'IT', 'SE', 'ZA'],
 
     LUHN_MOD36: ['IN'],
 
     ISO7064_MOD11_10: ['DE', 'HR', 'RS'],
 
-    WEIGHTED_MOD10: ['AT', 'EE', 'HU'],
+    WEIGHTED_MOD10: ['AT', 'EE', 'HU', 'KR', 'MD', 'SN'],
 
     WEIGHTED_MOD11: [
         'AR',
+        'AZ',
         'BY',
         'CH',
         'CL',
@@ -16,8 +20,13 @@ export const VAT_ALGORITHM_GROUPS = {
         'DK',
         'DO',
         'FI',
+        'GH',
         'GR',
+        'GT',
+        'ME',
         'MK',
+        'MX',
+        'MZ',
         'NO',
         'PE',
         'PL',
@@ -25,11 +34,14 @@ export const VAT_ALGORITHM_GROUPS = {
         'PY',
         'RO',
         'SI',
+        'TH',
+        'UA',
         'UY',
         'VE',
+        'VN',
     ],
 
-    MOD97_VARIANT: ['BE', 'GB'],
+    MOD97_VARIANT: ['BE', 'GB', 'MA'],
 
     MOD89_VARIANT: ['AU', 'LU'],
 
@@ -47,9 +59,24 @@ export const VAT_ALGORITHM_GROUPS = {
 
     WEIGHTED_MOD5: ['TW'],
 
-    MULTI_VARIANT: ['BG', 'BR', 'CZ', 'EC', 'ES', 'FR', 'LT', 'LV', 'NL', 'NZ', 'RU'],
+    MULTI_VARIANT: [
+        'BG',
+        'BR',
+        'CZ',
+        'EC',
+        'ES',
+        'FR',
+        'ID',
+        'LT',
+        'LV',
+        'NL',
+        'NZ',
+        'RU',
+        'SG',
+        'SV',
+    ],
 
-    COUNTRY_SPECIFIC: ['GH', 'KR', 'MD', 'ME', 'MX', 'TR'],
+    COUNTRY_SPECIFIC: ['TR'],
 
     SHARED_JURISDICTION: ['IM', 'MC'],
 
@@ -61,7 +88,6 @@ export const VAT_ALGORITHM_GROUPS = {
         'AL',
         'AM',
         'AO',
-        'AZ',
         'BA',
         'BB',
         'BD',
@@ -93,14 +119,11 @@ export const VAT_ALGORITHM_GROUPS = {
         'GD',
         'GE',
         'GM',
-        'GN',
         'GQ',
-        'GT',
         'GW',
         'GY',
         'HN',
         'HT',
-        'ID',
         'IR',
         'IS',
         'JE',
@@ -118,7 +141,6 @@ export const VAT_ALGORITHM_GROUPS = {
         'LI',
         'LK',
         'LS',
-        'MA',
         'MG',
         'ML',
         'MN',
@@ -126,7 +148,6 @@ export const VAT_ALGORITHM_GROUPS = {
         'MU',
         'MV',
         'MW',
-        'MZ',
         'NA',
         'NE',
         'NG',
@@ -143,34 +164,28 @@ export const VAT_ALGORITHM_GROUPS = {
         'SA',
         'SC',
         'SD',
-        'SG',
         'SL',
-        'SN',
         'SR',
         'ST',
-        'SV',
         'SZ',
         'TD',
         'TG',
-        'TH',
         'TJ',
         'TM',
         'TN',
         'TO',
         'TT',
         'TZ',
-        'UA',
         'UG',
         'UZ',
         'VC',
-        'VN',
         'VU',
         'WS',
         'XK',
-        'ZA',
         'ZM',
         'ZW',
     ],
-} as const;
+} as const satisfies Record<string, readonly VatCountry[]>;
 
+/** Union of the documented checksum family names. */
 export type VatAlgorithmGroup = keyof typeof VAT_ALGORITHM_GROUPS;
