@@ -11,11 +11,12 @@ TypeScript declarations to GitHub Packages.
 
 | Path                                    | Responsibility                                                           |
 | --------------------------------------- | ------------------------------------------------------------------------ |
-| `index.ts`                              | Public entry point: validators, `IBAN_CODE_LENGTHS`, and `IbanCode`.     |
+| `index.ts`                              | Public entry point: validators and the IBAN/VAT constants and types.     |
 | `src/validators/<validator>/`           | One validator and its colocated unit test suite.                         |
 | `src/utilities/<utility>/`              | Internal shared algorithms and their colocated unit tests.               |
 | `src/enums/iban-code-lengths.type.ts`   | Supported IBAN lengths as an `as const` object and its derived key type. |
 | `docs/API.md`                           | Detailed reference for public exports and internal utilities.            |
+| `docs/VAT.md`                           | VAT support matrix, national scheme limitations, and algorithm sources.  |
 | `README.md`                             | Installation, usage, development, and release instructions.              |
 | `vitest.config.ts`                      | Test discovery, isolation, and coverage requirements.                    |
 | `tsconfig.json` / `tsconfig.build.json` | Development type checking / package emission.                            |
@@ -122,6 +123,11 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   including digits in the bank code. Country support follows `IBAN_CODE_LENGTHS` through
   `isValidIbanCountryCode`. This checks the implemented format, not BIC registration or
   institution existence; non-string inputs may throw because runtime types are not checked.
+- `isValidVat(vat: string): boolean` requires a recognized prefix from `VAT_PREFIXES`,
+  uppercase ASCII letters/digits, country-specific structure and a verified checksum.
+  It performs no normalization or country inference. Unverified schemes and variants
+  without a reliable checksum return `false`; see `docs/VAT.md`. National rules tested
+  internally do not authorize new prefixes. This does not establish registration status.
 - `mod97` expects a decimal digit string and processes it in chunks to preserve precision.
   It returns `NaN` for an empty string and does not validate or normalize arbitrary input.
 - `removeCharacterFromStringUtility` treats entries as regex source patterns. It applies
