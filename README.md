@@ -31,7 +31,7 @@ job `packages: read` permission, and pass `${{ secrets.GITHUB_TOKEN }}` as `NODE
 
 ## Usage
 
-See the [API reference](docs/API.md) for all public validators, IBAN exports, and internal
+See the [API reference](docs/API.md) for all public validators, IBAN and VAT exports, and internal
 utilities, including parameters, return values, edge cases, and examples.
 
 ### `isInteger(value: unknown): boolean`
@@ -120,6 +120,33 @@ isValidBic(''); // false
 
 This checks the implemented format rules only; it does not confirm BIC registration or that
 an institution exists or is available. Inputs must be strings; other types may throw.
+
+### `isValidVat(vat: string): boolean`
+
+Checks a recognized country-prefixed VAT number's national structure and checksum, offline.
+Input is strict: uppercase ASCII letters and digits only, with no trimming or separator removal.
+
+```ts
+import { isValidVat } from '@mother-ofall-demos/custom-validators';
+
+isValidVat('DE136695976'); // true
+isValidVat('EL094259216'); // true (Greece)
+isValidVat('FR40303265045'); // true
+isValidVat('XI980780684'); // true (Northern Ireland scheme)
+isValidVat('NO995525828MVA'); // true (suffix required)
+isValidVat('CHE107787577IVA'); // true (suffix required)
+isValidVat('DE123456789'); // false (checksum)
+isValidVat('DE 136695976'); // false (no normalization)
+isValidVat('136695976'); // false (no country inference)
+isValidVat('BR12ABC34501DE35'); // false (BR is not a recognized prefix)
+```
+
+The recognized prefixes cover 30 jurisdictions, including `EL`, `XI`, and `CHE`.
+Unknown prefixes, unverified schemes, and variants without a reliable checksum return `false`.
+This does not confirm registration, activity, issuance, or eligibility for cross-border trade.
+The worldwide `VAT_COUNTRIES` inventory is broader than public validation support.
+See the [VAT support matrix and algorithm references](docs/VAT.md) for supported variants,
+conservative exclusions, and the additional national schemes tested internally.
 
 ## Development
 
