@@ -148,6 +148,24 @@ The worldwide `VAT_COUNTRIES` inventory is broader than public validation suppor
 See the [VAT support matrix and algorithm references](docs/VAT.md) for supported variants,
 conservative exclusions, and the additional national schemes tested internally.
 
+### `isValidGreekAfm(afm: string): boolean`
+
+Checks a Greek AFM's nine ASCII digits and checksum. Accepts an optional `EL` or `GR` prefix
+in any letter case. Whitespace, separators, unknown prefixes and all-zero AFMs are rejected.
+
+```ts
+import { isValidGreekAfm } from '@mother-ofall-demos/custom-validators';
+
+isValidGreekAfm('094259216'); // true
+isValidGreekAfm('EL094259216'); // true
+isValidGreekAfm('gr094259216'); // true
+isValidGreekAfm('094259217'); // false (checksum)
+isValidGreekAfm('000000000'); // false
+```
+
+This checks mathematical validity, not taxpayer registration, activity, or VAT eligibility.
+See the [API reference](docs/API.md#isvalidgreekafm) for the full contract.
+
 ## Development
 
 Use the Node.js version in `.nvmrc` (`nvm use`), then install dependencies with `npm ci`.
