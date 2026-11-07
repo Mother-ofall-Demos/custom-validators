@@ -15,6 +15,7 @@ import {
     isValidIbanCountryCode,
     isValidBic,
     isValidVat,
+    isValidGreekAfm,
     IBAN_CODE_LENGTHS,
     type IbanCode,
 } from '@mother-ofall-demos/custom-validators';
@@ -28,6 +29,7 @@ import {
 | [`isValidIbanCountryCode`](#isvalidibancountrycode)                | Look up an uppercase IBAN country code.              |
 | [`isValidBic`](#isvalidbic)                                        | Check a BIC's structure using supported IBAN codes.  |
 | [`isValidVat`](#isvalidvat)                                        | Check recognized VAT formats and national checksums. |
+| [`isValidGreekAfm`](#isvalidgreekafm)                              | Check a Greek AFM's format and checksum.             |
 | [`IBAN_CODE_LENGTHS`](#iban_code_lengths)                          | Look up supported IBAN codes and their lengths.      |
 | [`IbanCode`](#ibancode)                                            | TypeScript union of the supported IBAN codes.        |
 | [`VAT_COUNTRIES`, `VatCountry`](#vat-registries)                   | Worldwide inventory and its country-code union.      |
@@ -375,6 +377,39 @@ const expectedLength = IBAN_CODE_LENGTHS[code]; // 27
 ```
 
 [Source](../src/enums/iban-code-lengths.type.ts)
+
+## isValidGreekAfm
+
+```ts
+function isValidGreekAfm(afm: string): boolean;
+```
+
+Checks a Greek AFM's nine ASCII digits and checksum, optionally accepting `EL` or `GR`
+in any letter case. Only a recognized prefix is removed. Whitespace, separators,
+non-ASCII digits, unknown prefixes and incorrect lengths are rejected. Leading zeros
+are preserved; `000000000` is explicitly rejected.
+
+The first eight digits are weighted by 256, 128, 64, 32, 16, 8, 4 and 2. Their sum
+modulo 11, then modulo 10, must equal the final digit.
+
+**Returns:** `true` for a nonzero AFM with the required format and checksum; otherwise,
+`false`. This does not confirm taxpayer registration, activity, or VAT eligibility.
+**Throws:** `TypeError` if a non-string runtime input lacks the required string methods.
+
+```ts
+isValidGreekAfm('094259216'); // true
+isValidGreekAfm('EL094259216'); // true
+isValidGreekAfm('gr094259216'); // true
+isValidGreekAfm('094259217'); // false: checksum
+isValidGreekAfm('XX094259216'); // false: unknown prefix
+isValidGreekAfm(' 094259216'); // false: no trimming
+isValidGreekAfm('000000000'); // false
+```
+
+Its optional `GR` and case-insensitive prefixes are specific to this AFM function;
+`isValidVat` retains its stricter recognized-prefix contract.
+
+[Source](../src/validators/is-valid-greek-afm/is-valid-greek-afm.ts)
 
 ## Internal utilities
 
