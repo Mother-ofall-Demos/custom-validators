@@ -166,6 +166,25 @@ isValidGreekAfm('000000000'); // false
 This checks mathematical validity, not taxpayer registration, activity, or VAT eligibility.
 See the [API reference](docs/API.md#isvalidgreekafm) for the full contract.
 
+### `isValidIsin(isin: string): boolean`
+
+Checks a 12-character ISIN containing two uppercase ASCII prefix letters, nine uppercase
+ASCII letters or digits, and a numeric check digit. Letters are expanded to A=10 through
+Z=35 before applying decimal Luhn. Whitespace, separators and lowercase are not normalized.
+
+```ts
+import { isValidIsin } from '@mother-ofall-demos/custom-validators';
+
+isValidIsin('US0378331005'); // true
+isValidIsin('GB00BYXJL758'); // true
+isValidIsin('US0378331006'); // false (checksum)
+isValidIsin('us0378331005'); // false (lowercase)
+isValidIsin(''); // false
+```
+
+This checks the implemented structure and checksum, not prefix registration, domestic
+identifier checksums, or security issuance. See the [API reference](docs/API.md#isvalidisin).
+
 ## Development
 
 Use the Node.js version in `.nvmrc` (`nvm use`), then install dependencies with `npm ci`.
