@@ -16,6 +16,7 @@ import {
     isValidBic,
     isValidVat,
     isValidGreekAfm,
+    isValidIsin,
     IBAN_CODE_LENGTHS,
     type IbanCode,
 } from '@mother-ofall-demos/custom-validators';
@@ -30,6 +31,7 @@ import {
 | [`isValidBic`](#isvalidbic)                                        | Check a BIC's structure using supported IBAN codes.  |
 | [`isValidVat`](#isvalidvat)                                        | Check recognized VAT formats and national checksums. |
 | [`isValidGreekAfm`](#isvalidgreekafm)                              | Check a Greek AFM's format and checksum.             |
+| [`isValidIsin`](#isvalidisin)                                      | Check an ISIN's format and expanded Luhn checksum.   |
 | [`IBAN_CODE_LENGTHS`](#iban_code_lengths)                          | Look up supported IBAN codes and their lengths.      |
 | [`IbanCode`](#ibancode)                                            | TypeScript union of the supported IBAN codes.        |
 | [`VAT_COUNTRIES`, `VatCountry`](#vat-registries)                   | Worldwide inventory and its country-code union.      |
@@ -411,6 +413,44 @@ Its optional `GR` and case-insensitive prefixes are specific to this AFM functio
 
 [Source](../src/validators/is-valid-greek-afm/is-valid-greek-afm.ts)
 
+## isValidIsin
+
+```ts
+function isValidIsin(isin: string): boolean;
+```
+
+Checks exactly 12 characters: two uppercase ASCII prefix letters, nine uppercase ASCII
+letters or digits for the national identifier, and a numeric check digit. Leading zeros are
+preserved. Lowercase, whitespace, separators and Unicode characters are rejected without
+normalization. Letters are expanded to decimal values A=10 through Z=35 before applying
+the shared decimal Luhn checksum.
+
+**Returns:** `true` only when the implemented structure and checksum pass; otherwise,
+`false`. Prefix membership and the embedded national identifier's own format/checksum are
+not checked. Passing does not prove issuance or the existence of a security.
+**Throws:** `TypeError` if a runtime non-string input causes access to required string
+properties or methods to fail, for example `null` or `undefined`. Runtime type validation
+is not provided; some non-string values instead return `false` at the length check.
+
+```ts
+isValidIsin('US0378331005'); // true
+isValidIsin('GB00BYXJL758'); // true
+isValidIsin('US0378331006'); // false: checksum
+isValidIsin('us0378331005'); // false: lowercase is not converted
+isValidIsin('US0378331005\n'); // false: whitespace is not removed
+isValidIsin('ZZ0000000008'); // true: synthetic checksum example; no prefix lookup
+isValidIsin(''); // false
+```
+
+The national-numbering and issuance rules described by the
+[ISIN registration authority](https://anna-web.org/identifiers/) are broader than this local
+format/checksum check. Published positive fixtures come from
+[python-stdnum's original ISIN examples](https://arthurdejong.org/python-stdnum/doc/1.20/stdnum.isin)
+and [country-spanning regression data](https://github.com/arthurdejong/python-stdnum/blob/master/tests/test_isin.doctest).
+Synthetic boundary checks are identified explicitly in the colocated unit tests.
+
+[Source](../src/validators/is-valid-isin/is-valid-isin.ts)
+
 ## Internal utilities
 
 These functions support the validators inside this repository. Import them directly from their
@@ -672,4 +712,4 @@ direct residues or mapped trailing control characters. Named country-specific ca
 handle the GB, BY, MX, SG, SV and TW exceptions. Input format checking precedes those callbacks;
 their JSDoc describes unchecked preconditions and examples.
 
-[Source](../src/validators/is-valid-vat/vat-country-rules.type.ts)
+[Source](../src/enums/vat-country-rules.type.ts)
