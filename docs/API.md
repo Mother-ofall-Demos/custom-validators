@@ -456,6 +456,42 @@ Synthetic boundary checks are identified explicitly in the colocated unit tests.
 These functions support the validators inside this repository. Import them directly from their
 source files when working on the library, as shown below. They are not public package APIs.
 
+### convertLettersToNumbers
+
+```ts
+function convertLettersToNumbers(input: string): string;
+```
+
+Expands every uppercase ASCII letter to its decimal value, with A=10 through Z=35.
+Digits and leading zeros are preserved. Lowercase letters, whitespace, punctuation and
+Unicode characters are left unchanged. The helper performs no input validation or
+normalization, so its output is not necessarily a numeric string. Callers must validate
+and uppercase their input when their own contract requires it.
+
+| Parameter | Type     | Description                                              |
+| --------- | -------- | -------------------------------------------------------- |
+| `input`   | `string` | String whose uppercase ASCII letters should be expanded. |
+
+**Returns:** A string containing the decimal replacements; empty input returns `''`.
+Returning a string avoids integer precision limits and preserves leading zeros.
+**Throws:** `TypeError` if a runtime non-string input lacks a callable `replace` method.
+
+```ts
+convertLettersToNumbers('AZ001'); // '1035001'
+convertLettersToNumbers('US0378331005'); // '30280378331005'
+convertLettersToNumbers('NL01B02'); // '2321011102'
+convertLettersToNumbers('aA-01'); // 'a10-01'
+convertLettersToNumbers('Ａ'); // 'Ａ' (full-width letter is unchanged)
+convertLettersToNumbers(''); // ''
+```
+
+Used by IBAN, ISIN, and the Dutch VAT MOD 97 checksum. IBAN uppercases the validated,
+rearranged identifier before conversion; ISIN and Dutch VAT supply validated uppercase
+identifiers. Their normalization and validation contracts are preserved. Country-specific
+alphabets and substitutions remain part of their respective checksum algorithms.
+
+[Source](../src/utilities/convert-letters-to-numbers/convert-letters-to-numbers.utility.ts)
+
 ### mod97
 
 ```ts
