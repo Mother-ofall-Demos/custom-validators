@@ -17,6 +17,7 @@ import {
     isValidVat,
     isValidGreekAfm,
     isValidIsin,
+    isValidCusip,
     IBAN_CODE_LENGTHS,
     type IbanCode,
 } from '@mother-ofall-demos/custom-validators';
@@ -32,6 +33,7 @@ import {
 | [`isValidVat`](#isvalidvat)                                        | Check recognized VAT formats and national checksums. |
 | [`isValidGreekAfm`](#isvalidgreekafm)                              | Check a Greek AFM's format and checksum.             |
 | [`isValidIsin`](#isvalidisin)                                      | Check an ISIN's format and expanded Luhn checksum.   |
+| [`isValidCusip`](#isvalidcusip)                                    | Check a CUSIP's implemented format and checksum.     |
 | [`IBAN_CODE_LENGTHS`](#iban_code_lengths)                          | Look up supported IBAN codes and their lengths.      |
 | [`IbanCode`](#ibancode)                                            | TypeScript union of the supported IBAN codes.        |
 | [`VAT_COUNTRIES`, `VatCountry`](#vat-registries)                   | Worldwide inventory and its country-code union.      |
@@ -451,6 +453,57 @@ Synthetic boundary checks are identified explicitly in the colocated unit tests.
 
 [Source](../src/validators/is-valid-isin/is-valid-isin.ts)
 
+## isValidCusip
+
+```ts
+function isValidCusip(cusip: string): boolean;
+```
+
+Checks exactly nine characters: eight uppercase ASCII letters or digits followed by an
+ASCII numeric check digit. Input must match `[A-Z0-9]{8}[0-9]` throughout. Leading zeros
+are preserved. Lowercase, whitespace, separators and non-ASCII characters are rejected
+without normalization. Special payload characters `*`, `@` and `#` are not supported.
+
+| Parameter | Type     | Description                                                   |
+| --------- | -------- | ------------------------------------------------------------- |
+| `cusip`   | `string` | Complete nine-character identifier including its check digit. |
+
+The first eight characters are processed individually: digits retain their numeric values,
+letters use A=10 through Z=35, and values in positions 2, 4, 6 and 8 are doubled. The decimal
+digits of each resulting value are summed. The check digit must make that sum divisible
+by ten. This operates on character values, unlike ISIN's Luhn calculation over an expanded
+decimal string.
+
+**Returns:** `true` when the implemented structure and checksum pass; otherwise, `false`.
+This does not verify issuer/issue assignment, issuance, security existence, or active status.
+An all-zero identifier passes the mathematical check; it is not evidence of an issued code.
+
+**Throws:** `TypeError` if a runtime non-string input causes access to required string
+properties or methods to fail, for example `null` or `undefined`. Runtime type validation
+is not provided; some non-string values return `false` at the length check.
+
+```ts
+import { isValidCusip } from '@mother-ofall-demos/custom-validators';
+
+isValidCusip('037833100'); // true
+isValidCusip('17275R102'); // true
+isValidCusip('037833101'); // false: checksum
+isValidCusip('03783310 '); // false: whitespace cannot replace a zero digit
+isValidCusip('17275r102'); // false: lowercase is not converted
+isValidCusip('03783*100'); // false: special-character payloads are unsupported
+isValidCusip('000000000'); // true: synthetic checksum example, not an issuance claim
+isValidCusip(''); // false
+```
+
+The [CUSIP Global Services guide](https://www.cusip.com/pdf/news/CUSIP-ACommonLanguageForEfficientMarkets_2022.pdf)
+describes the identifier and its issuer/issue/check-digit components. Published fixtures
+are cross-checked against the original
+[CUSIP calculation examples](https://engee.com/helpcenter/stable/en/interactive-scripts/data_analysis/cusip.html)
+and [SIFMA's published identifiers](https://www.sifma.org/wp-content/uploads/2017/10/Reg-SCI-Playbook-2017.pdf.pdf).
+Colocated tests explicitly distinguish synthetic arithmetic boundaries from published codes.
+
+[Source](../src/validators/is-valid-cusip/is-valid-cusip.ts)
+
 ## Internal utilities
 
 These functions support the validators inside this repository. Import them directly from their
@@ -485,9 +538,10 @@ convertLettersToNumbers('Ａ'); // 'Ａ' (full-width letter is unchanged)
 convertLettersToNumbers(''); // ''
 ```
 
-Used by IBAN, ISIN, and the Dutch VAT MOD 97 checksum. IBAN uppercases the validated,
+Used by IBAN, ISIN, CUSIP, and the Dutch VAT MOD 97 checksum. IBAN uppercases the validated,
 rearranged identifier before conversion; ISIN and Dutch VAT supply validated uppercase
-identifiers. Their normalization and validation contracts are preserved. Country-specific
+identifiers. CUSIP converts each payload character separately before applying its weights.
+Their normalization and validation contracts are preserved. Country-specific
 alphabets and substitutions remain part of their respective checksum algorithms.
 
 [Source](../src/utilities/convert-letters-to-numbers/convert-letters-to-numbers.utility.ts)
