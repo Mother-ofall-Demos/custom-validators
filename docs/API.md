@@ -18,28 +18,34 @@ import {
     isValidGreekAfm,
     isValidIsin,
     isValidCusip,
+    isValidCurrencyCode,
+    CURRENCY_CODES,
+    type CurrencyCode,
     IBAN_CODE_LENGTHS,
     type IbanCode,
 } from '@mother-ofall-demos/custom-validators';
 ```
 
-| Export                                                             | Purpose                                              |
-| ------------------------------------------------------------------ | ---------------------------------------------------- |
-| [`isInteger`](#isinteger)                                          | Check whether a value is an integer number.          |
-| [`isValidCreditCardNumber`](#isvalidcreditcardnumber)              | Check a 16-digit card number using Luhn.             |
-| [`isValidIban`](#isvalidiban)                                      | Check an IBAN's format, length, and mod-97 checksum. |
-| [`isValidIbanCountryCode`](#isvalidibancountrycode)                | Look up an uppercase IBAN country code.              |
-| [`isValidBic`](#isvalidbic)                                        | Check a BIC's structure using supported IBAN codes.  |
-| [`isValidVat`](#isvalidvat)                                        | Check recognized VAT formats and national checksums. |
-| [`isValidGreekAfm`](#isvalidgreekafm)                              | Check a Greek AFM's format and checksum.             |
-| [`isValidIsin`](#isvalidisin)                                      | Check an ISIN's format and expanded Luhn checksum.   |
-| [`isValidCusip`](#isvalidcusip)                                    | Check a CUSIP's implemented format and checksum.     |
-| [`IBAN_CODE_LENGTHS`](#iban_code_lengths)                          | Look up supported IBAN codes and their lengths.      |
-| [`IbanCode`](#ibancode)                                            | TypeScript union of the supported IBAN codes.        |
-| [`VAT_COUNTRIES`, `VatCountry`](#vat-registries)                   | Worldwide inventory and its country-code union.      |
-| [`VAT_PREFIXES`, `VatPrefix`](#vat-registries)                     | Recognized jurisdiction prefixes and their union.    |
-| [`VAT_ALGORITHM_GROUPS`, `VatAlgorithmGroup`](#vat-registries)     | Selected mathematical families and their union.      |
-| [`VAT_COUNTRY_ALGORITHMS`, `VatCountryAlgorithm`](#vat-registries) | Exact country-to-family mapping and key union.       |
+| Export                                                             | Purpose                                                 |
+| ------------------------------------------------------------------ | ------------------------------------------------------- |
+| [`isInteger`](#isinteger)                                          | Check whether a value is an integer number.             |
+| [`isValidCreditCardNumber`](#isvalidcreditcardnumber)              | Check a 16-digit card number using Luhn.                |
+| [`isValidIban`](#isvalidiban)                                      | Check an IBAN's format, length, and mod-97 checksum.    |
+| [`isValidIbanCountryCode`](#isvalidibancountrycode)                | Look up an uppercase IBAN country code.                 |
+| [`isValidBic`](#isvalidbic)                                        | Check a BIC's structure using supported IBAN codes.     |
+| [`isValidVat`](#isvalidvat)                                        | Check recognized VAT formats and national checksums.    |
+| [`isValidGreekAfm`](#isvalidgreekafm)                              | Check a Greek AFM's format and checksum.                |
+| [`isValidIsin`](#isvalidisin)                                      | Check an ISIN's format and expanded Luhn checksum.      |
+| [`isValidCusip`](#isvalidcusip)                                    | Check a CUSIP's implemented format and checksum.        |
+| [`isValidCurrencyCode`](#isvalidcurrencycode)                      | Look up a bundled currency code without regard to case. |
+| [`CURRENCY_CODES`](#currency_codes)                                | Bundled list of uppercase currency codes.               |
+| [`CurrencyCode`](#currencycode)                                    | TypeScript union of the bundled uppercase codes.        |
+| [`IBAN_CODE_LENGTHS`](#iban_code_lengths)                          | Look up supported IBAN codes and their lengths.         |
+| [`IbanCode`](#ibancode)                                            | TypeScript union of the supported IBAN codes.           |
+| [`VAT_COUNTRIES`, `VatCountry`](#vat-registries)                   | Worldwide inventory and its country-code union.         |
+| [`VAT_PREFIXES`, `VatPrefix`](#vat-registries)                     | Recognized jurisdiction prefixes and their union.       |
+| [`VAT_ALGORITHM_GROUPS`, `VatAlgorithmGroup`](#vat-registries)     | Selected mathematical families and their union.         |
+| [`VAT_COUNTRY_ALGORITHMS`, `VatCountryAlgorithm`](#vat-registries) | Exact country-to-family mapping and key union.          |
 
 The [internal utilities](#internal-utilities) are implementation helpers and are not exported
 from the package entry point. The package's export map does not expose utility subpaths.
@@ -503,6 +509,101 @@ and [SIFMA's published identifiers](https://www.sifma.org/wp-content/uploads/201
 Colocated tests explicitly distinguish synthetic arithmetic boundaries from published codes.
 
 [Source](../src/validators/is-valid-cusip/is-valid-cusip.ts)
+
+## isValidCurrencyCode
+
+```ts
+function isValidCurrencyCode(code: string): code is CurrencyCode;
+```
+
+Checks whether the input, converted with JavaScript's `toUpperCase()`, is an entry in
+[`CURRENCY_CODES`](#currency_codes). Lowercase and mixed-case input are accepted. The original
+string is unchanged; whitespace and separators are not removed.
+
+| Parameter | Type     | Description                                       |
+| --------- | -------- | ------------------------------------------------- |
+| `code`    | `string` | Currency-code string to check in any letter case. |
+
+**Returns:** `true` when the uppercased input matches an entry in the bundled list; otherwise,
+`false`, including for an empty string or an unlisted code.
+
+**Throws:** `TypeError` if a non-string runtime input lacks a callable `toUpperCase` method,
+for example `null`, `undefined`, numbers, or plain objects. Runtime type validation is not
+provided.
+
+JavaScript's Unicode uppercase mappings apply. There is no separate ASCII or length check:
+the long s in `'uſd'` becomes ASCII `S`, and the ligature in `'ﬆn'` expands to `ST`, so these
+inputs pass. Full-width letters remain non-ASCII after uppercasing and do not match the list.
+
+```ts
+import { isValidCurrencyCode } from '@mother-ofall-demos/custom-validators';
+
+isValidCurrencyCode('USD'); // true
+isValidCurrencyCode('EUR'); // true
+isValidCurrencyCode('usd'); // true
+isValidCurrencyCode('UsD'); // true
+isValidCurrencyCode('XAU'); // true: also accepts bundled special-purpose codes
+isValidCurrencyCode('uſd'); // true: Unicode uppercase mapping produces USD
+isValidCurrencyCode('ﬆn'); // true: Unicode uppercase mapping produces STN
+isValidCurrencyCode('ＵＳＤ'); // false: full-width letters do not match
+isValidCurrencyCode(' USD '); // false: whitespace is not removed
+isValidCurrencyCode('U-SD'); // false: separators are not removed
+isValidCurrencyCode('840'); // false: numeric codes are not listed
+isValidCurrencyCode('ZZZ'); // false: not in the bundled list
+isValidCurrencyCode(''); // false
+```
+
+The declared type predicate narrows the input to [`CurrencyCode`](#currencycode) in TypeScript,
+but the original value may still contain lowercase or non-ASCII characters. A `true` result
+does not guarantee that the original string equals an uppercase literal in that union.
+Uppercase the input explicitly when an uppercase value is needed.
+
+This checks the bundled list without querying a live registry. It does not establish current
+legal-tender status or acceptance by a payment service.
+
+[Source](../src/validators/is-valid-currency-code/is-valid-currency-code.ts)
+
+## CURRENCY_CODES
+
+The bundled array of uppercase three-letter codes used by `isValidCurrencyCode`. It includes
+entries such as `USD`, `EUR`, and `GBP`, along with special-purpose codes such as `XAU`, `XTS`,
+and `XXX`. The array determines which uppercased strings the validator accepts.
+
+```ts
+import { CURRENCY_CODES } from '@mother-ofall-demos/custom-validators';
+
+CURRENCY_CODES.includes('USD'); // true
+CURRENCY_CODES.includes('XAU'); // true
+CURRENCY_CODES[0]; // 'AED'
+```
+
+The declaration uses `as const`, giving the array readonly tuple typing with literal entries.
+Treat it as read-only; it is not frozen at runtime. The list is bundled with the package and
+is not refreshed from a registry during validation.
+
+The complete list is maintained in the [source](../src/enums/currency-codes.type.ts).
+
+## CurrencyCode
+
+```ts
+type CurrencyCode = (typeof CURRENCY_CODES)[number];
+```
+
+A TypeScript union of the uppercase string literals in `CURRENCY_CODES`. This type is erased
+at runtime and does not validate or normalize arbitrary strings. Lowercase strings are not
+members of the union, even though `isValidCurrencyCode` accepts them at runtime.
+
+```ts
+import { type CurrencyCode } from '@mother-ofall-demos/custom-validators';
+
+const code: CurrencyCode = 'USD';
+const specialCode: CurrencyCode = 'XAU';
+
+// const lowercaseCode: CurrencyCode = 'usd'; // TypeScript error
+// const unlistedCode: CurrencyCode = 'ZZZ'; // TypeScript error
+```
+
+[Source](../src/enums/currency-codes.type.ts)
 
 ## Internal utilities
 
