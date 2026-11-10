@@ -7,6 +7,7 @@ export { isValidVat } from './src/validators/is-valid-vat/is-valid-vat.ts';
 export { isValidGreekAfm } from './src/validators/is-valid-greek-afm/is-valid-greek-afm.ts';
 export { isValidIsin } from './src/validators/is-valid-isin/is-valid-isin.ts';
 export { isValidCusip } from './src/validators/is-valid-cusip/is-valid-cusip.ts';
+export { isValidCurrencyCode } from './src/validators/is-valid-currency-code/is-valid-currency-code.ts';
 
 // export the IBAN code lengths here
 export { IBAN_CODE_LENGTHS, type IbanCode } from './src/enums/iban-code-lengths.type.ts';
@@ -22,3 +23,6 @@ export {
     VAT_COUNTRY_ALGORITHMS,
     type VatCountryAlgorithm,
 } from './src/enums/vat-country-algorithms.type.ts';
+
+// export the currency codes
+export { CURRENCY_CODES, type CurrencyCode } from './src/enums/currency-codes.type.ts';
