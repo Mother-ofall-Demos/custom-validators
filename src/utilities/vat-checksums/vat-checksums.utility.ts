@@ -1,4 +1,5 @@
 import { decimalModulus } from '../decimal-modulus/decimal-modulus.utility.ts';
+import { convertLettersToNumbers } from '../convert-letters-to-numbers/convert-letters-to-numbers.utility.ts';
 import { luhnCheckDigit, luhnChecksum } from '../luhn/luhn.utility.ts';
 import { mod97 } from '../mod-97/mod-97.utility.ts';
 import { weightedModulus } from '../weighted-modulus/weighted-modulus.utility.ts';
@@ -199,6 +200,7 @@ export function lithuanianVatChecksum(input: string): boolean {
 /**
  * Checks Dutch legacy eleven-test and post-2020 MOD 97 VAT identifiers.
  * Requires nine digits, B, and a nonzero two-digit establishment number.
+ * The MOD 97 scheme expands the full NL-prefixed identifier with A=10 through Z=35.
  * @param input - Twelve format-checked characters without NL.
  * @returns Whether either of the two documented checksum schemes passes.
  * @example
@@ -212,7 +214,7 @@ export function dutchVatChecksum(input: string): boolean {
         return false;
     }
     const legacy = weightedModulus(input.slice(0, 9), WEIGHTS.dutchLegacy, 11);
-    return legacy === 0 || mod97('2321' + input.replace('B', '11')) === 1;
+    return legacy === 0 || mod97(convertLettersToNumbers('NL' + input)) === 1;
 }
 
 /**
