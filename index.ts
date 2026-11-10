@@ -6,6 +6,7 @@ export { isValidBic } from './src/validators/is-valid-bic/is-valid-bic.ts';
 export { isValidVat } from './src/validators/is-valid-vat/is-valid-vat.ts';
 export { isValidGreekAfm } from './src/validators/is-valid-greek-afm/is-valid-greek-afm.ts';
 export { isValidIsin } from './src/validators/is-valid-isin/is-valid-isin.ts';
+export { isValidCusip } from './src/validators/is-valid-cusip/is-valid-cusip.ts';
 
 // export the IBAN code lengths here
 export { IBAN_CODE_LENGTHS, type IbanCode } from './src/enums/iban-code-lengths.type.ts';

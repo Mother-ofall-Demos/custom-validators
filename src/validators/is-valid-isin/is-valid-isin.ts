@@ -1,4 +1,5 @@
 import { luhnChecksum } from '../../utilities/luhn/luhn.utility.ts';
+import { convertLettersToNumbers } from '../../utilities/convert-letters-to-numbers/convert-letters-to-numbers.utility.ts';
 
 const ISIN_FIXED_LENGTH = 12;
 const ISIN_FORMAT_REGEX = /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
@@ -9,8 +10,8 @@ const ISIN_FORMAT_REGEX = /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
  * Requires exactly 12 characters: two uppercase ASCII letters, nine uppercase
  * ASCII letters or digits, and a numeric check digit. Does not trim whitespace,
  * remove separators, or convert lowercase letters. Leading zeros are preserved.
- * Letters are expanded to their decimal values (A=10 through Z=35) before the
- * decimal Luhn check is applied.
+ * The shared letter conversion expands A=10 through Z=35 before the decimal
+ * Luhn check is applied.
  *
  * Prefix membership and the embedded national identifier's own rules or checksum
  * are not validated. Passing does not establish issuance or security existence.
@@ -43,9 +44,7 @@ export function isValidIsin(isin: string): boolean {
         return false;
     }
 
-    const expandedIsin = isin.replace(/[A-Z]/g, (character) =>
-        String(character.charCodeAt(0) - 55)
-    );
+    const expandedIsin = convertLettersToNumbers(isin);
 
     return luhnChecksum(expandedIsin) === 0;
 }

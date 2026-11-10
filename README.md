@@ -185,6 +185,26 @@ isValidIsin(''); // false
 This checks the implemented structure and checksum, not prefix registration, domestic
 identifier checksums, or security issuance. See the [API reference](docs/API.md#isvalidisin).
 
+### `isValidCusip(cusip: string): boolean`
+
+Checks nine characters: eight uppercase ASCII letters or digits followed by a numeric check
+digit. Uses the CUSIP positional checksum, preserving leading zeros. Whitespace, separators,
+lowercase, Unicode, and special payload characters (`*`, `@`, `#`) are rejected.
+
+```ts
+import { isValidCusip } from '@mother-ofall-demos/custom-validators';
+
+isValidCusip('037833100'); // true
+isValidCusip('17275R102'); // true
+isValidCusip('037833101'); // false (checksum)
+isValidCusip('03783310 '); // false (whitespace)
+isValidCusip(''); // false
+```
+
+This checks the implemented format and checksum, not security issuance or issuer/issue
+assignment. For example, `000000000` passes the checksum. See the
+[API reference](docs/API.md#isvalidcusip) for the full contract and limitations.
+
 ## Development
 
 Use the Node.js version in `.nvmrc` (`nvm use`), then install dependencies with `npm ci`.
