@@ -1,4 +1,5 @@
 import { IBAN_CODE_LENGTHS } from '../../enums/iban-code-lengths.type.ts';
+import { convertLettersToNumbers } from '../../utilities/convert-letters-to-numbers/convert-letters-to-numbers.utility.ts';
 import { mod97 } from '../../utilities/mod-97/mod-97.utility.ts';
 import { removeCharacterFromStringUtility } from '../../utilities/remove-character-from-strings/remove-character-from-strings.utility.ts';
 import { isValidIbanCountryCode } from '../is-valid-iban-country-code/is-valid-iban-country-code.ts';
@@ -12,9 +13,12 @@ import { isValidIbanCountryCode } from '../is-valid-iban-country-code/is-valid-i
  * Requires a supported country code, two check digits, the country's IBAN length,
  * and an alphanumeric account number with a valid checksum. This only checks the
  * format and checksum of the IBAN, not the existence of the bank account itself.
+ * Uses the shared letter conversion (A=10 through Z=35) after uppercasing the
+ * rearranged identifier, preserving the existing case-insensitive input rules.
  *
- * @param iban The IBAN string to validate.
+ * @param iban - The IBAN string to validate.
  * @returns `true` if the IBAN is valid, `false` otherwise.
+ * @throws {TypeError} If a non-string input lacks the required string methods.
  *
  * @example
  * ```ts
@@ -55,9 +59,7 @@ export function isValidIban(iban: string): boolean {
     // rearrange the IBAN by moving the first four characters to the end and converting letters to numbers
     // using ASCII values (A=10, B=11, ..., Z=35)
     const [fourFirstDigits, restDigits] = [sanitizedIban.slice(0, 4), sanitizedIban.slice(4)];
-    const rearrangedIban = (restDigits + fourFirstDigits)
-        .toUpperCase()
-        .replace(/[A-Z]/g, (char) => (char.charCodeAt(0) - 55).toString());
+    const rearrangedIban = convertLettersToNumbers((restDigits + fourFirstDigits).toUpperCase());
 
     // the result of mod-97 should be 1 for a valid IBAN
     return mod97(rearrangedIban) === 1;
