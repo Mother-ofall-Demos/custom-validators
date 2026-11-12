@@ -18,6 +18,7 @@ import {
     isValidGreekAfm,
     isValidIsin,
     isValidCusip,
+    isValidAbaRouting,
     isValidCurrencyCode,
     CURRENCY_CODES,
     type CurrencyCode,
@@ -37,6 +38,7 @@ import {
 | [`isValidGreekAfm`](#isvalidgreekafm)                              | Check a Greek AFM's format and checksum.                |
 | [`isValidIsin`](#isvalidisin)                                      | Check an ISIN's format and expanded Luhn checksum.      |
 | [`isValidCusip`](#isvalidcusip)                                    | Check a CUSIP's implemented format and checksum.        |
+| [`isValidAbaRouting`](#isvalidabarouting)                          | Check nine routing-number digits and a 3-7-1 checksum.  |
 | [`isValidCurrencyCode`](#isvalidcurrencycode)                      | Look up a bundled currency code without regard to case. |
 | [`CURRENCY_CODES`](#currency_codes)                                | Bundled list of uppercase currency codes.               |
 | [`CurrencyCode`](#currencycode)                                    | TypeScript union of the bundled uppercase codes.        |
@@ -509,6 +511,57 @@ and [SIFMA's published identifiers](https://www.sifma.org/wp-content/uploads/201
 Colocated tests explicitly distinguish synthetic arithmetic boundaries from published codes.
 
 [Source](../src/validators/is-valid-cusip/is-valid-cusip.ts)
+
+## isValidAbaRouting
+
+```ts
+function isValidAbaRouting(abaNumber: string): boolean;
+```
+
+Checks exactly nine ASCII digits with a repeating 3-7-1 checksum. Supply a string to preserve
+leading zeros. Whitespace, separators, letters, and non-ASCII digits are rejected without
+normalization. Numbers are not coerced to strings.
+
+| Parameter   | Type     | Description                                  |
+| ----------- | -------- | -------------------------------------------- |
+| `abaNumber` | `string` | Complete nine-digit routing number to check. |
+
+For digits `d1` through `d9`, the following weighted sum must be divisible by ten:
+
+```text
+3 × (d1 + d4 + d7) + 7 × (d2 + d5 + d8) + d3 + d6 + d9
+```
+
+**Returns:** `true` when the length, ASCII digits, and checksum pass; otherwise, `false`.
+The result is a plain boolean, not a TypeScript type predicate.
+
+**Throws:** `TypeError` if a runtime non-string input causes access to required string
+properties or methods to fail, such as `null`, `undefined`, or a nine-element array without
+a callable `split` method. Runtime type validation is not provided; some non-string inputs,
+including numbers, return `false` at the length check.
+
+```ts
+import { isValidAbaRouting } from '@mother-ofall-demos/custom-validators';
+
+isValidAbaRouting('021000021'); // true
+isValidAbaRouting('011000015'); // true
+isValidAbaRouting('021000022'); // false: checksum
+isValidAbaRouting('21000021'); // false: missing leading zero
+isValidAbaRouting('021-000-021'); // false: separators are not removed
+isValidAbaRouting(' 021000021'); // false: whitespace is not removed
+isValidAbaRouting('021000021\n'); // false: newline is not removed
+isValidAbaRouting('０21000021'); // false: full-width digit
+isValidAbaRouting('000000000'); // true: synthetic checksum example
+isValidAbaRouting('990000000'); // true: synthetic example; no prefix eligibility check
+isValidAbaRouting(''); // false
+```
+
+This checks format and checksum only. It does not check prefix eligibility, routing-number
+assignment, institution existence, active status, or payment-network eligibility. An all-zero
+string and other synthetic checksum-valid values pass; a successful result does not establish
+that the routing number can be used for a payment.
+
+[Source](../src/validators/is-valid-aba-routing/is-valid-aba-routing.ts)
 
 ## isValidCurrencyCode
 
