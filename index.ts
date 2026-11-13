@@ -1,5 +1,6 @@
 export { isInteger } from './src/validators/is-integer/is-integer.ts';
 export { isValidCreditCardNumber } from './src/validators/is-valid-credit-card-number/is-valid-credit-card-number.ts';
+export { isValidCardExpiry } from './src/validators/is-valid-card-expiry/is-valid-card-expiry.ts';
 export { isValidIban } from './src/validators/is-valid-iban/is-valid-iban.ts';
 export { isValidIbanCountryCode } from './src/validators/is-valid-iban-country-code/is-valid-iban-country-code.ts';
 export { isValidBic } from './src/validators/is-valid-bic/is-valid-bic.ts';
