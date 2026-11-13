@@ -6,7 +6,7 @@ package scripts, and configuration when development conventions change.
 ## Project and structure
 
 `@mother-ofall-demos/custom-validators` is a small TypeScript library of synchronous validators
-and checksum algorithms. It has no runtime dependencies and publishes an ESM package with
+and checksum algorithms. It uses Day.js for date handling and publishes an ESM package with
 TypeScript declarations to GitHub Packages.
 
 | Path                                    | Responsibility                                                           |
@@ -111,6 +111,11 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   They do not provide runtime type validation for non-string arguments.
 - `isValidCreditCardNumber` requires exactly 16 ASCII digits after normalization and a
   valid Luhn checksum. Other lengths fail even with a valid checksum; 16 zeros pass.
+- `isValidCardExpiry` accepts exact ASCII `MM/YY`, `MM/YYYY`, `YYYY-MM`, or `YYYY-MM-DD`
+  strings and valid Dates. It rejects invalid calendar dates without rollover, interprets
+  two-digit years as 2000–2099, and includes the entire expiry month. Date inputs use the
+  host's local calendar month. Its optional reference defaults to the current date on each
+  call; supply it explicitly for reproducible results. Unsupported runtime types return `false`.
 - `isValidIban` accepts ASCII letters in either case, requires a supported code, the
   configured country length, two numeric check digits, and a mod-97 remainder of one.
   It does not enforce country-specific account patterns or domestic checksums.

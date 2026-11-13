@@ -79,6 +79,28 @@ The input must be a string. Card numbers with any digit count other than 16 retu
 if they have a valid Luhn checksum. This validates format and checksum only; it does not confirm
 that a card was issued or is usable. For example, `'0000000000000000'` passes the checksum.
 
+### `isValidCardExpiry(expiry: string | Date, referenceDate?: string | Date): boolean`
+
+Checks that an expiry month is the reference month or later, including the entire expiry
+month. Both arguments accept a valid `Date` or exact ASCII strings in `MM/YY`, `MM/YYYY`,
+`YYYY-MM`, or `YYYY-MM-DD` format. Two-digit years mean 2000–2099. Invalid calendar dates,
+whitespace, timestamp strings, and unsupported formats return `false`.
+
+```ts
+import { isValidCardExpiry } from '@mother-ofall-demos/custom-validators';
+
+isValidCardExpiry('11/30', '2030-11-30'); // true: expiry month is inclusive
+isValidCardExpiry('11/2030', '2030-12-01'); // false: expired
+isValidCardExpiry('2030-12-01', '2030-11-01'); // true
+isValidCardExpiry('2030-02-30', '2030-01-01'); // false: invalid calendar date
+isValidCardExpiry('invalid', '2030-11-01'); // false
+```
+
+The reference defaults to the current date on each call. Supply it explicitly for reproducible
+results. Date inputs and the default reference use the host's local calendar month; neither
+input is mutated. Day.js supplies the current date and reads Date inputs. This does not check
+whether a card was issued, remains active, or can be used for payment.
+
 ### `isValidIbanCountryCode(countryCode: string): boolean`
 
 Looks up a two-letter uppercase ASCII IBAN country code in `IBAN_CODE_LENGTHS`. Matching is
