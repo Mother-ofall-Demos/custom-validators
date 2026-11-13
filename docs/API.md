@@ -11,6 +11,7 @@ Import public validators, constants, and types from the package entry point:
 import {
     isInteger,
     isValidCreditCardNumber,
+    isValidCardExpiry,
     isValidIban,
     isValidIbanCountryCode,
     isValidBic,
@@ -27,34 +28,36 @@ import {
 } from '@mother-ofall-demos/custom-validators';
 ```
 
-| Export                                                             | Purpose                                                 |
-| ------------------------------------------------------------------ | ------------------------------------------------------- |
-| [`isInteger`](#isinteger)                                          | Check whether a value is an integer number.             |
-| [`isValidCreditCardNumber`](#isvalidcreditcardnumber)              | Check a 16-digit card number using Luhn.                |
-| [`isValidIban`](#isvalidiban)                                      | Check an IBAN's format, length, and mod-97 checksum.    |
-| [`isValidIbanCountryCode`](#isvalidibancountrycode)                | Look up an uppercase IBAN country code.                 |
-| [`isValidBic`](#isvalidbic)                                        | Check a BIC's structure using supported IBAN codes.     |
-| [`isValidVat`](#isvalidvat)                                        | Check recognized VAT formats and national checksums.    |
-| [`isValidGreekAfm`](#isvalidgreekafm)                              | Check a Greek AFM's format and checksum.                |
-| [`isValidIsin`](#isvalidisin)                                      | Check an ISIN's format and expanded Luhn checksum.      |
-| [`isValidCusip`](#isvalidcusip)                                    | Check a CUSIP's implemented format and checksum.        |
-| [`isValidAbaRouting`](#isvalidabarouting)                          | Check nine routing-number digits and a 3-7-1 checksum.  |
-| [`isValidCurrencyCode`](#isvalidcurrencycode)                      | Look up a bundled currency code without regard to case. |
-| [`CURRENCY_CODES`](#currency_codes)                                | Bundled list of uppercase currency codes.               |
-| [`CurrencyCode`](#currencycode)                                    | TypeScript union of the bundled uppercase codes.        |
-| [`IBAN_CODE_LENGTHS`](#iban_code_lengths)                          | Look up supported IBAN codes and their lengths.         |
-| [`IbanCode`](#ibancode)                                            | TypeScript union of the supported IBAN codes.           |
-| [`VAT_COUNTRIES`, `VatCountry`](#vat-registries)                   | Worldwide inventory and its country-code union.         |
-| [`VAT_PREFIXES`, `VatPrefix`](#vat-registries)                     | Recognized jurisdiction prefixes and their union.       |
-| [`VAT_ALGORITHM_GROUPS`, `VatAlgorithmGroup`](#vat-registries)     | Selected mathematical families and their union.         |
-| [`VAT_COUNTRY_ALGORITHMS`, `VatCountryAlgorithm`](#vat-registries) | Exact country-to-family mapping and key union.          |
+| Export                                                             | Purpose                                                   |
+| ------------------------------------------------------------------ | --------------------------------------------------------- |
+| [`isInteger`](#isinteger)                                          | Check whether a value is an integer number.               |
+| [`isValidCreditCardNumber`](#isvalidcreditcardnumber)              | Check a 16-digit card number using Luhn.                  |
+| [`isValidCardExpiry`](#isvalidcardexpiry)                          | Check a card expiry against an inclusive reference month. |
+| [`isValidIban`](#isvalidiban)                                      | Check an IBAN's format, length, and mod-97 checksum.      |
+| [`isValidIbanCountryCode`](#isvalidibancountrycode)                | Look up an uppercase IBAN country code.                   |
+| [`isValidBic`](#isvalidbic)                                        | Check a BIC's structure using supported IBAN codes.       |
+| [`isValidVat`](#isvalidvat)                                        | Check recognized VAT formats and national checksums.      |
+| [`isValidGreekAfm`](#isvalidgreekafm)                              | Check a Greek AFM's format and checksum.                  |
+| [`isValidIsin`](#isvalidisin)                                      | Check an ISIN's format and expanded Luhn checksum.        |
+| [`isValidCusip`](#isvalidcusip)                                    | Check a CUSIP's implemented format and checksum.          |
+| [`isValidAbaRouting`](#isvalidabarouting)                          | Check nine routing-number digits and a 3-7-1 checksum.    |
+| [`isValidCurrencyCode`](#isvalidcurrencycode)                      | Look up a bundled currency code without regard to case.   |
+| [`CURRENCY_CODES`](#currency_codes)                                | Bundled list of uppercase currency codes.                 |
+| [`CurrencyCode`](#currencycode)                                    | TypeScript union of the bundled uppercase codes.          |
+| [`IBAN_CODE_LENGTHS`](#iban_code_lengths)                          | Look up supported IBAN codes and their lengths.           |
+| [`IbanCode`](#ibancode)                                            | TypeScript union of the supported IBAN codes.             |
+| [`VAT_COUNTRIES`, `VatCountry`](#vat-registries)                   | Worldwide inventory and its country-code union.           |
+| [`VAT_PREFIXES`, `VatPrefix`](#vat-registries)                     | Recognized jurisdiction prefixes and their union.         |
+| [`VAT_ALGORITHM_GROUPS`, `VatAlgorithmGroup`](#vat-registries)     | Selected mathematical families and their union.           |
+| [`VAT_COUNTRY_ALGORITHMS`, `VatCountryAlgorithm`](#vat-registries) | Exact country-to-family mapping and key union.            |
 
 The [internal utilities](#internal-utilities) are implementation helpers and are not exported
 from the package entry point. The package's export map does not expose utility subpaths.
 
-Only `isInteger` accepts `unknown`. Functions with `string` parameters expect strings and do
-not provide runtime type validation; passing other types may throw. Check the type of unknown
-input before calling a string validator:
+Only `isInteger` accepts `unknown`. Validators with parameters declared as `string` expect
+strings and do not provide runtime type validation; passing other types may throw.
+`isValidCardExpiry` accepts strings or Dates and returns `false` for unsupported runtime types.
+Check the type of unknown input before calling a string validator:
 
 ```ts
 const input: unknown = 'DE89370400440532013000';
@@ -135,6 +138,77 @@ Numbers with any digit count other than 16 are rejected even if their checksum i
 The function does not check issuer prefixes, card issuance, expiration, or usability.
 
 [Source](../src/validators/is-valid-credit-card-number/is-valid-credit-card-number.ts)
+
+## isValidCardExpiry
+
+```ts
+function isValidCardExpiry(expiry: string | Date, referenceDate?: string | Date): boolean;
+```
+
+Checks whether the expiry's calendar month is the reference month or later. The expiry month
+is inclusive: a card expiring in November passes through November's final millisecond and
+fails when the reference reaches December. Valid day and time components do not change the
+comparison; supplied calendar dates must still exist.
+
+| Parameter       | Type             | Description                                                  |
+| --------------- | ---------------- | ------------------------------------------------------------ |
+| `expiry`        | `string \| Date` | Expiry month or date in a supported format.                  |
+| `referenceDate` | `string \| Date` | Optional reference date; defaults to the current local date. |
+
+Both arguments accept the same formats:
+
+| Input        | Interpretation                                                             |
+| ------------ | -------------------------------------------------------------------------- |
+| `MM/YY`      | Two-digit month and year; `00`–`99` mean 2000–2099 with no sliding window. |
+| `MM/YYYY`    | Two-digit month and four-digit year.                                       |
+| `YYYY-MM`    | Four-digit year and two-digit month.                                       |
+| `YYYY-MM-DD` | Exact Gregorian calendar date, including leap-year checks.                 |
+| Valid `Date` | Uses the host's local year and month; leaves the Date unchanged.           |
+
+Strings require ASCII digits, the exact separators and widths shown, months from 01 to 12,
+and four-digit years from 0001 to 9999. A missing day is treated as the first day of the month.
+Whitespace is not trimmed. Impossible dates such as February 30 are rejected rather than
+rolled forward. Timestamp strings, locale-specific dates, compact dates, and Unicode digits
+are unsupported. For a timestamp, construct a `Date` before calling the validator; its local
+month is then used, which may differ from the month written in the original timestamp's offset.
+
+**Returns:** `true` when both inputs are valid and the expiry month is not earlier than the
+reference month; otherwise, `false`. Empty strings, invalid Dates, unsupported formats, and
+unsupported runtime types return `false`. The result is a plain boolean.
+
+The omitted or explicitly `undefined` reference is evaluated with Day.js on each call.
+Supply a reference for reproducible results; Date inputs and the default reference depend
+on the host's local time zone. The validator does not mutate either argument or set a
+maximum future expiry. This check does not establish card issuance, active status, or
+payment eligibility.
+
+```ts
+import { isValidCardExpiry } from '@mother-ofall-demos/custom-validators';
+
+isValidCardExpiry('11/30', '2030-11-30'); // true: expiry month is inclusive
+isValidCardExpiry('11/2030', '2030-12-01'); // false: expired
+isValidCardExpiry('2030-12', '2030-11-01'); // true
+isValidCardExpiry('2030-11-01', '2030-11-30'); // true: day does not affect comparison
+isValidCardExpiry('01/69', '2069-01-31'); // true: two-digit year means 2069
+isValidCardExpiry('2032-02-29', '2032-02-01'); // true: leap day
+isValidCardExpiry('2030-02-30', '2030-01-01'); // false: impossible date
+isValidCardExpiry(' 11/30 ', '2030-11-01'); // false: no trimming
+isValidCardExpiry('invalid', '2030-11-01'); // false
+isValidCardExpiry('11/30', 'invalid'); // false: invalid reference
+isValidCardExpiry(new Date(NaN), '2030-11-01'); // false
+
+const expiry = new Date(2030, 10, 1); // November in the host's local time zone
+const reference = new Date(2030, 10, 30, 23, 59, 59, 999);
+isValidCardExpiry(expiry, reference); // true
+
+// Uses the current local month; the result depends on when it is called.
+isValidCardExpiry('11/30');
+```
+
+Calendar-date validation reuses the internal `isValidDateParts` helper described under
+[national checksum utilities and date parts](#national-checksum-utilities-and-date-parts).
+
+[Source](../src/validators/is-valid-card-expiry/is-valid-card-expiry.ts)
 
 ## isValidIban
 
