@@ -17,6 +17,7 @@ import {
     isValidBic,
     isValidVat,
     isValidGreekAfm,
+    isValidGreekAmka,
     isValidIsin,
     isValidCusip,
     isValidAbaRouting,
@@ -38,6 +39,7 @@ import {
 | [`isValidBic`](#isvalidbic)                                        | Check a BIC's structure using supported IBAN codes.       |
 | [`isValidVat`](#isvalidvat)                                        | Check recognized VAT formats and national checksums.      |
 | [`isValidGreekAfm`](#isvalidgreekafm)                              | Check a Greek AFM's format and checksum.                  |
+| [`isValidGreekAmka`](#isvalidgreekamka)                            | Check an AMKA's format, DDMMYY date, and Luhn checksum.   |
 | [`isValidIsin`](#isvalidisin)                                      | Check an ISIN's format and expanded Luhn checksum.        |
 | [`isValidCusip`](#isvalidcusip)                                    | Check a CUSIP's implemented format and checksum.          |
 | [`isValidAbaRouting`](#isvalidabarouting)                          | Check nine routing-number digits and a 3-7-1 checksum.    |
@@ -496,6 +498,66 @@ Its optional `GR` and case-insensitive prefixes are specific to this AFM functio
 `isValidVat` retains its stricter recognized-prefix contract.
 
 [Source](../src/validators/is-valid-greek-afm/is-valid-greek-afm.ts)
+
+## isValidGreekAmka
+
+```ts
+function isValidGreekAmka(amka: string): boolean;
+```
+
+Checks exactly eleven ASCII digits: a six-digit `DDMMYY` date, four serial digits, and a final
+Luhn check digit. Leading zeros are preserved. Whitespace, separators, prefixes, letters, and
+non-ASCII digits are rejected without normalization.
+
+| Parameter | Type     | Description                                           |
+| --------- | -------- | ----------------------------------------------------- |
+| `amka`    | `string` | Complete eleven-digit AMKA including its check digit. |
+
+The date must exist in the Gregorian calendar. Calendar validation uses `2000 + YY`, allowing
+February 29 for `YY=00`; this is a calendar-checking convention and does not infer the person's
+birth century. The function does not consult the current date, apply an age or future-date
+cutoff, or depend on the host's time zone. It reuses the internal `isValidDateParts` helper.
+
+The complete eleven-digit string must satisfy decimal Luhn. Starting from the right, weights
+alternate one and two; products above nine contribute the sum of their decimal digits. The
+total must be divisible by ten.
+
+**Returns:** `true` when the length, ASCII digits, calendar date, and checksum pass; otherwise,
+`false`. An all-zero string returns `false` because its date is invalid, even though its Luhn
+checksum passes. The result is a plain boolean, not a TypeScript type predicate.
+
+**Throws:** `TypeError` if a runtime non-string input causes access to required string
+properties or methods to fail, for example `null`, `undefined`, or a format-matching object
+without a callable `slice` method. Runtime type validation is not provided; some non-string
+values, including numbers, return `false` at the length check.
+
+```ts
+import { isValidGreekAmka } from '@mother-ofall-demos/custom-validators';
+
+isValidGreekAmka('01013099997'); // true: published checksum example
+isValidGreekAmka('01013099999'); // false: checksum
+isValidGreekAmka('29020000005'); // true: synthetic leap-day example
+isValidGreekAmka('29020100003'); // false: February 29 in a non-leap year
+isValidGreekAmka('31040100005'); // false: April 31, despite a valid checksum
+isValidGreekAmka('00010100006'); // false: day zero, despite a valid checksum
+isValidGreekAmka('00000000000'); // false: invalid date
+isValidGreekAmka('1013099997'); // false: missing leading zero
+isValidGreekAmka('01013099997 '); // false: whitespace is not removed
+isValidGreekAmka('GR01013099997'); // false: prefixes are not supported
+isValidGreekAmka('０1013099997'); // false: full-width digit
+isValidGreekAmka(''); // false
+```
+
+This validates local structure and mathematics only. Serial allocation, gender, registration,
+active status, and the holder's identity are not checked. A successful result does not
+establish that an AMKA was issued or belongs to a particular person.
+
+The [Hellenic Data Protection Authority's description](https://www.dpa.gr/sites/default/files/2019-10/3_12e_14aa_8_2016anonym.pdf)
+(page 7, section 4) documents the date/serial/check-character structure. The published positive
+fixture appears in [python-stdnum's AMKA examples](https://arthurdejong.org/python-stdnum/doc/1.20/stdnum.gr.amka).
+The colocated tests also use synthetic calendar and checksum cases without claiming assignment.
+
+[Source](../src/validators/is-valid-greek-amka/is-valid-greek-amka.ts)
 
 ## isValidIsin
 
