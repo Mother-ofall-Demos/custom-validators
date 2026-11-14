@@ -10,6 +10,7 @@ export { isValidIsin } from './src/validators/is-valid-isin/is-valid-isin.ts';
 export { isValidCusip } from './src/validators/is-valid-cusip/is-valid-cusip.ts';
 export { isValidCurrencyCode } from './src/validators/is-valid-currency-code/is-valid-currency-code.ts';
 export { isValidAbaRouting } from './src/validators/is-valid-aba-routing/is-valid-aba-routing.ts';
+export { isValidGreekAmka } from './src/validators/is-valid-greek-amka/is-valid-greek-amka.ts';
 
 // export the IBAN code lengths here
 export { IBAN_CODE_LENGTHS, type IbanCode } from './src/enums/iban-code-lengths.type.ts';
