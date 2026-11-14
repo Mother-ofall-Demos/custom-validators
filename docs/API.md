@@ -39,7 +39,7 @@ import {
 | [`isValidBic`](#isvalidbic)                                        | Check a BIC's structure using supported IBAN codes.       |
 | [`isValidVat`](#isvalidvat)                                        | Check recognized VAT formats and national checksums.      |
 | [`isValidGreekAfm`](#isvalidgreekafm)                              | Check a Greek AFM's format and checksum.                  |
-| [`isValidGreekAmka`](#isvalidgreekamka)                            | Check an AMKA's format, DDMMYY date, and Luhn checksum.    |
+| [`isValidGreekAmka`](#isvalidgreekamka)                            | Check an AMKA's format, DDMMYY date, and Luhn checksum.   |
 | [`isValidIsin`](#isvalidisin)                                      | Check an ISIN's format and expanded Luhn checksum.        |
 | [`isValidCusip`](#isvalidcusip)                                    | Check a CUSIP's implemented format and checksum.          |
 | [`isValidAbaRouting`](#isvalidabarouting)                          | Check nine routing-number digits and a 3-7-1 checksum.    |
@@ -509,8 +509,8 @@ Checks exactly eleven ASCII digits: a six-digit `DDMMYY` date, four serial digit
 Luhn check digit. Leading zeros are preserved. Whitespace, separators, prefixes, letters, and
 non-ASCII digits are rejected without normalization.
 
-| Parameter | Type     | Description                                             |
-| --------- | -------- | ------------------------------------------------------- |
+| Parameter | Type     | Description                                           |
+| --------- | -------- | ----------------------------------------------------- |
 | `amka`    | `string` | Complete eleven-digit AMKA including its check digit. |
 
 The date must exist in the Gregorian calendar. Calendar validation uses `2000 + YY`, allowing
