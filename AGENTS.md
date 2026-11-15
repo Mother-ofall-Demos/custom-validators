@@ -11,12 +11,13 @@ TypeScript declarations to GitHub Packages.
 
 | Path                                    | Responsibility                                                           |
 | --------------------------------------- | ------------------------------------------------------------------------ |
-| `index.ts`                              | Public entry point: validators and the IBAN/VAT constants and types.     |
+| `index.ts`                              | Public entry point: validators and their related constants and types.    |
 | `src/validators/<validator>/`           | One validator and its colocated unit test suite.                         |
 | `src/utilities/<utility>/`              | Internal shared algorithms and their colocated unit tests.               |
 | `src/enums/iban-code-lengths.type.ts`   | Supported IBAN lengths as an `as const` object and its derived key type. |
 | `docs/API.md`                           | Detailed reference for public exports and internal utilities.            |
 | `docs/VAT.md`                           | VAT support matrix, national scheme limitations, and algorithm sources.  |
+| `docs/PASSPORTS.md`                     | Passport country coverage, format profiles, fallback, and sources.       |
 | `README.md`                             | Installation, usage, development, and release instructions.              |
 | `vitest.config.ts`                      | Test discovery, isolation, and coverage requirements.                    |
 | `tsconfig.json` / `tsconfig.build.json` | Development type checking / package emission.                            |
@@ -133,6 +134,14 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   It performs no normalization or country inference. Unverified schemes and variants
   without a reliable checksum return `false`; see `docs/VAT.md`. National rules tested
   internally do not authorize new prefixes. This does not establish registration status.
+- `isValidPassportNumber` requires a two-letter `PASSPORT_COUNTRIES` code (ISO alpha-2 plus
+  `XK`), trims both inputs, and accepts ASCII letters in either case. Internal whitespace,
+  punctuation, MRZ fillers, and Unicode lookalikes are rejected. Countries with a national
+  `PASSPORT_NUMBER_FORMATS` profile must match it; other recognized countries use a broad,
+  nonempty ASCII-alphanumeric fallback with no length limit. This fallback is explicitly
+  requested and does not establish national-format validity. Preserve source/scope metadata,
+  legacy shapes, and the matrix in `docs/PASSPORTS.md` when changing profiles. Unsupported
+  runtime types return `false`; issuance, expiry, identity, and checksums are not checked.
 - `mod97` expects a decimal digit string and processes it in chunks to preserve precision.
   It returns `NaN` for an empty string and does not validate or normalize arbitrary input.
 - `removeCharacterFromStringUtility` treats entries as regex source patterns. It applies
