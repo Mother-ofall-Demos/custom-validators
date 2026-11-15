@@ -31,7 +31,7 @@ job `packages: read` permission, and pass `${{ secrets.GITHUB_TOKEN }}` as `NODE
 
 ## Usage
 
-See the [API reference](docs/API.md) for all public validators, IBAN and VAT exports, and internal
+See the [API reference](docs/API.md) for all public validators, related exports, and internal
 utilities, including parameters, return values, edge cases, and examples.
 
 ### `isInteger(value: unknown): boolean`
@@ -207,6 +207,36 @@ isValidUsSsn('111-11-1111'); // false: all nine digits are identical
 The original input is unchanged. This does not verify issuance or identity; non-string runtime
 inputs without `trim()` throw `TypeError`. See the [API reference](docs/API.md#isvalidusssn)
 for the full group restrictions and whitespace behavior.
+
+### `isValidPassportNumber(passportNumber: string, countryCode: string): boolean`
+
+Checks passport-number formats for all 249 ISO country/territory codes plus `XK`. Supply the
+two-letter issuing-country code. Both inputs are trimmed and ASCII letters are case-insensitive;
+internal whitespace, punctuation, Unicode lookalikes, and MRZ fillers are rejected.
+
+There are 16 documented national profiles. The other 234 codes use the requested broad
+fallback: any nonempty ASCII-alphanumeric string passes, with no assumed national length or
+prefix rule. A fallback match is not national-format verification. Profiles also have source
+and document-generation limits; see the [worldwide coverage matrix](docs/PASSPORTS.md).
+
+```ts
+import { isValidPassportNumber } from '@mother-ofall-demos/custom-validators';
+
+// Synthetic format examples; this does not verify issuance or identity.
+isValidPassportNumber('A12345678', 'US'); // true
+isValidPassportNumber(' ab123456 ', ' ca '); // true: older Canadian format
+isValidPassportNumber('A123456BC', 'CA'); // true: newer Canadian format
+isValidPassportNumber('AB1234567', 'GR'); // true
+isValidPassportNumber('123', 'US'); // false: national profile mismatch
+isValidPassportNumber('A', 'AF'); // true: broad fallback only
+isValidPassportNumber('AB 123456', 'BR'); // false: internal whitespace
+isValidPassportNumber('A12345678', 'ZZ'); // false: unknown code
+```
+
+The validator does not check expiry, revocation, checksums, or government records. Pass the
+number itself, without an MRZ check digit. `PASSPORT_COUNTRIES`, `PassportCountry`,
+`PASSPORT_NUMBER_FORMATS`, and `PassportNumberFormat` expose the inventory and profile metadata.
+See the [API reference](docs/API.md#isvalidpassportnumber) for the full contract.
 
 ### `isValidIsin(isin: string): boolean`
 

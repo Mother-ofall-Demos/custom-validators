@@ -12,6 +12,7 @@ export { isValidCurrencyCode } from './src/validators/is-valid-currency-code/is-
 export { isValidAbaRouting } from './src/validators/is-valid-aba-routing/is-valid-aba-routing.ts';
 export { isValidGreekAmka } from './src/validators/is-valid-greek-amka/is-valid-greek-amka.ts';
 export { isValidUsSsn } from './src/validators/is-valid-usssn/is-valid-usssn.ts';
+export { isValidPassportNumber } from './src/validators/is-valid-passport-number/is-valid-passport-number.ts';
 
 // export the IBAN code lengths here
 export { IBAN_CODE_LENGTHS, type IbanCode } from './src/enums/iban-code-lengths.type.ts';
@@ -30,3 +31,9 @@ export {
 
 // export the currency codes
 export { CURRENCY_CODES, type CurrencyCode } from './src/enums/currency-codes.type.ts';
+
+export { PASSPORT_COUNTRIES, type PassportCountry } from './src/enums/passport-countries.type.ts';
+export {
+    PASSPORT_NUMBER_FORMATS,
+    type PassportNumberFormat,
+} from './src/enums/passport-number-formats.type.ts';
