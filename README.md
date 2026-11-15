@@ -188,6 +188,26 @@ isValidGreekAfm('000000000'); // false
 This checks mathematical validity, not taxpayer registration, activity, or VAT eligibility.
 See the [API reference](docs/API.md#isvalidgreekafm) for the full contract.
 
+### `isValidUsSsn(ssn: string): boolean`
+
+Trims surrounding JavaScript whitespace, then checks the hyphenated `XXX-XX-XXXX` format and
+implemented group restrictions. Leading zeros are preserved. Internal whitespace, alternative
+separators, non-ASCII digits, zero-valued groups, and all-identical digits are rejected.
+
+```ts
+import { isValidUsSsn } from '@mother-ofall-demos/custom-validators';
+
+isValidUsSsn('001-01-0001'); // true: synthetic format example
+isValidUsSsn('\t 001-01-0001 \n'); // true: surrounding whitespace is trimmed
+isValidUsSsn('001- 01-0001'); // false: internal whitespace remains
+isValidUsSsn('666-01-0001'); // false: excluded first group
+isValidUsSsn('111-11-1111'); // false: all nine digits are identical
+```
+
+The original input is unchanged. This does not verify issuance or identity; non-string runtime
+inputs without `trim()` throw `TypeError`. See the [API reference](docs/API.md#isvalidusssn)
+for the full group restrictions and whitespace behavior.
+
 ### `isValidIsin(isin: string): boolean`
 
 Checks a 12-character ISIN containing two uppercase ASCII prefix letters, nine uppercase
