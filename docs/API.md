@@ -19,6 +19,11 @@ import {
     isValidGreekAfm,
     isValidGreekAmka,
     isValidUsSsn,
+    isValidPassportNumber,
+    PASSPORT_COUNTRIES,
+    type PassportCountry,
+    PASSPORT_NUMBER_FORMATS,
+    type PassportNumberFormat,
     isValidIsin,
     isValidCusip,
     isValidAbaRouting,
@@ -30,30 +35,33 @@ import {
 } from '@mother-ofall-demos/custom-validators';
 ```
 
-| Export                                                             | Purpose                                                   |
-| ------------------------------------------------------------------ | --------------------------------------------------------- |
-| [`isInteger`](#isinteger)                                          | Check whether a value is an integer number.               |
-| [`isValidCreditCardNumber`](#isvalidcreditcardnumber)              | Check a 16-digit card number using Luhn.                  |
-| [`isValidCardExpiry`](#isvalidcardexpiry)                          | Check a card expiry against an inclusive reference month. |
-| [`isValidIban`](#isvalidiban)                                      | Check an IBAN's format, length, and mod-97 checksum.      |
-| [`isValidIbanCountryCode`](#isvalidibancountrycode)                | Look up an uppercase IBAN country code.                   |
-| [`isValidBic`](#isvalidbic)                                        | Check a BIC's structure using supported IBAN codes.       |
-| [`isValidVat`](#isvalidvat)                                        | Check recognized VAT formats and national checksums.      |
-| [`isValidGreekAfm`](#isvalidgreekafm)                              | Check a Greek AFM's format and checksum.                  |
-| [`isValidGreekAmka`](#isvalidgreekamka)                            | Check an AMKA's format, DDMMYY date, and Luhn checksum.   |
-| [`isValidUsSsn`](#isvalidusssn)                                    | Trim and check a hyphenated US SSN's implemented rules.   |
-| [`isValidIsin`](#isvalidisin)                                      | Check an ISIN's format and expanded Luhn checksum.        |
-| [`isValidCusip`](#isvalidcusip)                                    | Check a CUSIP's implemented format and checksum.          |
-| [`isValidAbaRouting`](#isvalidabarouting)                          | Check nine routing-number digits and a 3-7-1 checksum.    |
-| [`isValidCurrencyCode`](#isvalidcurrencycode)                      | Look up a bundled currency code without regard to case.   |
-| [`CURRENCY_CODES`](#currency_codes)                                | Bundled list of uppercase currency codes.                 |
-| [`CurrencyCode`](#currencycode)                                    | TypeScript union of the bundled uppercase codes.          |
-| [`IBAN_CODE_LENGTHS`](#iban_code_lengths)                          | Look up supported IBAN codes and their lengths.           |
-| [`IbanCode`](#ibancode)                                            | TypeScript union of the supported IBAN codes.             |
-| [`VAT_COUNTRIES`, `VatCountry`](#vat-registries)                   | Worldwide inventory and its country-code union.           |
-| [`VAT_PREFIXES`, `VatPrefix`](#vat-registries)                     | Recognized jurisdiction prefixes and their union.         |
-| [`VAT_ALGORITHM_GROUPS`, `VatAlgorithmGroup`](#vat-registries)     | Selected mathematical families and their union.           |
-| [`VAT_COUNTRY_ALGORITHMS`, `VatCountryAlgorithm`](#vat-registries) | Exact country-to-family mapping and key union.            |
+| Export                                                                        | Purpose                                                   |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------- |
+| [`isInteger`](#isinteger)                                                     | Check whether a value is an integer number.               |
+| [`isValidCreditCardNumber`](#isvalidcreditcardnumber)                         | Check a 16-digit card number using Luhn.                  |
+| [`isValidCardExpiry`](#isvalidcardexpiry)                                     | Check a card expiry against an inclusive reference month. |
+| [`isValidIban`](#isvalidiban)                                                 | Check an IBAN's format, length, and mod-97 checksum.      |
+| [`isValidIbanCountryCode`](#isvalidibancountrycode)                           | Look up an uppercase IBAN country code.                   |
+| [`isValidBic`](#isvalidbic)                                                   | Check a BIC's structure using supported IBAN codes.       |
+| [`isValidVat`](#isvalidvat)                                                   | Check recognized VAT formats and national checksums.      |
+| [`isValidGreekAfm`](#isvalidgreekafm)                                         | Check a Greek AFM's format and checksum.                  |
+| [`isValidGreekAmka`](#isvalidgreekamka)                                       | Check an AMKA's format, DDMMYY date, and Luhn checksum.   |
+| [`isValidUsSsn`](#isvalidusssn)                                               | Trim and check a hyphenated US SSN's implemented rules.   |
+| [`isValidPassportNumber`](#isvalidpassportnumber)                             | Check a passport's national format or broad fallback.     |
+| [`PASSPORT_COUNTRIES`, `PassportCountry`](#passport-countries)                | Country/territory inventory and its code union.           |
+| [`PASSPORT_NUMBER_FORMATS`, `PassportNumberFormat`](#passport-number-formats) | National profiles, evidence, scope, and sources.          |
+| [`isValidIsin`](#isvalidisin)                                                 | Check an ISIN's format and expanded Luhn checksum.        |
+| [`isValidCusip`](#isvalidcusip)                                               | Check a CUSIP's implemented format and checksum.          |
+| [`isValidAbaRouting`](#isvalidabarouting)                                     | Check nine routing-number digits and a 3-7-1 checksum.    |
+| [`isValidCurrencyCode`](#isvalidcurrencycode)                                 | Look up a bundled currency code without regard to case.   |
+| [`CURRENCY_CODES`](#currency_codes)                                           | Bundled list of uppercase currency codes.                 |
+| [`CurrencyCode`](#currencycode)                                               | TypeScript union of the bundled uppercase codes.          |
+| [`IBAN_CODE_LENGTHS`](#iban_code_lengths)                                     | Look up supported IBAN codes and their lengths.           |
+| [`IbanCode`](#ibancode)                                                       | TypeScript union of the supported IBAN codes.             |
+| [`VAT_COUNTRIES`, `VatCountry`](#vat-registries)                              | Worldwide inventory and its country-code union.           |
+| [`VAT_PREFIXES`, `VatPrefix`](#vat-registries)                                | Recognized jurisdiction prefixes and their union.         |
+| [`VAT_ALGORITHM_GROUPS`, `VatAlgorithmGroup`](#vat-registries)                | Selected mathematical families and their union.           |
+| [`VAT_COUNTRY_ALGORITHMS`, `VatCountryAlgorithm`](#vat-registries)            | Exact country-to-family mapping and key union.            |
 
 The [internal utilities](#internal-utilities) are implementation helpers and are not exported
 from the package entry point. The package's export map does not expose utility subpaths.
@@ -621,6 +629,109 @@ Passing does not confirm issuance, historical allocation, the holder's identity,
 status.
 
 [Source](../src/validators/is-valid-usssn/is-valid-usssn.ts)
+
+## isValidPassportNumber
+
+```ts
+function isValidPassportNumber(passportNumber: string, countryCode: string): boolean;
+```
+
+Checks a passport number for its issuing country/territory. Supply a two-letter
+`PASSPORT_COUNTRIES` code (all 249 ISO 3166-1 alpha-2 entries plus `XK`). Country names,
+three-letter MRZ/ISO codes, `UK`, and `EL` are unsupported; use `GB` and `GR` respectively.
+
+| Parameter        | Type     | Description                                          |
+| ---------------- | -------- | ---------------------------------------------------- |
+| `passportNumber` | `string` | Number itself, without an MRZ filler or check digit. |
+| `countryCode`    | `string` | Two-letter issuing-country/territory code.           |
+
+Both inputs are trimmed and ASCII letters are case-insensitive. Leading zeros and the original
+inputs are preserved. Only ASCII letters and digits may remain in the number; internal
+whitespace, punctuation, Unicode lookalikes, and MRZ fillers are rejected. Unicode letters are
+rejected before case conversion, including characters that uppercase to ASCII.
+
+**Returns:** `true` when the country is recognized and either its documented national profile
+matches or its broad fallback accepts the input. Empty inputs, unknown/malformed countries,
+unsupported characters, profile mismatches, and unsupported runtime input types return `false`.
+The result is a plain boolean. A profiled-country mismatch does not use the fallback.
+
+**Fallback limitation:** For 234 recognized codes without a national profile, any nonempty
+ASCII-alphanumeric number passes, including `'A'` and long strings. No national length or
+prefix rule is assumed. This is broad input screening and does not establish national-format
+validity. The 16 profiles also have document-generation and source limitations; consult
+[`PASSPORT_NUMBER_FORMATS`](#passport-number-formats) and the
+[full passport coverage matrix](PASSPORTS.md) before interpreting a successful result.
+
+No checksum, issuance, identity, expiry, revocation, or active-status check is performed. This
+does not validate complete MRZ data or the separate MRZ check digit. There is no guarantee that
+every historical, diplomatic, emergency, organizational, or other exceptional passport is
+accepted. The function performs no I/O and does not depend on the current date.
+
+```ts
+import { isValidPassportNumber } from '@mother-ofall-demos/custom-validators';
+
+// Synthetic format examples, not claims about issuance.
+isValidPassportNumber('A12345678', 'US'); // true
+isValidPassportNumber('123456789', 'GB'); // true
+isValidPassportNumber(' ab123456 ', ' ca '); // true: older Canadian shape
+isValidPassportNumber('A123456BC', 'CA'); // true: newer Canadian shape
+isValidPassportNumber('AB1234567', 'GR'); // true
+isValidPassportNumber('M123A4567', 'KR'); // true: next-generation ordinary shape
+isValidPassportNumber('123', 'US'); // false: national profile mismatch
+isValidPassportNumber('A', 'AF'); // true: broad fallback only
+isValidPassportNumber('AB 123456', 'BR'); // false: internal space
+isValidPassportNumber('A12345678', 'USA'); // false: use two-letter US
+isValidPassportNumber('A12345678', 'ZZ'); // false: unknown code
+isValidPassportNumber('', 'US'); // false
+```
+
+[Source](../src/validators/is-valid-passport-number/is-valid-passport-number.ts)
+
+## Passport countries
+
+`PASSPORT_COUNTRIES` is an `as const` object containing 249 ISO 3166-1 alpha-2 country/territory
+codes and the explicitly added `XK` extension for Kosovo. Values are practical English labels
+from the public-domain IANA country inventory. A recognized code does not mean the territory
+independently issues passports or has a verified national format. The inventory is separate
+from the smaller VAT inventory.
+
+```ts
+type PassportCountry = keyof typeof PASSPORT_COUNTRIES;
+
+PASSPORT_COUNTRIES.US; // 'United States'
+PASSPORT_COUNTRIES.XK; // 'Kosovo'
+const country: PassportCountry = 'CA';
+// const unknownCountry: PassportCountry = 'ZZ'; // TypeScript error
+```
+
+The type is erased at runtime. Treat the object as read-only; `as const` does not freeze it.
+The [coverage reference](PASSPORTS.md) lists all entries and records the inventory source.
+
+[Source](../src/enums/passport-countries.type.ts)
+
+## Passport number formats
+
+`PASSPORT_NUMBER_FORMATS` is a read-only partial mapping from `PassportCountry` to
+`PassportNumberFormat`. Presence selects a national profile; absence selects the broad
+ASCII-alphanumeric fallback. It contains 16 profiles, not a complete registry of all national
+numbering rules. Adding or tightening a profile changes validation behavior for its country.
+
+| Metadata field | Description                                                              |
+| -------------- | ------------------------------------------------------------------------ |
+| `pattern`      | Anchored, case-sensitive RegExp tested against the uppercased number.    |
+| `scope`        | Document generations and constraints covered by the profile.             |
+| `sourceKind`   | `authority`, `reference`, or `mixed`, identifying the evidence category. |
+| `sources`      | URLs of the original authority-authored or technical publications.       |
+
+Reference evidence is a technical publisher's own format description, not issuer confirmation
+of complete national rules. Canada combines IRCC's newer format with Microsoft's older
+detection grammar. The [profile table and source notes](PASSPORTS.md#profile-details) describe
+the remaining profiles, their qualifications, and the date of review.
+
+Treat the mapping, entries, and RegExp objects as read-only. The declaration's readonly typing
+does not freeze them at runtime. The package does not fetch updates or perform remote checks.
+
+[Source](../src/enums/passport-number-formats.type.ts)
 
 ## isValidIsin
 
