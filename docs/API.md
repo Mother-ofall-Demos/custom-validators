@@ -18,6 +18,7 @@ import {
     isValidVat,
     isValidGreekAfm,
     isValidGreekAmka,
+    isValidUsSsn,
     isValidIsin,
     isValidCusip,
     isValidAbaRouting,
@@ -40,6 +41,7 @@ import {
 | [`isValidVat`](#isvalidvat)                                        | Check recognized VAT formats and national checksums.      |
 | [`isValidGreekAfm`](#isvalidgreekafm)                              | Check a Greek AFM's format and checksum.                  |
 | [`isValidGreekAmka`](#isvalidgreekamka)                            | Check an AMKA's format, DDMMYY date, and Luhn checksum.   |
+| [`isValidUsSsn`](#isvalidusssn)                                    | Trim and check a hyphenated US SSN's implemented rules.   |
 | [`isValidIsin`](#isvalidisin)                                      | Check an ISIN's format and expanded Luhn checksum.        |
 | [`isValidCusip`](#isvalidcusip)                                    | Check a CUSIP's implemented format and checksum.          |
 | [`isValidAbaRouting`](#isvalidabarouting)                          | Check nine routing-number digits and a 3-7-1 checksum.    |
@@ -558,6 +560,67 @@ fixture appears in [python-stdnum's AMKA examples](https://arthurdejong.org/pyth
 The colocated tests also use synthetic calendar and checksum cases without claiming assignment.
 
 [Source](../src/validators/is-valid-greek-amka/is-valid-greek-amka.ts)
+
+## isValidUsSsn
+
+```ts
+function isValidUsSsn(ssn: string): boolean;
+```
+
+Checks the implemented format and group restrictions for a US Social Security number after
+trimming surrounding whitespace. Leading zeros and the caller's original string are preserved.
+
+| Parameter | Type     | Description                                                    |
+| --------- | -------- | -------------------------------------------------------------- |
+| `ssn`     | `string` | Hyphenated SSN, optionally padded with surrounding whitespace. |
+
+`String.prototype.trim()` removes leading and trailing ECMAScript whitespace and line
+terminators, including spaces, tabs, newlines, nonbreaking spaces, and byte-order marks.
+Internal whitespace is retained and causes rejection. Zero-width spaces (`U+200B`) are not
+trimmed and also cause rejection, including at either end.
+
+The trimmed value must have exactly eleven characters in `XXX-XX-XXXX` format, using nine
+ASCII digits and two ASCII hyphens. Unhyphenated input, alternative separators, and non-ASCII
+digits are rejected. The group values must meet these implemented restrictions:
+
+- First group: `001`–`899`, excluding `666`.
+- Second group: `01`–`99`.
+- Third group: `0001`–`9999`.
+- As an extra implementation rule, all nine digits cannot be identical.
+
+**Returns:** `true` when the trimmed value passes the format, group-value, and repeated-digit
+checks; otherwise, `false`, including empty or whitespace-only input. The result is a plain
+boolean, not a TypeScript type predicate.
+
+**Throws:** `TypeError` if a runtime input does not support `trim()` or subsequent required
+string operations. For example, `null`, `undefined`, numbers, and arrays lack the required
+method and throw before the length check. Runtime type validation is not provided.
+
+```ts
+import { isValidUsSsn } from '@mother-ofall-demos/custom-validators';
+
+// Synthetic format examples; passing does not establish issuance.
+isValidUsSsn('001-01-0001'); // true
+isValidUsSsn(' 001-01-0001 '); // true: surrounding spaces are trimmed
+isValidUsSsn('\t001-01-0001\n'); // true: surrounding tabs/newlines are trimmed
+isValidUsSsn('\u00a0001-01-0001\ufeff'); // true: surrounding Unicode whitespace is trimmed
+isValidUsSsn('001- 01-0001'); // false: internal whitespace remains
+isValidUsSsn('\u200b001-01-0001'); // false: zero-width space is not trimmed
+isValidUsSsn('000-01-0001'); // false: first group is zero
+isValidUsSsn('666-01-0001'); // false: excluded first group
+isValidUsSsn('900-01-0001'); // false: first group is 900 or higher
+isValidUsSsn('001-00-0001'); // false: second group is zero
+isValidUsSsn('001-01-0000'); // false: third group is zero
+isValidUsSsn('111-11-1111'); // false: all nine digits are identical
+isValidUsSsn('001010001'); // false: hyphens are required
+isValidUsSsn(' \t\n '); // false: nothing remains after trimming
+```
+
+This checks local structure and exclusions only. No checksum or registry lookup is performed.
+Passing does not confirm issuance, historical allocation, the holder's identity, or active
+status.
+
+[Source](../src/validators/is-valid-usssn/is-valid-usssn.ts)
 
 ## isValidIsin
 
