@@ -1,8 +1,11 @@
+import { isValidDateParts } from '../is-valid-date-parts/is-valid-date-parts.utility.ts';
 import { decimalModulus } from '../decimal-modulus/decimal-modulus.utility.ts';
 import { convertLettersToNumbers } from '../convert-letters-to-numbers/convert-letters-to-numbers.utility.ts';
 import { luhnCheckDigit, luhnChecksum } from '../luhn/luhn.utility.ts';
 import { mod97 } from '../mod-97/mod-97.utility.ts';
 import { weightedModulus } from '../weighted-modulus/weighted-modulus.utility.ts';
+
+export { isValidDateParts } from '../is-valid-date-parts/is-valid-date-parts.utility.ts';
 
 const WEIGHTS = {
     ascendingOneToEight: [1, 2, 3, 4, 5, 6, 7, 8],
@@ -30,29 +33,6 @@ const WEIGHTS = {
 const FRENCH_ALPHABET = '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const IRISH_ALPHABET = 'WABCDEFGHIJKLMNOPQRSTUV';
 const CNPJ_ALPHABET = '0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-
-/**
- * Checks Gregorian date parts without consulting the clock or normalizing dates.
- * @param year - Positive integer year.
- * @param month - Integer month from 1 to 12.
- * @param day - Integer day within that month.
- * @returns Whether all parts describe an actual calendar date.
- * @example
- * ```ts
- * isValidDateParts(2000, 2, 29); // true
- * isValidDateParts(1900, 2, 29); // false
- * ```
- */
-export function isValidDateParts(year: number, month: number, day: number): boolean {
-    const date = new Date(0);
-    date.setUTCFullYear(year, month - 1, day);
-    return (
-        year > 0 &&
-        date.getUTCFullYear() === year &&
-        date.getUTCMonth() === month - 1 &&
-        date.getUTCDate() === day
-    );
-}
 
 /**
  * Checks Bulgarian 9-digit entity and 10-digit EGN, foreigner, and other variants.
