@@ -2,6 +2,7 @@ import type { VatCountry } from './vat-countries.type.ts';
 import { VAT_COUNTRY_ALGORITHMS } from './vat-country-algorithms.type.ts';
 import { VAT_SHARED_JURISDICTIONS } from './vat-shared-juristriction.type.ts';
 import { decimalModulus } from '../utilities/decimal-modulus/decimal-modulus.utility.ts';
+import { isValidDateParts } from '../utilities/is-valid-date-parts/is-valid-date-parts.utility.ts';
 import { iso7064Mod11_10 } from '../utilities/iso-7064-mod-11-10/iso-7064-mod-11-10.utility.ts';
 import { luhnChecksum } from '../utilities/luhn/luhn.utility.ts';
 import { mod97 } from '../utilities/mod-97/mod-97.utility.ts';
@@ -14,7 +15,6 @@ import {
     ecuadorianRucChecksum,
     frenchVatChecksum,
     irishVatChecksum,
-    isValidDateParts,
     koreanBrnChecksum,
     lithuanianVatChecksum,
     newZealandIrdChecksum,

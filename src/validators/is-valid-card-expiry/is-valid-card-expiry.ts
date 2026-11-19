@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import { isValidDateParts } from '../../utilities/vat-checksums/vat-checksums.utility.ts';
+import { isValidDateParts } from '../../utilities/is-valid-date-parts/is-valid-date-parts.utility.ts';
 
 const MONTH_YEAR_PATTERN = /^([0-9]{2})\/([0-9]{2}|[0-9]{4})$/;
 const ISO_DATE_PATTERN = /^([0-9]{4})-([0-9]{2})(?:-([0-9]{2}))?$/;

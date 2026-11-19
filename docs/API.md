@@ -20,6 +20,9 @@ import {
     isValidGreekAmka,
     isValidUsSsn,
     isValidPassportNumber,
+    isValidNationalId,
+    getNationalIdCoverage,
+    type NationalIdCoverage,
     PASSPORT_COUNTRIES,
     type PassportCountry,
     PASSPORT_NUMBER_FORMATS,
@@ -35,40 +38,42 @@ import {
 } from '@mother-ofall-demos/custom-validators';
 ```
 
-| Export                                                                        | Purpose                                                   |
-| ----------------------------------------------------------------------------- | --------------------------------------------------------- |
-| [`isInteger`](#isinteger)                                                     | Check whether a value is an integer number.               |
-| [`isValidCreditCardNumber`](#isvalidcreditcardnumber)                         | Check a 16-digit card number using Luhn.                  |
-| [`isValidCardExpiry`](#isvalidcardexpiry)                                     | Check a card expiry against an inclusive reference month. |
-| [`isValidIban`](#isvalidiban)                                                 | Check an IBAN's format, length, and mod-97 checksum.      |
-| [`isValidIbanCountryCode`](#isvalidibancountrycode)                           | Look up an uppercase IBAN country code.                   |
-| [`isValidBic`](#isvalidbic)                                                   | Check a BIC's structure using supported IBAN codes.       |
-| [`isValidVat`](#isvalidvat)                                                   | Check recognized VAT formats and national checksums.      |
-| [`isValidGreekAfm`](#isvalidgreekafm)                                         | Check a Greek AFM's format and checksum.                  |
-| [`isValidGreekAmka`](#isvalidgreekamka)                                       | Check an AMKA's format, DDMMYY date, and Luhn checksum.   |
-| [`isValidUsSsn`](#isvalidusssn)                                               | Trim and check a hyphenated US SSN's implemented rules.   |
-| [`isValidPassportNumber`](#isvalidpassportnumber)                             | Check a passport's national format or broad fallback.     |
-| [`PASSPORT_COUNTRIES`, `PassportCountry`](#passport-countries)                | Country/territory inventory and its code union.           |
-| [`PASSPORT_NUMBER_FORMATS`, `PassportNumberFormat`](#passport-number-formats) | National profiles, evidence, scope, and sources.          |
-| [`isValidIsin`](#isvalidisin)                                                 | Check an ISIN's format and expanded Luhn checksum.        |
-| [`isValidCusip`](#isvalidcusip)                                               | Check a CUSIP's implemented format and checksum.          |
-| [`isValidAbaRouting`](#isvalidabarouting)                                     | Check nine routing-number digits and a 3-7-1 checksum.    |
-| [`isValidCurrencyCode`](#isvalidcurrencycode)                                 | Look up a bundled currency code without regard to case.   |
-| [`CURRENCY_CODES`](#currency_codes)                                           | Bundled list of uppercase currency codes.                 |
-| [`CurrencyCode`](#currencycode)                                               | TypeScript union of the bundled uppercase codes.          |
-| [`IBAN_CODE_LENGTHS`](#iban_code_lengths)                                     | Look up supported IBAN codes and their lengths.           |
-| [`IbanCode`](#ibancode)                                                       | TypeScript union of the supported IBAN codes.             |
-| [`VAT_COUNTRIES`, `VatCountry`](#vat-registries)                              | Worldwide inventory and its country-code union.           |
-| [`VAT_PREFIXES`, `VatPrefix`](#vat-registries)                                | Recognized jurisdiction prefixes and their union.         |
-| [`VAT_ALGORITHM_GROUPS`, `VatAlgorithmGroup`](#vat-registries)                | Selected mathematical families and their union.           |
-| [`VAT_COUNTRY_ALGORITHMS`, `VatCountryAlgorithm`](#vat-registries)            | Exact country-to-family mapping and key union.            |
+| Export                                                                                        | Purpose                                                   |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| [`isInteger`](#isinteger)                                                                     | Check whether a value is an integer number.               |
+| [`isValidCreditCardNumber`](#isvalidcreditcardnumber)                                         | Check a 16-digit card number using Luhn.                  |
+| [`isValidCardExpiry`](#isvalidcardexpiry)                                                     | Check a card expiry against an inclusive reference month. |
+| [`isValidIban`](#isvalidiban)                                                                 | Check an IBAN's format, length, and mod-97 checksum.      |
+| [`isValidIbanCountryCode`](#isvalidibancountrycode)                                           | Look up an uppercase IBAN country code.                   |
+| [`isValidBic`](#isvalidbic)                                                                   | Check a BIC's structure using supported IBAN codes.       |
+| [`isValidVat`](#isvalidvat)                                                                   | Check recognized VAT formats and national checksums.      |
+| [`isValidGreekAfm`](#isvalidgreekafm)                                                         | Check a Greek AFM's format and checksum.                  |
+| [`isValidGreekAmka`](#isvalidgreekamka)                                                       | Check an AMKA's format, DDMMYY date, and Luhn checksum.   |
+| [`isValidUsSsn`](#isvalidusssn)                                                               | Trim and check a hyphenated US SSN's implemented rules.   |
+| [`isValidNationalId`, `getNationalIdCoverage`, `NationalIdCoverage`](#national-id-validation) | Check selected national ID schemes and look up coverage.  |
+| [`isValidPassportNumber`](#isvalidpassportnumber)                                             | Check a passport's national format or broad fallback.     |
+| [`PASSPORT_COUNTRIES`, `PassportCountry`](#passport-countries)                                | Country/territory inventory and its code union.           |
+| [`PASSPORT_NUMBER_FORMATS`, `PassportNumberFormat`](#passport-number-formats)                 | National profiles, evidence, scope, and sources.          |
+| [`isValidIsin`](#isvalidisin)                                                                 | Check an ISIN's format and expanded Luhn checksum.        |
+| [`isValidCusip`](#isvalidcusip)                                                               | Check a CUSIP's implemented format and checksum.          |
+| [`isValidAbaRouting`](#isvalidabarouting)                                                     | Check nine routing-number digits and a 3-7-1 checksum.    |
+| [`isValidCurrencyCode`](#isvalidcurrencycode)                                                 | Look up a bundled currency code without regard to case.   |
+| [`CURRENCY_CODES`](#currency_codes)                                                           | Bundled list of uppercase currency codes.                 |
+| [`CurrencyCode`](#currencycode)                                                               | TypeScript union of the bundled uppercase codes.          |
+| [`IBAN_CODE_LENGTHS`](#iban_code_lengths)                                                     | Look up supported IBAN codes and their lengths.           |
+| [`IbanCode`](#ibancode)                                                                       | TypeScript union of the supported IBAN codes.             |
+| [`VAT_COUNTRIES`, `VatCountry`](#vat-registries)                                              | Worldwide inventory and its country-code union.           |
+| [`VAT_PREFIXES`, `VatPrefix`](#vat-registries)                                                | Recognized jurisdiction prefixes and their union.         |
+| [`VAT_ALGORITHM_GROUPS`, `VatAlgorithmGroup`](#vat-registries)                                | Selected mathematical families and their union.           |
+| [`VAT_COUNTRY_ALGORITHMS`, `VatCountryAlgorithm`](#vat-registries)                            | Exact country-to-family mapping and key union.            |
 
 The [internal utilities](#internal-utilities) are implementation helpers and are not exported
 from the package entry point. The package's export map does not expose utility subpaths.
 
-Only `isInteger` accepts `unknown`. Validators with parameters declared as `string` expect
-strings and do not provide runtime type validation; passing other types may throw.
-`isValidCardExpiry` accepts strings or Dates and returns `false` for unsupported runtime types.
+Only `isInteger` accepts `unknown`. String validators expect strings, and some may throw
+for other runtime types. `isValidCardExpiry` accepts strings or Dates.
+`isValidPassportNumber`, `isValidNationalId`, and `getNationalIdCoverage` also check runtime
+types; these functions reject unsupported runtime types.
 Check the type of unknown input before calling a string validator:
 
 ```ts
@@ -629,6 +634,57 @@ Passing does not confirm issuance, historical allocation, the holder's identity,
 status.
 
 [Source](../src/validators/is-valid-usssn/is-valid-usssn.ts)
+
+## National ID validation
+
+```ts
+function isValidNationalId(value: string, countryCode: string): boolean;
+function getNationalIdCoverage(countryCode: string): NationalIdCoverage | undefined;
+type NationalIdCoverage = 'supported' | 'partial' | 'unsupported' | 'notApplicable';
+```
+
+Checks documented national personal numbers and identity-card document serials offline.
+The registry has profiles for 182 country and territory entries, all classified as partial;
+the other 67 assigned ISO codes have no verified profile and are unsupported. Every assigned
+code is accounted for. This is not a claim of complete national or worldwide format coverage.
+
+Use an exact uppercase ISO 3166-1 alpha-2 code and the profile's specified character set and
+positional separators in the [coverage matrix](NATIONAL-IDS.md). No global trimming, case folding,
+punctuation removal or Unicode digit conversion occurs. Digits are ASCII; native Greek and
+Mongolian Cyrillic letters are explicitly supported in their profiles. Some documented suffixes
+and letters accept both cases. An entire-input match is required, including rejecting a final
+newline. Only approved separators are removed inside the relevant checks after format validation.
+
+Non-string runtime arguments, unknown countries and unsupported schemes return `false` without
+throwing for ordinary invalid input. `getNationalIdCoverage` returns `partial` or `unsupported`
+for assigned codes and `undefined` for unknown codes, including `XK`. The `supported` and
+`notApplicable` status values are reserved until complete coverage or absence of an applicable
+scheme has been verified. Unsupported means that an applicable trustworthy ruleset was not
+established in the reviewed sources, rather than that no identity documents exist.
+
+```ts
+isValidNationalId('12345678Z', 'ES'); // true
+isValidNationalId('12345678A', 'ES'); // false
+isValidNationalId('12345678Z', 'US'); // false: unsupported
+getNationalIdCoverage('ES'); // 'partial'
+getNationalIdCoverage('US'); // 'unsupported'
+getNationalIdCoverage('ZZ'); // undefined
+```
+
+A passing result means that the implemented checks pass. These vary by profile: format alone,
+format and checksum, and/or encoded fields such as date, century, offsets and serial ranges.
+Some countries combine a checksum-based personal number with a format-only card serial.
+It does not prove issuance, current status, document expiry, ownership, nationality or identity.
+OIB and PEID can also identify entities. No country is inferred from a number, and unrelated
+passport, tax, social-security or residence numbers are not automatically substituted.
+
+Greece's police-card serial and Personal Number are distinct profiles. The Personal Number's
+embedded AFM is checked; its system-generated prefix control is not verified. Standalone AFM
+and AMKA are rejected by this API. Modern Korean RRNs and Denmark's CPR must not universally
+be rejected using their historical checksum rules. See the
+[country formats, exact check limits, source links and 249-code table](NATIONAL-IDS.md).
+
+[Source](../src/validators/is-valid-national-id/is-valid-national-id.ts)
 
 ## isValidPassportNumber
 
@@ -1208,7 +1264,7 @@ substitutionMod26('x', [1, 0, 5, 7, 9, 13, 15, 17, 19, 21]); // ''
 
 [Source](../src/utilities/substitution-mod-26/substitution-mod-26.utility.ts)
 
-### National checksum utilities and date parts
+### National VAT checksum utilities
 
 The following functions each have signature `(input: string): boolean`. They expect the
 already format-checked national portion, including control characters and without a country
@@ -1233,19 +1289,126 @@ registration. No normalization, current-clock lookup or network access is perfor
 | `turkishVknChecksum`    | Ten digits; offset/power-of-two transformation with MOD 9/10.                                                            |
 | `koreanBrnChecksum`     | Ten digits; weighted MOD 10 with the ninth-position carry. Office/type restrictions belong to the caller.                |
 
-`isValidDateParts(year: number, month: number, day: number): boolean` checks positive integer
-Gregorian years and exact month/day parts without rollover or a current-date cutoff. It returns
-`false` for invalid dates, including non-leap February 29.
-
 ```ts
 brazilianCnpjChecksum('12ABC34501DE35'); // true
 brazilianCnpjChecksum('12ABC34501DE36'); // false
-isValidDateParts(2000, 2, 29); // true
-isValidDateParts(1900, 2, 29); // false
 ```
 
 [Source and individual JSDoc](../src/utilities/vat-checksums/vat-checksums.utility.ts).
 See [VAT.md](VAT.md) for all scheme variants and algorithm references.
+
+### isValidDateParts
+
+`isValidDateParts(year: number, month: number, day: number): boolean` checks positive integer
+Gregorian years and exact month/day parts without rollover or a current-date cutoff. It returns
+`false` for invalid dates, including non-leap February 29. Runtime values that cannot be
+converted to numbers, such as symbols, cause `TypeError`.
+
+```ts
+isValidDateParts(2000, 2, 29); // true
+isValidDateParts(1900, 2, 29); // false
+```
+
+[Source](../src/utilities/is-valid-date-parts/is-valid-date-parts.utility.ts). The VAT
+checksum module also re-exports this helper for existing internal imports.
+
+### National ID scheme checks
+
+Country profile checks remain internal. They are named functions returning `boolean` from a
+string. The public validator first enforces the country profile's exact format; helpers generally
+assume that precondition and do not independently reject every malformed string. Unsupported
+runtime values can throw `TypeError` when required string operations are missing. A passing
+result only means that the implemented checks pass, never that an identifier was issued.
+
+`isSpanishNationalId`, `isCroatianNationalId`, `isPolishNationalId`, `isSlovenianNationalId` and
+`isTurkishNationalId` additionally check their own complete formats. `jmbgNationalIdChecks`
+expects a format-checked thirteen-digit value with a country-appropriate area. It shares the
+possible-millennium date and MOD 11 calculation across the implemented JMBG profiles.
+
+All other country helpers accept `(value: string): boolean`, except
+`birthNumberChecks(value: string, overflowMonth: boolean = false): boolean`. Its second argument
+enables the Czech post-2004 overflow-month rules; `czechNationalIdChecks` supplies it explicitly.
+Individual JSDoc and the [country profiles](NATIONAL-IDS.md#implemented-profiles) specify the
+required shape, exact separators removed, checks and limitations for every function.
+
+**national-id-checks** — Standalone Spanish, Croatian, Polish, Slovenian and Turkish checks, and shared JMBG arithmetic.
+
+Exports: `isSpanishNationalId`, `isCroatianNationalId`, `isTurkishNationalId`, `isPolishNationalId`, `isSlovenianNationalId`, `jmbgNationalIdChecks`.
+
+[Source and individual JSDoc](../src/utilities/national-id-checks/national-id-checks.utility.ts).
+
+**national-id-european-checks** — Century/date/control profiles, legacy exceptions, mixed personal/document schemes and explicitly sourced territorial variants.
+
+Exports: `finnishNationalIdChecks`, `swedishNationalIdChecks`, `danishNationalIdChecks`, `balticNationalIdChecks`, `bulgarianNationalIdChecks`, `dutchNationalIdChecks`, `romanianNationalIdChecks`, `norwegianNationalIdChecks`, `belgianNationalIdChecks`, `portugueseNationalIdChecks`, `birthNumberChecks`, `czechNationalIdChecks`, `icelandicNationalIdChecks`, `latvianNationalIdChecks`, `luxembourgNationalIdChecks`, `hungarianNationalIdChecks`, `greekNationalIdChecks`, `dutchIdentityChecks`, `swissNationalIdChecks`, `caribbeanNetherlandsNationalIdChecks`, `portugueseCivilNumberChecks`.
+
+[Source and individual JSDoc](../src/utilities/national-id-european-checks/national-id-european-checks.utility.ts).
+
+**national-id-asian-checks** — Asian personal-number checksum/date profiles; FIN and bare Hong Kong numbers retain their documented format-only paths.
+
+Exports: `indianNationalIdChecks`, `chineseNationalIdChecks`, `japaneseNationalIdChecks`, `taiwaneseNationalIdChecks`, `indonesianNationalIdChecks`, `malaysianNationalIdChecks`, `thaiNationalIdChecks`, `singaporeanNationalIdChecks`, `israeliNationalIdChecks`, `emiratesNationalIdChecks`, `kazakhstaniNationalIdChecks`, `uzbekistaniNationalIdChecks`, `hongKongNationalIdChecks`, `saudiNationalIdChecks`, `sriLankanNationalIdChecks`, `koreanNationalIdChecks`.
+
+[Source and individual JSDoc](../src/utilities/national-id-asian-checks/national-id-asian-checks.utility.ts).
+
+**national-id-american-checks** — CPF/CIN, RUN, CURP, cédula and their country-specific weighted controls.
+
+Exports: `brazilianNationalIdChecks`, `chileanNationalIdChecks`, `mexicanNationalIdChecks`, `ecuadorianNationalIdChecks`, `uruguayanNationalIdChecks`.
+
+[Source and individual JSDoc](../src/utilities/national-id-american-checks/national-id-american-checks.utility.ts).
+
+**national-id-african-checks** — South African date/Luhn and Egyptian date decoding; allocation and unverified control rules remain outside the checks.
+
+Exports: `southAfricanNationalIdChecks`, `egyptianNationalIdChecks`.
+
+[Source and individual JSDoc](../src/utilities/national-id-african-checks/national-id-african-checks.utility.ts).
+
+**national-id-date-checks** — Shared date layouts and selected date/year-only profiles. Short ambiguous years use a possible 2000–2099 date, with no clock lookup.
+
+Exports: `shortYearFirstDateChecks`, `shortDayFirstDateChecks`, `fullYearFirstDateChecks`, `djiboutianNationalIdChecks`, `senegaleseNationalIdChecks`, `sintMaartenNationalIdChecks`, `saoTomeNationalIdChecks`.
+
+[Source and individual JSDoc](../src/utilities/national-id-date-checks/national-id-date-checks.utility.ts).
+
+The internal `NationalIdRule` type describes an identifier name, a reusable format expression,
+an optional Boolean check, the `format`/`checksum`/`semantic` validation category, scope and
+source URLs. `semantic` denotes encoded-field checks and may also include a checksum; consult
+the exact profile. `NATIONAL_ID_COUNTRY_RULES` holds these definitions and is not a public
+package export. Readonly TypeScript properties do not freeze the objects at runtime.
+
+[Rule type](../src/enums/national-id-rule.type.ts),
+[registry](../src/enums/national-id-country-rules.type.ts).
+
+### verhoeffChecksum
+
+`verhoeffChecksum(input: string): number` computes the decimal Verhoeff residue from right to
+left using the dihedral product and position permutations. It performs no normalization.
+It returns zero for a matching checksum, another residue for a mismatch, and `NaN` for empty
+or non-ASCII-decimal input. It preserves leading zeros and does not convert the entire input
+to a number. Runtime values without the required string operations may throw `TypeError`.
+
+```ts
+verhoeffChecksum('2363'); // 0
+verhoeffChecksum('2364'); // 1
+verhoeffChecksum(''); // NaN
+```
+
+This utility is internal and does not validate issuance, identity or country-specific formats.
+[Source](../src/utilities/verhoeff/verhoeff.utility.ts).
+
+### greekAfmChecksum
+
+`greekAfmChecksum(value: string): boolean` checks the MOD 11, then MOD 10, AFM control using
+descending powers-of-two weights over the first eight digits. The caller must supply nine
+ASCII digits and independently handle format, prefixes and reserved zero. In particular,
+`000000000` passes this mathematical helper, while `isValidGreekAfm` and the Personal Number
+profile reject that placeholder. Missing required runtime string operations can throw `TypeError`.
+
+```ts
+greekAfmChecksum('094259216'); // true
+greekAfmChecksum('094259217'); // false
+greekAfmChecksum('000000000'); // true (caller checks reserved values)
+```
+
+The public AFM validator retains its existing input and output contract.
+[Source](../src/utilities/greek-afm-checksum/greek-afm-checksum.utility.ts).
 
 ### Internal VAT strategy dispatch
 

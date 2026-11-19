@@ -208,6 +208,29 @@ The original input is unchanged. This does not verify issuance or identity; non-
 inputs without `trim()` throw `TypeError`. See the [API reference](docs/API.md#isvalidusssn)
 for the full group restrictions and whitespace behavior.
 
+### `isValidNationalId(value: string, countryCode: string): boolean`
+
+Checks documented national identifiers offline across 182 country and territory entries.
+Profiles cover personal numbers and identity-card serials, with format, checksum and encoded-field
+checks where verified. All entries remain partial; 67 ISO entries have no verified profile.
+Supply an exact uppercase ISO alpha-2 code and the format documented for that profile.
+There is no global trimming, case folding or punctuation removal. Native letters and positional
+separators are accepted only where explicitly listed. These checks use only built-ins and internal
+utilities.
+
+```ts
+import { isValidNationalId, getNationalIdCoverage } from '@mother-ofall-demos/custom-validators';
+
+isValidNationalId('12345678Z', 'ES'); // true
+isValidNationalId('12345678A', 'ES'); // false
+getNationalIdCoverage('ES'); // 'partial'
+getNationalIdCoverage('US'); // 'unsupported'
+```
+
+A successful result does not prove issuance, ownership, or identity. See the
+[national ID coverage matrix](docs/NATIONAL-IDS.md) for supported profiles, limitations, and
+sources, and the [API reference](docs/API.md#national-id-validation) for the full contract.
+
 ### `isValidPassportNumber(passportNumber: string, countryCode: string): boolean`
 
 Checks passport-number formats for all 249 ISO country/territory codes plus `XK`. Supply the

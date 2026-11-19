@@ -1,7 +1,6 @@
-import { weightedModulus } from '../../utilities/weighted-modulus/weighted-modulus.utility.ts';
+import { greekAfmChecksum } from '../../utilities/greek-afm-checksum/greek-afm-checksum.utility.ts';
 
 const GREEK_AFM_PREFIXES = ['EL', 'GR'];
-const GREEK_AFM_WEIGHTS = [256, 128, 64, 32, 16, 8, 4, 2] as const;
 
 /**
  * Checks a Greek tax identification number (AFM) using its format and checksum.
@@ -50,6 +49,5 @@ export function isValidGreekAfm(afm: string): boolean {
         return false;
     }
 
-    const checkDigit = weightedModulus(destructuredAfm.slice(0, 8), GREEK_AFM_WEIGHTS, 11) % 10;
-    return checkDigit === Number(destructuredAfm.charAt(8));
+    return greekAfmChecksum(destructuredAfm);
 }

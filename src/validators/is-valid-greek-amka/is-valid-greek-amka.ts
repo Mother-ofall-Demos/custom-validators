@@ -1,5 +1,5 @@
 import { luhnChecksum } from '../../utilities/luhn/luhn.utility.ts';
-import { isValidDateParts } from '../../utilities/vat-checksums/vat-checksums.utility.ts';
+import { isValidDateParts } from '../../utilities/is-valid-date-parts/is-valid-date-parts.utility.ts';
 
 const AMKA_LENGTH = 11;
 
