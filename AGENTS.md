@@ -15,9 +15,11 @@ TypeScript declarations to GitHub Packages.
 | `src/validators/<validator>/`           | One validator and its colocated unit test suite.                         |
 | `src/utilities/<utility>/`              | Internal shared algorithms and their colocated unit tests.               |
 | `src/enums/iban-code-lengths.type.ts`   | Supported IBAN lengths as an `as const` object and its derived key type. |
+| `src/enums/national-id-*.type.ts`       | National ID profile data, coverage and internal rule types.              |
 | `docs/API.md`                           | Detailed reference for public exports and internal utilities.            |
 | `docs/VAT.md`                           | VAT support matrix, national scheme limitations, and algorithm sources.  |
 | `docs/PASSPORTS.md`                     | Passport country coverage, format profiles, fallback, and sources.       |
+| `docs/NATIONAL-IDS.md`                  | National ID coverage, scheme limitations, and algorithm sources.         |
 | `README.md`                             | Installation, usage, development, and release instructions.              |
 | `vitest.config.ts`                      | Test discovery, isolation, and coverage requirements.                    |
 | `tsconfig.json` / `tsconfig.build.json` | Development type checking / package emission.                            |
@@ -142,6 +144,17 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   requested and does not establish national-format validity. Preserve source/scope metadata,
   legacy shapes, and the matrix in `docs/PASSPORTS.md` when changing profiles. Unsupported
   runtime types return `false`; issuance, expiry, identity, and checksums are not checked.
+- `isValidNationalId` and `getNationalIdCoverage` require exact uppercase ISO alpha-2 codes;
+  `XK` is excluded. Values must match a profile's character set and positional separators;
+  there is no global trimming, case folding, separator removal or Unicode digit conversion.
+  Greek and Mongolian profiles explicitly permit native letters; case variants are accepted
+  only where documented. Non-string inputs return `false` or `undefined`. Implemented profiles
+  have partial coverage; assigned codes without a verified profile return `false` and
+  `unsupported`. Some profiles are format-only; controls and encoded fields are checked only
+  as documented. A passing result does not establish issuance, current status, ownership,
+  nationality or identity. Preserve profile sources, limits and the complete 249-code matrix
+  in `docs/NATIONAL-IDS.md` when adding or changing schemes. Never substitute unrelated
+  credential categories or introduce a generic fallback for an unsupported country.
 - `mod97` expects a decimal digit string and processes it in chunks to preserve precision.
   It returns `NaN` for an empty string and does not validate or normalize arbitrary input.
 - `removeCharacterFromStringUtility` treats entries as regex source patterns. It applies
