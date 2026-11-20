@@ -30,6 +30,7 @@ import {
     isValidIsin,
     isValidCusip,
     isValidAbaRouting,
+    isValidImei,
     isValidCurrencyCode,
     CURRENCY_CODES,
     type CurrencyCode,
@@ -57,6 +58,7 @@ import {
 | [`isValidIsin`](#isvalidisin)                                                                 | Check an ISIN's format and expanded Luhn checksum.        |
 | [`isValidCusip`](#isvalidcusip)                                                               | Check a CUSIP's implemented format and checksum.          |
 | [`isValidAbaRouting`](#isvalidabarouting)                                                     | Check nine routing-number digits and a 3-7-1 checksum.    |
+| [`isValidImei`](#isvalidimei)                                                                 | Check 15 ASCII digits and a Luhn checksum.                |
 | [`isValidCurrencyCode`](#isvalidcurrencycode)                                                 | Look up a bundled currency code without regard to case.   |
 | [`CURRENCY_CODES`](#currency_codes)                                                           | Bundled list of uppercase currency codes.                 |
 | [`CurrencyCode`](#currencycode)                                                               | TypeScript union of the bundled uppercase codes.          |
@@ -928,6 +930,53 @@ string and other synthetic checksum-valid values pass; a successful result does 
 that the routing number can be used for a payment.
 
 [Source](../src/validators/is-valid-aba-routing/is-valid-aba-routing.ts)
+
+## isValidImei
+
+```ts
+function isValidImei(imei: string): boolean;
+```
+
+Checks an International Mobile Equipment Identity's format and decimal Luhn checksum.
+Requires exactly 15 ASCII digits (`0`–`9`), including the final check digit. Leading zeros
+are preserved. Whitespace, separators, letters, and Unicode digits are rejected without
+normalization. Other lengths, including 16-digit inputs, are rejected even if their checksum
+would pass.
+
+| Parameter | Type     | Description                                             |
+| --------- | -------- | ------------------------------------------------------- |
+| `imei`    | `string` | Complete 15-digit identifier including its check digit. |
+
+The shared [Luhn checksum](#luhnchecksum-and-luhncheckdigit) doubles digits in positions
+2, 4, 6, 8, 10, 12, and 14, counting from the left. Each product's decimal digits are summed
+with the remaining digits, including the check digit; the total must be divisible by ten.
+
+**Returns:** `true` when the format and checksum pass; otherwise, `false`. The result is a
+plain boolean. An all-zero identifier passes this mathematical check. Passing does not verify
+identifier allocation, device existence, authenticity, or blacklist status.
+
+**Throws:** `TypeError` if a runtime non-string input cannot be coerced to a string, such as
+a `Symbol`, or lacks a string method required by the checksum calculation, such as an array
+containing a complete IMEI. Runtime type validation is not provided; other non-string values
+may be coerced and can produce unexpected results. Check unknown input's type before calling.
+
+```ts
+import { isValidImei } from '@mother-ofall-demos/custom-validators';
+
+isValidImei('490154203237518'); // true
+isValidImei('012345678901237'); // true: leading zero is preserved
+isValidImei('490154203237519'); // false: checksum
+isValidImei('49015420323751'); // false: 14 digits
+isValidImei('4901542032375180'); // false: 16 digits
+isValidImei(' 490154203237518 '); // false: whitespace is not removed
+isValidImei('49015420-3237518'); // false: separator is not removed
+isValidImei('490154203237518\n'); // false: newline is not removed
+isValidImei('49０154203237518'); // false: full-width digit
+isValidImei('000000000000000'); // true: synthetic checksum example
+isValidImei(''); // false
+```
+
+[Source](../src/validators/is-valid-imei/is-valid-imei.ts)
 
 ## isValidCurrencyCode
 
