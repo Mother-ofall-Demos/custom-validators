@@ -231,6 +231,34 @@ A successful result does not prove issuance, ownership, or identity. See the
 [national ID coverage matrix](docs/NATIONAL-IDS.md) for supported profiles, limitations, and
 sources, and the [API reference](docs/API.md#national-id-validation) for the full contract.
 
+### `isValidDriverLicenseNumber(value: string, jurisdictionCode: string): boolean`
+
+Checks sourced licence-number profiles for 99 national and regional jurisdictions, including
+all US states plus DC, all Canadian provinces/territories and all Australian states/territories.
+Supply an exact uppercase jurisdiction code. `US`, `CA` and `AU` alone require a more specific
+code; `GB` selects DVLA numbers and `GB-NIR` selects Northern Ireland's DVA numbers.
+There is no trimming, case conversion, country inference or generic fallback.
+
+```ts
+import {
+    isValidDriverLicenseNumber,
+    type DriverLicenseJurisdiction,
+} from '@mother-ofall-demos/custom-validators';
+
+const jurisdiction: DriverLicenseJurisdiction = 'US-CA';
+isValidDriverLicenseNumber('A1234567', jurisdiction); // true (synthetic)
+isValidDriverLicenseNumber('12345678', 'US-CA'); // false
+isValidDriverLicenseNumber('12345678', 'US-TX'); // true (synthetic)
+isValidDriverLicenseNumber('MORGA657054SM9IJ', 'GB'); // true (DVLA specimen)
+isValidDriverLicenseNumber('12345678', 'US'); // false (state required)
+```
+
+The checks are synchronous and offline, using built-ins and internal utilities. Most profiles
+validate format only; selected profiles also check fields or a checksum. Passing does not prove
+issuance, identity, expiry, revocation or entitlement to drive. See the
+[jurisdiction formats and sources](docs/DRIVER-LICENSES.md) and
+[API reference](docs/API.md#isvaliddriverlicensenumber) for exact representations and limitations.
+
 ### `isValidPassportNumber(passportNumber: string, countryCode: string): boolean`
 
 Checks passport-number formats for all 249 ISO country/territory codes plus `XK`. Supply the

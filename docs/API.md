@@ -20,6 +20,8 @@ import {
     isValidGreekAmka,
     isValidUsSsn,
     isValidPassportNumber,
+    isValidDriverLicenseNumber,
+    type DriverLicenseJurisdiction,
     isValidNationalId,
     getNationalIdCoverage,
     type NationalIdCoverage,
@@ -40,43 +42,45 @@ import {
 } from '@mother-ofall-demos/custom-validators';
 ```
 
-| Export                                                                                        | Purpose                                                   |
-| --------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| [`isInteger`](#isinteger)                                                                     | Check whether a value is an integer number.               |
-| [`isValidCreditCardNumber`](#isvalidcreditcardnumber)                                         | Check a 16-digit card number using Luhn.                  |
-| [`isValidCardExpiry`](#isvalidcardexpiry)                                                     | Check a card expiry against an inclusive reference month. |
-| [`isValidIban`](#isvalidiban)                                                                 | Check an IBAN's format, length, and mod-97 checksum.      |
-| [`isValidIbanCountryCode`](#isvalidibancountrycode)                                           | Look up an uppercase IBAN country code.                   |
-| [`isValidBic`](#isvalidbic)                                                                   | Check a BIC's structure using supported IBAN codes.       |
-| [`isValidVat`](#isvalidvat)                                                                   | Check recognized VAT formats and national checksums.      |
-| [`isValidGreekAfm`](#isvalidgreekafm)                                                         | Check a Greek AFM's format and checksum.                  |
-| [`isValidGreekAmka`](#isvalidgreekamka)                                                       | Check an AMKA's format, DDMMYY date, and Luhn checksum.   |
-| [`isValidUsSsn`](#isvalidusssn)                                                               | Trim and check a hyphenated US SSN's implemented rules.   |
-| [`isValidNationalId`, `getNationalIdCoverage`, `NationalIdCoverage`](#national-id-validation) | Check selected national ID schemes and look up coverage.  |
-| [`isValidPassportNumber`](#isvalidpassportnumber)                                             | Check a passport's national format or broad fallback.     |
-| [`PASSPORT_COUNTRIES`, `PassportCountry`](#passport-countries)                                | Country/territory inventory and its code union.           |
-| [`PASSPORT_NUMBER_FORMATS`, `PassportNumberFormat`](#passport-number-formats)                 | National profiles, evidence, scope, and sources.          |
-| [`isValidIsin`](#isvalidisin)                                                                 | Check an ISIN's format and expanded Luhn checksum.        |
-| [`isValidCusip`](#isvalidcusip)                                                               | Check a CUSIP's implemented format and checksum.          |
-| [`isValidAbaRouting`](#isvalidabarouting)                                                     | Check nine routing-number digits and a 3-7-1 checksum.    |
-| [`isValidImei`](#isvalidimei)                                                                 | Check 15 ASCII digits and a Luhn checksum.                |
-| [`isValidVin`](#isvalidvin)                                                                   | Check a 17-character VIN and its modulo-11 checksum.      |
-| [`isValidCurrencyCode`](#isvalidcurrencycode)                                                 | Look up a bundled currency code without regard to case.   |
-| [`CURRENCY_CODES`](#currency_codes)                                                           | Bundled list of uppercase currency codes.                 |
-| [`CurrencyCode`](#currencycode)                                                               | TypeScript union of the bundled uppercase codes.          |
-| [`IBAN_CODE_LENGTHS`](#iban_code_lengths)                                                     | Look up supported IBAN codes and their lengths.           |
-| [`IbanCode`](#ibancode)                                                                       | TypeScript union of the supported IBAN codes.             |
-| [`VAT_COUNTRIES`, `VatCountry`](#vat-registries)                                              | Worldwide inventory and its country-code union.           |
-| [`VAT_PREFIXES`, `VatPrefix`](#vat-registries)                                                | Recognized jurisdiction prefixes and their union.         |
-| [`VAT_ALGORITHM_GROUPS`, `VatAlgorithmGroup`](#vat-registries)                                | Selected mathematical families and their union.           |
-| [`VAT_COUNTRY_ALGORITHMS`, `VatCountryAlgorithm`](#vat-registries)                            | Exact country-to-family mapping and key union.            |
+| Export                                                                                        | Purpose                                                         |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| [`isInteger`](#isinteger)                                                                     | Check whether a value is an integer number.                     |
+| [`isValidCreditCardNumber`](#isvalidcreditcardnumber)                                         | Check a 16-digit card number using Luhn.                        |
+| [`isValidCardExpiry`](#isvalidcardexpiry)                                                     | Check a card expiry against an inclusive reference month.       |
+| [`isValidIban`](#isvalidiban)                                                                 | Check an IBAN's format, length, and mod-97 checksum.            |
+| [`isValidIbanCountryCode`](#isvalidibancountrycode)                                           | Look up an uppercase IBAN country code.                         |
+| [`isValidBic`](#isvalidbic)                                                                   | Check a BIC's structure using supported IBAN codes.             |
+| [`isValidVat`](#isvalidvat)                                                                   | Check recognized VAT formats and national checksums.            |
+| [`isValidGreekAfm`](#isvalidgreekafm)                                                         | Check a Greek AFM's format and checksum.                        |
+| [`isValidGreekAmka`](#isvalidgreekamka)                                                       | Check an AMKA's format, DDMMYY date, and Luhn checksum.         |
+| [`isValidUsSsn`](#isvalidusssn)                                                               | Trim and check a hyphenated US SSN's implemented rules.         |
+| [`isValidNationalId`, `getNationalIdCoverage`, `NationalIdCoverage`](#national-id-validation) | Check selected national ID schemes and look up coverage.        |
+| [`isValidPassportNumber`](#isvalidpassportnumber)                                             | Check a passport's national format or broad fallback.           |
+| [`isValidDriverLicenseNumber`, `DriverLicenseJurisdiction`](#isvaliddriverlicensenumber)      | Check a selected issuing jurisdiction's licence-number profile. |
+| [`PASSPORT_COUNTRIES`, `PassportCountry`](#passport-countries)                                | Country/territory inventory and its code union.                 |
+| [`PASSPORT_NUMBER_FORMATS`, `PassportNumberFormat`](#passport-number-formats)                 | National profiles, evidence, scope, and sources.                |
+| [`isValidIsin`](#isvalidisin)                                                                 | Check an ISIN's format and expanded Luhn checksum.              |
+| [`isValidCusip`](#isvalidcusip)                                                               | Check a CUSIP's implemented format and checksum.                |
+| [`isValidAbaRouting`](#isvalidabarouting)                                                     | Check nine routing-number digits and a 3-7-1 checksum.          |
+| [`isValidImei`](#isvalidimei)                                                                 | Check 15 ASCII digits and a Luhn checksum.                      |
+| [`isValidVin`](#isvalidvin)                                                                   | Check a 17-character VIN and its modulo-11 checksum.            |
+| [`isValidCurrencyCode`](#isvalidcurrencycode)                                                 | Look up a bundled currency code without regard to case.         |
+| [`CURRENCY_CODES`](#currency_codes)                                                           | Bundled list of uppercase currency codes.                       |
+| [`CurrencyCode`](#currencycode)                                                               | TypeScript union of the bundled uppercase codes.                |
+| [`IBAN_CODE_LENGTHS`](#iban_code_lengths)                                                     | Look up supported IBAN codes and their lengths.                 |
+| [`IbanCode`](#ibancode)                                                                       | TypeScript union of the supported IBAN codes.                   |
+| [`VAT_COUNTRIES`, `VatCountry`](#vat-registries)                                              | Worldwide inventory and its country-code union.                 |
+| [`VAT_PREFIXES`, `VatPrefix`](#vat-registries)                                                | Recognized jurisdiction prefixes and their union.               |
+| [`VAT_ALGORITHM_GROUPS`, `VatAlgorithmGroup`](#vat-registries)                                | Selected mathematical families and their union.                 |
+| [`VAT_COUNTRY_ALGORITHMS`, `VatCountryAlgorithm`](#vat-registries)                            | Exact country-to-family mapping and key union.                  |
 
 The [internal utilities](#internal-utilities) are implementation helpers and are not exported
 from the package entry point. The package's export map does not expose utility subpaths.
 
 Only `isInteger` accepts `unknown`. String validators expect strings, and some may throw
 for other runtime types. `isValidCardExpiry` accepts strings or Dates.
-`isValidPassportNumber`, `isValidNationalId`, and `getNationalIdCoverage` also check runtime
+`isValidPassportNumber`, `isValidNationalId`, `getNationalIdCoverage`, and
+`isValidDriverLicenseNumber` also check runtime
 types; these functions reject unsupported runtime types.
 Check the type of unknown input before calling a string validator:
 
@@ -689,6 +693,70 @@ be rejected using their historical checksum rules. See the
 [country formats, exact check limits, source links and 249-code table](NATIONAL-IDS.md).
 
 [Source](../src/validators/is-valid-national-id/is-valid-national-id.ts)
+
+## isValidDriverLicenseNumber
+
+```ts
+function isValidDriverLicenseNumber(value: string, jurisdictionCode: string): boolean;
+type DriverLicenseJurisdiction = keyof typeof DRIVER_LICENSE_RULES;
+```
+
+Checks the explicitly selected licence-number profile synchronously and offline. The registry
+contains 99 national and regional profiles, including 51 US jurisdictions (50 states plus DC),
+13 Canadian provinces/territories and 8 Australian states/territories. It does not provide
+complete worldwide coverage or guarantee every current/historical number format.
+
+| Parameter          | Contract                                                                                                                   |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `value`            | Number using uppercase ASCII letters, ASCII digits and only its profile's listed separators/padding.                       |
+| `jurisdictionCode` | Exact uppercase national or qualified issuing code from the [jurisdiction table](DRIVER-LICENSES.md#implemented-profiles). |
+
+US, Canadian and Australian numbers require a qualified code such as `US-CA`, `CA-ON` or
+`AU-NSW`; `US`, `CA` and `AU` return `false`. `GB` specifically selects Great Britain DVLA
+numbers, while `GB-NIR` selects Northern Ireland DVA numbers. Unlisted codes, aliases,
+surrounding whitespace and lowercase codes return `false`. There is no jurisdiction inference,
+union of regional rules or generic fallback. `DriverLicenseJurisdiction` is the public union
+of implemented keys; the parameter remains `string` so dynamic unknown codes can be rejected.
+
+Values must match the full expression, including rejection of a final newline. No trimming,
+case folding, Unicode conversion or general punctuation removal occurs. Only documented
+positional separators and padding are accepted; other printed groupings may be unsupported.
+Leading zeros are preserved and long numbers are never converted wholesale to `Number`.
+Unsupported runtime argument types return `false` without coercion or ordinary-input exceptions.
+
+```ts
+isValidDriverLicenseNumber('A1234567', 'US-CA'); // true (synthetic)
+isValidDriverLicenseNumber('12345678', 'US-CA'); // false
+isValidDriverLicenseNumber('12345678', 'US-TX'); // true (synthetic)
+isValidDriverLicenseNumber('01234567', 'CA-BC'); // true (synthetic)
+isValidDriverLicenseNumber('MORGA657054SM9IJ', 'GB'); // true (DVLA specimen)
+isValidDriverLicenseNumber('MORGA652304SM9IJ', 'GB'); // false (30 February)
+isValidDriverLicenseNumber('12345678A', 'ES'); // false (DNI checksum)
+isValidDriverLicenseNumber('12345678', 'US'); // false (state required)
+```
+
+Most profiles check format only. Great Britain additionally checks surname padding and a
+possible Gregorian date, including the female month offset; its short year is tested in
+2000–2099 without inferring the holder's century or age. Ontario checks its documented final
+day range 01–31, without asserting a complete birth-date check. Spain reuses DNI/NIE MOD 23
+because DGT explicitly uses these numbers for driving entitlements. German control construction
+is unverified here, so incorrect German controls can pass the format-only profile.
+
+Separate card numbers, issue/version numbers and ICBC's appended client check digit are
+excluded. Ireland uses the permanent NDLS driver number, not an unverified document serial.
+Issuance, expiry, identity, revocation, licence class and entitlement to drive are not checked.
+Some non-driver ID cards use the same shapes. Each profile's source, generations, separator
+rules, additional checks and outstanding gaps are documented in
+[DRIVER-LICENSES.md](DRIVER-LICENSES.md). This includes reference/input profiles from named
+technical publishers, which do not establish complete issuer specifications.
+
+The internal `DriverLicenseRule` type records the name, static expression, optional Boolean
+check, scope and sources. `DRIVER_LICENSE_RULES` is internal; only the validator and jurisdiction
+type are public. Readonly TypeScript definitions do not freeze registry objects at runtime.
+
+[Validator](../src/validators/is-valid-driver-license-number/is-valid-driver-license-number.ts),
+[profile registry and jurisdiction type](../src/enums/driver-license-rules.type.ts),
+[rule type](../src/enums/driver-license-rule.type.ts).
 
 ## isValidPassportNumber
 
@@ -1420,6 +1488,33 @@ isValidDateParts(1900, 2, 29); // false
 
 [Source](../src/utilities/is-valid-date-parts/is-valid-date-parts.utility.ts). The VAT
 checksum module also re-exports this helper for existing internal imports.
+
+### Driver licence field checks
+
+These internal helpers each have signature `(value: string): boolean`. The caller must first
+enforce the selected profile's complete format. They perform no normalization and may throw
+`TypeError` if runtime values lack the required string operations. A passing result does not
+establish issuance, identity or entitlement to drive.
+
+- `britishDriverLicenseChecks` requires a format-checked sixteen-character uppercase DVLA
+  number. It rejects letters following surname padding and checks the split year, month
+  (female offset +50) and day as a possible Gregorian date. Short years are tested in
+  2000–2099 without a clock lookup or age/century inference. Security characters and names
+  remain unchecked.
+- `ontarioDriverLicenseChecks` requires a format-checked uppercase letter and fourteen digits.
+  It checks only that the final two digits are 01–31. Other date fields, names and controls
+  remain unchecked.
+
+```ts
+britishDriverLicenseChecks('MORGA657054SM9IJ'); // true
+britishDriverLicenseChecks('MORGA652304SM9IJ'); // false
+ontarioDriverLicenseChecks('A12345678900101'); // true
+ontarioDriverLicenseChecks('A12345678900100'); // false
+```
+
+Spain reuses `isSpanishNationalId` from the internal national-ID utilities rather than
+duplicating its MOD 23 calculation.
+[Source and individual JSDoc](../src/utilities/driver-license-checks/driver-license-checks.utility.ts).
 
 ### National ID scheme checks
 
