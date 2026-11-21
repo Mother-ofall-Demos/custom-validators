@@ -31,6 +31,7 @@ import {
     isValidCusip,
     isValidAbaRouting,
     isValidImei,
+    isValidVin,
     isValidCurrencyCode,
     CURRENCY_CODES,
     type CurrencyCode,
@@ -59,6 +60,7 @@ import {
 | [`isValidCusip`](#isvalidcusip)                                                               | Check a CUSIP's implemented format and checksum.          |
 | [`isValidAbaRouting`](#isvalidabarouting)                                                     | Check nine routing-number digits and a 3-7-1 checksum.    |
 | [`isValidImei`](#isvalidimei)                                                                 | Check 15 ASCII digits and a Luhn checksum.                |
+| [`isValidVin`](#isvalidvin)                                                                   | Check a 17-character VIN and its modulo-11 checksum.      |
 | [`isValidCurrencyCode`](#isvalidcurrencycode)                                                 | Look up a bundled currency code without regard to case.   |
 | [`CURRENCY_CODES`](#currency_codes)                                                           | Bundled list of uppercase currency codes.                 |
 | [`CurrencyCode`](#currencycode)                                                               | TypeScript union of the bundled uppercase codes.          |
@@ -977,6 +979,64 @@ isValidImei(''); // false
 ```
 
 [Source](../src/validators/is-valid-imei/is-valid-imei.ts)
+
+## isValidVin
+
+```ts
+function isValidVin(vin: string): boolean;
+```
+
+Checks a Vehicle Identification Number's implemented format and weighted modulo-11 checksum.
+Requires exactly 17 uppercase ASCII letters or digits, excluding `I`, `O`, and `Q`. The ninth
+character must be a numeric check digit (`0`–`9`) or uppercase `X`, which represents remainder
+ten. Leading zeros are preserved. Lowercase, whitespace, separators, and non-ASCII characters
+are rejected without normalization.
+
+| Parameter | Type     | Description                                                                |
+| --------- | -------- | -------------------------------------------------------------------------- |
+| `vin`     | `string` | Complete 17-character uppercase VIN with its check digit at position nine. |
+
+Letters are converted using the VIN transliteration values; digits retain their numeric values.
+Each value is multiplied by its positional weight, counting from the left:
+
+```text
+8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2
+```
+
+The sum modulo eleven must match the ninth character. Its zero weight excludes the supplied
+check digit from the sum. This follows the
+[check-digit calculation in 49 CFR 565.15(c)](https://www.ecfr.gov/current/title-49/subtitle-B/chapter-V/part-565/subpart-B/section-565.15).
+The function always enforces this convention; VINs that do not follow it are unsupported.
+
+**Returns:** `true` when the required length, characters, and checksum pass; otherwise, `false`.
+The result is a plain boolean. An all-zero string passes the checksum. Manufacturer assignments,
+model-year codes, plant codes, and serial-number field restrictions are not checked. Passing
+does not establish issuance, vehicle existence, authenticity, or history.
+
+**Throws:** `TypeError` if a non-string runtime input causes access to required properties,
+iteration, or string methods to fail, such as `null`, `undefined`, a noniterable object with
+`length: 17`, or a 17-element array without a `split` method. Runtime type validation is not
+provided; some non-string values return `false` at the length check instead.
+
+```ts
+import { isValidVin } from '@mother-ofall-demos/custom-validators';
+
+isValidVin('1G4AH59H45G118341'); // true
+isValidVin('1M8GDM9AXKP042788'); // true: X represents remainder ten
+isValidVin('01234567890123456'); // true: leading zero is preserved
+isValidVin('1M8GDM9A0KP042788'); // false: checksum
+isValidVin('1M8GDM9AIKP042788'); // false: I is excluded
+isValidVin('1m8gdm9axkp042788'); // false: lowercase is not converted
+isValidVin('1M8GDM9AXKP04278'); // false: 16 characters
+isValidVin(' 1M8GDM9AXKP042788 '); // false: whitespace is not removed
+isValidVin('1M8GDM9AX-KP042788'); // false: separator is not removed
+isValidVin('1M8GDM9AXKP042788\n'); // false: newline is not removed
+isValidVin('１M8GDM9AXKP042788'); // false: full-width digit
+isValidVin('00000000000000000'); // true: synthetic checksum example
+isValidVin(''); // false
+```
+
+[Source](../src/validators/is-valid-vin/is-valid-vin.ts)
 
 ## isValidCurrencyCode
 
