@@ -16,10 +16,12 @@ TypeScript declarations to GitHub Packages.
 | `src/utilities/<utility>/`              | Internal shared algorithms and their colocated unit tests.               |
 | `src/enums/iban-code-lengths.type.ts`   | Supported IBAN lengths as an `as const` object and its derived key type. |
 | `src/enums/national-id-*.type.ts`       | National ID profile data, coverage and internal rule types.              |
+| `src/enums/driver-license-*.type.ts`    | Driving-licence jurisdiction profiles and internal rule types.           |
 | `docs/API.md`                           | Detailed reference for public exports and internal utilities.            |
 | `docs/VAT.md`                           | VAT support matrix, national scheme limitations, and algorithm sources.  |
 | `docs/PASSPORTS.md`                     | Passport country coverage, format profiles, fallback, and sources.       |
 | `docs/NATIONAL-IDS.md`                  | National ID coverage, scheme limitations, and algorithm sources.         |
+| `docs/DRIVER-LICENSES.md`               | Driving-licence jurisdictions, representations, checks, and sources.     |
 | `README.md`                             | Installation, usage, development, and release instructions.              |
 | `vitest.config.ts`                      | Test discovery, isolation, and coverage requirements.                    |
 | `tsconfig.json` / `tsconfig.build.json` | Development type checking / package emission.                            |
@@ -155,6 +157,16 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   nationality or identity. Preserve profile sources, limits and the complete 249-code matrix
   in `docs/NATIONAL-IDS.md` when adding or changing schemes. Never substitute unrelated
   credential categories or introduce a generic fallback for an unsupported country.
+- `isValidDriverLicenseNumber(value: string, jurisdictionCode: string): boolean` requires
+  an exact uppercase implemented national or qualified code. US, Canadian and Australian
+  numbers require state/province/territory codes such as `US-CA`, `CA-ON` and `AU-NSW`;
+  `US`, `CA` and `AU` return `false`. `GB` selects DVLA; `GB-NIR` selects DVA. There is no
+  global trimming, case folding, separator removal, Unicode conversion or generic fallback.
+  Unknown jurisdictions and non-string runtime inputs return `false`. Additional fields and
+  controls are checked only as documented; many profiles are format-only. Card, issue/version
+  and driver numbers remain distinct. A passing result does not establish issuance, identity,
+  expiry, revocation or entitlement to drive. Preserve sources, scoped generations and the
+  jurisdiction matrix in `docs/DRIVER-LICENSES.md` when extending profiles.
 - `mod97` expects a decimal digit string and processes it in chunks to preserve precision.
   It returns `NaN` for an empty string and does not validate or normalize arbitrary input.
 - `removeCharacterFromStringUtility` treats entries as regex source patterns. It applies
