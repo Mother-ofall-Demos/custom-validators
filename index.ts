@@ -18,6 +18,7 @@ export {
     getNationalIdCoverage,
 } from './src/validators/is-valid-national-id/is-valid-national-id.ts';
 export { isValidImei } from './src/validators/is-valid-imei/is-valid-imei.ts';
+export { isValidVin } from './src/validators/is-valid-vin/is-valid-vin.ts';
 
 // export the IBAN code lengths here
 export { IBAN_CODE_LENGTHS, type IbanCode } from './src/enums/iban-code-lengths.type.ts';
