@@ -20,6 +20,7 @@ export {
 export { isValidImei } from './src/validators/is-valid-imei/is-valid-imei.ts';
 export { isValidVin } from './src/validators/is-valid-vin/is-valid-vin.ts';
 export { isValidDriverLicenseNumber } from './src/validators/is-valid-driver-license-number/is-valid-driver-license-number.ts';
+export { isValidLei } from './src/validators/is-valid-lei/is-valid-lei.ts';
 
 // export the IBAN code lengths here
 export { IBAN_CODE_LENGTHS, type IbanCode } from './src/enums/iban-code-lengths.type.ts';
