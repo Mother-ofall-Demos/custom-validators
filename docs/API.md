@@ -34,6 +34,7 @@ import {
     isValidAbaRouting,
     isValidImei,
     isValidVin,
+    isValidLei,
     isValidCurrencyCode,
     CURRENCY_CODES,
     type CurrencyCode,
@@ -64,6 +65,7 @@ import {
 | [`isValidAbaRouting`](#isvalidabarouting)                                                     | Check nine routing-number digits and a 3-7-1 checksum.          |
 | [`isValidImei`](#isvalidimei)                                                                 | Check 15 ASCII digits and a Luhn checksum.                      |
 | [`isValidVin`](#isvalidvin)                                                                   | Check a 17-character VIN and its modulo-11 checksum.            |
+| [`isValidLei`](#isvalidlei)                                                                   | Check a 20-character LEI and its modulo-97 checksum.            |
 | [`isValidCurrencyCode`](#isvalidcurrencycode)                                                 | Look up a bundled currency code without regard to case.         |
 | [`CURRENCY_CODES`](#currency_codes)                                                           | Bundled list of uppercase currency codes.                       |
 | [`CurrencyCode`](#currencycode)                                                               | TypeScript union of the bundled uppercase codes.                |
@@ -1106,6 +1108,57 @@ isValidVin(''); // false
 
 [Source](../src/validators/is-valid-vin/is-valid-vin.ts)
 
+## isValidLei
+
+```ts
+function isValidLei(lei: string): boolean;
+```
+
+Checks a Legal Entity Identifier's implemented format and modulo-97 checksum. Requires exactly
+20 characters: 18 uppercase ASCII letters or digits followed by two ASCII check digits.
+The format check precedes uppercasing, so lowercase and mixed-case inputs are rejected.
+Whitespace, separators, and non-ASCII characters are rejected without normalization.
+Leading zeros are preserved.
+
+| Parameter | Type     | Description                                                     |
+| --------- | -------- | --------------------------------------------------------------- |
+| `lei`     | `string` | Complete 20-character uppercase LEI including two check digits. |
+
+Letters are expanded to decimal values A=10 through Z=35 using
+[`convertLettersToNumbers`](#convertletterstonumbers). The complete expanded identifier,
+without rearranging its characters, must have a remainder of one modulo 97.
+The shared [`mod97`](#mod97) utility processes digit chunks to preserve integer precision.
+
+**Returns:** `true` when the required format and checksum remainder pass; otherwise, `false`.
+The result is a plain boolean. This does not check issuer-prefix allocation, reserved-position
+rules, registration, legal-entity existence, or current status. Synthetic identifiers can pass
+this mathematical check; an all-zero string fails because its remainder is zero.
+
+**Throws:** `TypeError` if a non-string runtime input causes access to required properties
+or string methods to fail, such as `null`, `undefined`, or a format-matching object without
+a `toUpperCase` method. Runtime type validation is not provided; some non-string values
+return `false` at the length or format check instead.
+
+```ts
+import { isValidLei } from '@mother-ofall-demos/custom-validators';
+
+isValidLei('506700GE1G29325QX363'); // true
+isValidLei('00000000000000000195'); // true: leading zeros are preserved
+isValidLei('506700GE1G29325QX364'); // false: checksum
+isValidLei('506700ge1g29325qx363'); // false: lowercase is rejected
+isValidLei(' 506700GE1G29325QX363 '); // false: whitespace is not removed
+isValidLei('506700GE1G-29325QX363'); // false: separator is not removed
+isValidLei('506700GE1G29325QX363\n'); // false: newline is not removed
+isValidLei('５06700GE1G29325QX363'); // false: full-width digit
+isValidLei('506700GE1G29325QX36'); // false: 19 characters
+isValidLei('506700GE1G29325QX36A'); // false: check digits must be numeric
+isValidLei('00000000000000000001'); // true: synthetic checksum example
+isValidLei('00000000000000000000'); // false: remainder is zero
+isValidLei(''); // false
+```
+
+[Source](../src/validators/is-valid-lei/is-valid-lei.ts)
+
 ## isValidCurrencyCode
 
 ```ts
@@ -1235,8 +1288,8 @@ convertLettersToNumbers('Ａ'); // 'Ａ' (full-width letter is unchanged)
 convertLettersToNumbers(''); // ''
 ```
 
-Used by IBAN, ISIN, CUSIP, and the Dutch VAT MOD 97 checksum. IBAN uppercases the validated,
-rearranged identifier before conversion; ISIN and Dutch VAT supply validated uppercase
+Used by IBAN, ISIN, CUSIP, LEI, and the Dutch VAT MOD 97 checksum. IBAN uppercases the validated,
+rearranged identifier before conversion; ISIN, LEI, and Dutch VAT supply validated uppercase
 identifiers. CUSIP converts each payload character separately before applying its weights.
 Their normalization and validation contracts are preserved. Country-specific
 alphabets and substitutions remain part of their respective checksum algorithms.
@@ -1275,8 +1328,8 @@ mod97(''); // NaN
 
 The helper does not validate or normalize input. Letters, signs, separators, and other
 nondigit characters are outside its input contract: `parseInt` can partially parse a fragment
-or produce `NaN`. Validate inputs before calling it. `isValidIban` performs its own checks and
-letter conversion before using this helper.
+or produce `NaN`. Validate inputs before calling it. `isValidIban` and `isValidLei` perform
+their own checks and letter conversion before using this helper.
 
 [Source](../src/utilities/mod-97/mod-97.utility.ts)
 
