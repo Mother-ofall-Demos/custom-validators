@@ -36,6 +36,7 @@ import {
     isValidVin,
     isValidLei,
     isValidIPv4,
+    isValidIPv6,
     isValidCurrencyCode,
     CURRENCY_CODES,
     type CurrencyCode,
@@ -68,6 +69,7 @@ import {
 | [`isValidVin`](#isvalidvin)                                                                   | Check a 17-character VIN and its modulo-11 checksum.            |
 | [`isValidLei`](#isvalidlei)                                                                   | Check a 20-character LEI and its modulo-97 checksum.            |
 | [`isValidIPv4`](#isvalidipv4)                                                                 | Check four numeric address parts in the range 0–255.            |
+| [`isValidIPv6`](#isvalidipv6)                                                                 | Check full, compressed, mixed, and scoped IPv6 address syntax.  |
 | [`isValidCurrencyCode`](#isvalidcurrencycode)                                                 | Look up a bundled currency code without regard to case.         |
 | [`CURRENCY_CODES`](#currency_codes)                                                           | Bundled list of uppercase currency codes.                       |
 | [`CurrencyCode`](#currencycode)                                                               | TypeScript union of the bundled uppercase codes.                |
@@ -84,7 +86,7 @@ from the package entry point. The package's export map does not expose utility s
 Only `isInteger` accepts `unknown`. String validators expect strings, and some may throw
 for other runtime types. `isValidCardExpiry` accepts strings or Dates.
 `isValidPassportNumber`, `isValidNationalId`, `getNationalIdCoverage`, and
-`isValidDriverLicenseNumber` also check runtime
+`isValidDriverLicenseNumber` and `isValidIPv6` also check runtime
 types; these functions reject unsupported runtime types.
 Check the type of unknown input before calling a string validator:
 
@@ -1213,6 +1215,70 @@ isValidIPv4(''); // false
 ```
 
 [Source](../src/validators/is-valid-ipv4/is-valid-ipv4.ts)
+
+## isValidIPv6
+
+```ts
+function isValidIPv6(ip: string): boolean;
+```
+
+Checks IPv6 address syntax, accepting all three address representations in
+[RFC 4291 section 2.2](https://www.rfc-editor.org/rfc/rfc4291.html#section-2.2): full hexadecimal,
+compressed hexadecimal, and a hexadecimal prefix with a final dotted-decimal IPv4 address.
+
+| Parameter | Type     | Description                                                        |
+| --------- | -------- | ------------------------------------------------------------------ |
+| `ip`      | `string` | IPv6 address, optionally followed by a literal `%zone` identifier. |
+
+Hexadecimal groups contain 1–4 ASCII digits or letters A–F in either case. Leading zeros and
+noncanonical spellings are accepted. Without compression, the address occupies exactly eight
+groups. A single `::` must replace at least one zero group and may occur at either end.
+An IPv4 tail occupies two groups and must contain four decimal octets from 0 to 255, without
+leading zeros, signs, exponent notation, or whitespace. These octet rules follow the
+[IPv6/IPv4 grammar in RFC 3986](https://www.rfc-editor.org/rfc/rfc3986.html#section-3.2.2);
+the separate `isValidIPv4` function has a more permissive contract.
+
+An optional `%zone` suffix accepts one or more ASCII letters, digits, underscores, periods,
+colons, tildes, or hyphens (`[0-9A-Za-z_.:~-]+`). The zone is an opaque local identifier;
+percent escapes are not decoded, and interface existence, numeric-index ranges, and address
+scope are not checked. [RFC 4007](https://www.rfc-editor.org/rfc/rfc4007.html#section-11.2)
+leaves nonnumeric identifiers implementation dependent;
+[RFC 9844](https://www.rfc-editor.org/rfc/rfc9844.html#section-6) likewise leaves character
+validation to the implementation. Other zone characters are outside this validator's contract.
+
+**Returns:** `true` when the complete address and optional zone match the supported syntax;
+otherwise, `false`, including for empty strings, malformed addresses, and non-string runtime
+inputs. The result is a plain boolean. Unsupported runtime types are rejected without coercion.
+
+Whitespace is not trimmed, Unicode is not normalized, and the input is unchanged. This
+validates address strings, not bracketed literals, bracketed address/port pairs, CIDR prefixes,
+plain IPv4 addresses, or URLs. Unbracketed trailing hexadecimal groups remain address text;
+they are not parsed as a port. Passing does not establish assignment or reachability.
+
+```ts
+import { isValidIPv6 } from '@mother-ofall-demos/custom-validators';
+
+isValidIPv6('2001:0db8:0000:0000:0000:0000:0000:0001'); // true
+isValidIPv6('2001:DB8::1'); // true: either hexadecimal case is accepted
+isValidIPv6('::'); // true: unspecified address
+isValidIPv6('::1'); // true: loopback address
+isValidIPv6('2001:db8::'); // true: trailing compression
+isValidIPv6('::ffff:192.0.2.1'); // true: mixed IPv4/IPv6
+isValidIPv6('1:2:3:4:5:6:192.0.2.1'); // true: uncompressed mixed notation
+isValidIPv6('fe80::1%eth0'); // true: literal interface name
+isValidIPv6('fe80::1%3'); // true: numeric zone identifier
+isValidIPv6('ff02::1%en0'); // true: scoped multicast syntax
+isValidIPv6('2001::db8::1'); // false: repeated compression
+isValidIPv6('1:2:3:4:5:6:7::8'); // false: compression cannot replace zero groups
+isValidIPv6('::ffff:192.0.02.1'); // false: leading zero in an IPv4 octet
+isValidIPv6('fe80::1%'); // false: empty zone
+isValidIPv6('[::1]'); // false: bracketed literal
+isValidIPv6('2001:db8::/32'); // false: CIDR prefix
+isValidIPv6(' ::1 '); // false: no whitespace trimming
+isValidIPv6(''); // false
+```
+
+[Source](../src/validators/is-valid-ipv6/is-valid-ipv6.ts)
 
 ## isValidCurrencyCode
 

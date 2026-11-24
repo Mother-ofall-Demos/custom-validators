@@ -167,6 +167,14 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   and driver numbers remain distinct. A passing result does not establish issuance, identity,
   expiry, revocation or entitlement to drive. Preserve sources, scoped generations and the
   jurisdiction matrix in `docs/DRIVER-LICENSES.md` when extending profiles.
+- `isValidIPv6` accepts full, compressed, and mixed IPv4/IPv6 address strings in either
+  hexadecimal case. A single `::` must replace at least one group. Embedded IPv4 octets
+  require ASCII decimal 0–255 without leading zeros; do not reuse the more permissive
+  `isValidIPv4` validator for these tails. An optional literal `%zone` uses
+  `[0-9A-Za-z_.:~-]+`, without interface lookup, percent decoding, or scope enforcement.
+  There is no whitespace trimming or Unicode normalization. Bracketed literals, address/port
+  wrappers, CIDR prefixes, and URLs are unsupported; non-string runtime inputs return `false`.
+  Passing establishes syntax only, not assignment, reachability, or interface existence.
 - `mod97` expects a decimal digit string and processes it in chunks to preserve precision.
   It returns `NaN` for an empty string and does not validate or normalize arbitrary input.
 - `removeCharacterFromStringUtility` treats entries as regex source patterns. It applies
