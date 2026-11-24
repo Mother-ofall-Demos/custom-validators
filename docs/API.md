@@ -35,6 +35,7 @@ import {
     isValidImei,
     isValidVin,
     isValidLei,
+    isValidIPv4,
     isValidCurrencyCode,
     CURRENCY_CODES,
     type CurrencyCode,
@@ -66,6 +67,7 @@ import {
 | [`isValidImei`](#isvalidimei)                                                                 | Check 15 ASCII digits and a Luhn checksum.                      |
 | [`isValidVin`](#isvalidvin)                                                                   | Check a 17-character VIN and its modulo-11 checksum.            |
 | [`isValidLei`](#isvalidlei)                                                                   | Check a 20-character LEI and its modulo-97 checksum.            |
+| [`isValidIPv4`](#isvalidipv4)                                                                 | Check four numeric address parts in the range 0–255.            |
 | [`isValidCurrencyCode`](#isvalidcurrencycode)                                                 | Look up a bundled currency code without regard to case.         |
 | [`CURRENCY_CODES`](#currency_codes)                                                           | Bundled list of uppercase currency codes.                       |
 | [`CurrencyCode`](#currencycode)                                                               | TypeScript union of the bundled uppercase codes.                |
@@ -1158,6 +1160,59 @@ isValidLei(''); // false
 ```
 
 [Source](../src/validators/is-valid-lei/is-valid-lei.ts)
+
+## isValidIPv4
+
+```ts
+function isValidIPv4(ip: string): boolean;
+```
+
+Checks the implemented numeric-range rules for four IPv4-style address parts. Splits the
+string at ASCII periods (`.`) and requires exactly four parts. Each part must be nonempty,
+not consist entirely of JavaScript whitespace, and convert with `Number()` to a value from
+0 to 255 inclusive.
+
+| Parameter | Type     | Description                                                 |
+| --------- | -------- | ----------------------------------------------------------- |
+| `ip`      | `string` | Address string containing four dot-separated numeric parts. |
+
+`Number()` accepts leading zeros, signs such as `+1` and `-0`, hexadecimal/binary/octal
+prefixes, and exponent notation. Surrounding whitespace on each part, including JavaScript's
+Unicode whitespace characters, is accepted. Part length is not restricted. Integer values
+and decimal-only syntax are not required: fractional values expressed in exponent notation
+can pass. Floating-point rounding and underflow follow JavaScript numeric conversion.
+Non-ASCII digits are rejected. The original string is unchanged.
+
+**Returns:** `true` when exactly four nonblank parts convert to numeric values in the
+inclusive range 0–255; otherwise, `false` for string inputs. The result is a plain boolean.
+This is not strict IPv4 syntax validation. Network assignment and reachability are not checked.
+IPv6, CIDR suffixes, port suffixes, and bracketed addresses are unsupported.
+
+**Throws:** `TypeError` if a runtime non-string input lacks a callable `split` method, such
+as `null`, `undefined`, a number, or an array. Runtime type validation is not provided.
+
+```ts
+import { isValidIPv4 } from '@mother-ofall-demos/custom-validators';
+
+isValidIPv4('192.168.1.1'); // true
+isValidIPv4('0.255.0.255'); // true: both range boundaries are included
+isValidIPv4('001.002.003.004'); // true: leading zeros are accepted
+isValidIPv4(' 192 .168.1.1 '); // true: surrounding whitespace is accepted
+isValidIPv4('0xC0.0xA8.1.1'); // true: hexadecimal parts are accepted
+isValidIPv4('0b11000000.168.1.1'); // true: binary parts are accepted
+isValidIPv4('0o300.168.1.1'); // true: octal parts are accepted
+isValidIPv4('+1.2.3.4'); // true: a positive sign is accepted
+isValidIPv4('1e-1.2.3.4'); // true: fractional values are not rejected
+isValidIPv4('256.168.1.1'); // false: out of range
+isValidIPv4('-1.2.3.4'); // false: below zero
+isValidIPv4('1..3.4'); // false: empty part
+isValidIPv4('1. .3.4'); // false: whitespace-only part
+isValidIPv4('192.168.1'); // false: only three parts
+isValidIPv4('１.2.3.4'); // false: full-width digit
+isValidIPv4(''); // false
+```
+
+[Source](../src/validators/is-valid-ipv4/is-valid-ipv4.ts)
 
 ## isValidCurrencyCode
 
