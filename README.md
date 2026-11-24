@@ -328,6 +328,29 @@ This checks the implemented format and checksum, not security issuance or issuer
 assignment. For example, `000000000` passes the checksum. See the
 [API reference](docs/API.md#isvalidcusip) for the full contract and limitations.
 
+### `isValidIPv6(ip: string): boolean`
+
+Accepts full and compressed hexadecimal addresses in either case, mixed IPv4/IPv6 notation,
+and optional literal `%zone` suffixes. Embedded IPv4 octets require decimal values from 0 to
+255 without leading zeros. Whitespace is not trimmed; unsupported runtime types return `false`.
+
+```ts
+import { isValidIPv6 } from '@mother-ofall-demos/custom-validators';
+
+isValidIPv6('2001:db8::1'); // true
+isValidIPv6('::1'); // true
+isValidIPv6('::ffff:192.0.2.1'); // true
+isValidIPv6('fe80::1%eth0'); // true
+isValidIPv6('2001::db8::1'); // false: repeated compression
+isValidIPv6('::ffff:192.0.02.1'); // false: leading zero in an IPv4 octet
+isValidIPv6('[::1]'); // false: bracketed literal
+isValidIPv6('2001:db8::/32'); // false: CIDR prefix
+```
+
+This checks address syntax, without validating assignment, reachability, or local interfaces.
+Zone identifiers use ASCII letters, digits, underscores, periods, colons, tildes, or hyphens.
+See the [API reference](docs/API.md#isvalidipv6) for the complete input contract.
+
 ## Development
 
 Use the Node.js version in `.nvmrc` (`nvm use`), then install dependencies with `npm ci`.
