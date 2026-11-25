@@ -38,6 +38,9 @@ import {
     isValidIPv4,
     isValidIPv6,
     isValidCidr,
+    isValidDomainName,
+    DOMAIN_NAMES_EXTENSIONS,
+    type DomainNamesExtensions,
     isValidCurrencyCode,
     CURRENCY_CODES,
     type CurrencyCode,
@@ -72,6 +75,9 @@ import {
 | [`isValidIPv4`](#isvalidipv4)                                                                 | Check four numeric address parts in the range 0–255.            |
 | [`isValidIPv6`](#isvalidipv6)                                                                 | Check full, compressed, mixed, and scoped IPv6 address syntax.  |
 | [`isValidCidr`](#isvalidcidr)                                                                 | Check an IP address and its decimal prefix length.              |
+| [`isValidDomainName`](#isvaliddomainname)                                                     | Check ASCII hostname syntax and a bundled top-level extension.  |
+| [`DOMAIN_NAMES_EXTENSIONS`](#domain_names_extensions)                                         | Bundled lowercase top-level extensions, including xn-- forms.   |
+| [`DomainNamesExtensions`](#domainnamesextensions)                                             | Element type of the bundled extension array.                    |
 | [`isValidCurrencyCode`](#isvalidcurrencycode)                                                 | Look up a bundled currency code without regard to case.         |
 | [`CURRENCY_CODES`](#currency_codes)                                                           | Bundled list of uppercase currency codes.                       |
 | [`CurrencyCode`](#currencycode)                                                               | TypeScript union of the bundled uppercase codes.                |
@@ -1341,6 +1347,108 @@ isValidCidr('192.0.2.1/24/1'); // false: repeated slash
 ```
 
 [Source](../src/validators/is-valid-cidr/is-valid-cidr.ts)
+
+## isValidDomainName
+
+```ts
+function isValidDomainName(domain: string): boolean;
+```
+
+Checks an ASCII domain name's hostname format and its final label against
+[`DOMAIN_NAMES_EXTENSIONS`](#domain_names_extensions), without a live registry or DNS lookup.
+
+| Parameter | Type     | Description                                                      |
+| --------- | -------- | ---------------------------------------------------------------- |
+| `domain`  | `string` | ASCII domain name without a trailing root dot or URL components. |
+
+Requires at least two dot-separated labels and at most 253 ASCII characters overall,
+including separators. Each label contains 1–63 ASCII letters, digits, or hyphens and starts
+and ends with a letter or digit. Numeric labels and internal consecutive hyphens are accepted.
+The final label must be an alphabetic extension of 2–63 characters or an ASCII `xn--` form,
+and its lowercase spelling must occur in the bundled list. Matching is case-insensitive;
+the original input is unchanged.
+
+The length limits follow [RFC 1035 section 2.3.4](https://www.rfc-editor.org/rfc/rfc1035.html#section-2.3.4).
+For this ASCII representation without a trailing root dot, DNS wire encoding adds two octets
+to the presentation length, so its 255-octet limit allows at most 253 characters.
+Digit-leading labels follow [RFC 1123 section 2.1](https://www.rfc-editor.org/rfc/rfc1123.html#section-2.1).
+
+Whitespace is not trimmed, a trailing root dot is not removed, and Unicode is not normalized
+or converted to ASCII. Internationalized names must already use ASCII `xn--` spellings.
+Such labels receive structural checks only: Punycode decoding, IDNA validity, and reserved
+hyphen rules are not checked. See [RFC 5890](https://www.rfc-editor.org/rfc/rfc5890.html#section-2.3.2.1)
+for the distinction between an `xn--` spelling and a fully validated IDNA label.
+Only the final label is looked up; public-suffix and registry-specific registration rules
+are not checked.
+
+**Returns:** `true` when the name meets the supported format and length limits and its final
+label occurs in the bundled extension list; otherwise, `false` for string inputs. Empty or
+single-label names, empty labels, leading/trailing label hyphens, underscores, wildcards,
+IP addresses, URLs, email addresses, and port/path wrappers are unsupported. Passing does
+not establish registration, availability, ownership, DNS resolution, or reachability.
+
+**Throws:** `TypeError` for `null`, `undefined`, Symbols, or runtime inputs that pass the
+format check after string coercion but lack a callable `split` method. Errors thrown by a
+custom string-conversion method also propagate. Runtime type validation is not provided;
+some non-string inputs instead return `false` at the length or format check.
+
+```ts
+import { isValidDomainName } from '@mother-ofall-demos/custom-validators';
+
+isValidDomainName('example.com'); // true
+isValidDomainName('WWW.Example.COM'); // true: case-insensitive
+isValidDomainName('a-b.example.co.uk'); // true: subdomains are accepted
+isValidDomainName('1.com'); // true: labels may start with digits
+isValidDomainName('xn--bcher-kva.de'); // true: ASCII internationalized label
+isValidDomainName('example.xn--p1ai'); // true: listed xn-- extension
+isValidDomainName('xn--a.com'); // true: IDNA validity is not checked
+isValidDomainName('example.invalid'); // false: extension is not in the bundled list
+isValidDomainName('-example.com'); // false: leading label hyphen
+isValidDomainName('example..com'); // false: empty label
+isValidDomainName('example.com.'); // false: trailing root dot
+isValidDomainName(' example.com'); // false: no whitespace trimming
+isValidDomainName('bücher.de'); // false: Unicode is not converted
+isValidDomainName('https://example.com'); // false: URL wrapper
+isValidDomainName('localhost'); // false: single label
+isValidDomainName(''); // false
+```
+
+[Source](../src/validators/is-valid-domain-name/is-valid-domain-name.ts)
+
+## DOMAIN_NAMES_EXTENSIONS
+
+The bundled array of lowercase top-level extensions used by `isValidDomainName`, without
+leading dots. It includes alphabetic entries such as `com`, `org`, and `uk`, and ASCII
+internationalized entries such as `xn--p1ai`. This is a static allowlist; validation does
+not query the [IANA root zone database](https://www.iana.org/domains/root/db) or establish
+the current delegation or registration policy of an extension.
+
+```ts
+import { DOMAIN_NAMES_EXTENSIONS } from '@mother-ofall-demos/custom-validators';
+
+DOMAIN_NAMES_EXTENSIONS.includes('com'); // true
+DOMAIN_NAMES_EXTENSIONS.includes('xn--p1ai'); // true
+DOMAIN_NAMES_EXTENSIONS.includes('COM'); // false: the stored entries are lowercase
+DOMAIN_NAMES_EXTENSIONS.includes('.com'); // false: entries have no leading dot
+```
+
+Its type is `string[]`; it is mutable and is not frozen at runtime. Treat it as read-only:
+changes to its contents affect subsequent validator lookups.
+
+[Source](../src/enums/domain-names-extensions.type.ts)
+
+## DomainNamesExtensions
+
+```ts
+type DomainNamesExtensions = (typeof DOMAIN_NAMES_EXTENSIONS)[number];
+```
+
+Element type of `DOMAIN_NAMES_EXTENSIONS`. The array is inferred as `string[]`, so this
+alias is `string`, rather than a literal union of supported extensions. Assigning a value
+to this type does not establish membership in the bundled list; use `isValidDomainName`
+to check a complete domain name.
+
+[Source](../src/enums/domain-names-extensions.type.ts)
 
 ## isValidCurrencyCode
 
