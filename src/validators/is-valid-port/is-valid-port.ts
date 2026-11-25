@@ -1,3 +1,6 @@
+/** Exact range selectors accepted by isValidPort; this type is internal. */
+type portType = 'well_known' | 'registered' | 'dynamic' | 'all';
+
 /** Inclusive numeric bounds for each supported port category. */
 const PORT_RANGES: Record<portType, [number, number]> = {
     all: [0, 65535],
@@ -5,9 +8,6 @@ const PORT_RANGES: Record<portType, [number, number]> = {
     registered: [1024, 49151],
     dynamic: [49152, 65535],
 };
-
-/** Exact range selectors accepted by isValidPort; this type is internal. */
-type portType = 'well_known' | 'registered' | 'dynamic' | 'all';
 
 /**
  * Checks whether an integer port number falls within a selected inclusive range.
