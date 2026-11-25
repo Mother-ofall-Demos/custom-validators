@@ -1,3 +1,7 @@
+/**
+ * Bundled lowercase top-level extensions used by isValidDomainName, without leading dots.
+ * Includes ASCII xn-- forms. The array is mutable and is not refreshed from a live registry.
+ */
 export const DOMAIN_NAMES_EXTENSIONS = [
     'aaa',
     'aarp',
@@ -1436,4 +1440,5 @@ export const DOMAIN_NAMES_EXTENSIONS = [
     'zw',
 ];
 
+/** Element type of DOMAIN_NAMES_EXTENSIONS; inferred as string from the mutable array. */
 export type DomainNamesExtensions = (typeof DOMAIN_NAMES_EXTENSIONS)[number];
