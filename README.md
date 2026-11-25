@@ -351,6 +351,29 @@ This checks address syntax, without validating assignment, reachability, or loca
 Zone identifiers use ASCII letters, digits, underscores, periods, colons, tildes, or hyphens.
 See the [API reference](docs/API.md#isvalidipv6) for the complete input contract.
 
+### `isValidDomainName(domain: string): boolean`
+
+Checks an ASCII domain name with at least two labels against the bundled top-level extension
+list. Labels contain 1–63 letters, digits, or hyphens, without leading or trailing hyphens;
+the full name is limited to 253 characters. Matching is case-insensitive. Whitespace and
+trailing root dots are rejected, and Unicode names are not converted to ASCII.
+
+```ts
+import { isValidDomainName } from '@mother-ofall-demos/custom-validators';
+
+isValidDomainName('example.com'); // true
+isValidDomainName('WWW.Example.COM'); // true
+isValidDomainName('example.xn--p1ai'); // true: listed ASCII internationalized extension
+isValidDomainName('example.invalid'); // false: unlisted extension
+isValidDomainName('example.com.'); // false: trailing root dot
+isValidDomainName('bücher.de'); // false: Unicode is not converted
+```
+
+This checks format and the bundled extension list, without verifying IDNA encoding,
+registration, availability, or DNS resolution. `DOMAIN_NAMES_EXTENSIONS` and its element
+type `DomainNamesExtensions` are also exported. See the
+[API reference](docs/API.md#isvaliddomainname) for the complete contract and limitations.
+
 ## Development
 
 Use the Node.js version in `.nvmrc` (`nvm use`), then install dependencies with `npm ci`.
