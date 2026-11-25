@@ -39,6 +39,7 @@ import {
     isValidIPv6,
     isValidCidr,
     isValidDomainName,
+    isValidDomainNameExtension,
     DOMAIN_NAMES_EXTENSIONS,
     type DomainNamesExtensions,
     isValidCurrencyCode,
@@ -76,6 +77,7 @@ import {
 | [`isValidIPv6`](#isvalidipv6)                                                                 | Check full, compressed, mixed, and scoped IPv6 address syntax.  |
 | [`isValidCidr`](#isvalidcidr)                                                                 | Check an IP address and its decimal prefix length.              |
 | [`isValidDomainName`](#isvaliddomainname)                                                     | Check ASCII hostname syntax and a bundled top-level extension.  |
+| [`isValidDomainNameExtension`](#isvaliddomainnameextension)                                   | Look up an exact lowercase top-level extension.                 |
 | [`DOMAIN_NAMES_EXTENSIONS`](#domain_names_extensions)                                         | Bundled lowercase top-level extensions, including xn-- forms.   |
 | [`DomainNamesExtensions`](#domainnamesextensions)                                             | Element type of the bundled extension array.                    |
 | [`isValidCurrencyCode`](#isvalidcurrencycode)                                                 | Look up a bundled currency code without regard to case.         |
@@ -1415,11 +1417,56 @@ isValidDomainName(''); // false
 
 [Source](../src/validators/is-valid-domain-name/is-valid-domain-name.ts)
 
+## isValidDomainNameExtension
+
+```ts
+function isValidDomainNameExtension(extension: string): boolean;
+```
+
+Checks whether an extension occurs exactly in
+[`DOMAIN_NAMES_EXTENSIONS`](#domain_names_extensions).
+
+| Parameter   | Type     | Description                                                |
+| ----------- | -------- | ---------------------------------------------------------- |
+| `extension` | `string` | Bare lowercase top-level extension, without a leading dot. |
+
+Matching is case-sensitive. Whitespace is not trimmed, leading dots are not removed, and
+the function does not extract a suffix from a complete domain name. Internationalized
+extensions must already use their listed ASCII `xn--` form; Unicode is not normalized or
+converted. The supplied value and the extension list are unchanged.
+
+**Returns:** `true` when the exact value occurs in the bundled extension list; otherwise,
+`false`, including for empty strings and non-string runtime inputs. Values are compared
+without coercion, and the result is a plain boolean. This is only a membership lookup:
+separate syntax checks, IDNA validation, live registry queries, and DNS lookups are not
+performed. Passing does not establish current delegation, registration, availability,
+ownership, or reachability.
+
+```ts
+import { isValidDomainNameExtension } from '@mother-ofall-demos/custom-validators';
+
+isValidDomainNameExtension('com'); // true
+isValidDomainNameExtension('org'); // true
+isValidDomainNameExtension('uk'); // true
+isValidDomainNameExtension('xn--p1ai'); // true: listed ASCII internationalized form
+isValidDomainNameExtension('COM'); // false: case-sensitive
+isValidDomainNameExtension('.com'); // false: leading dot is not removed
+isValidDomainNameExtension(' com '); // false: whitespace is not trimmed
+isValidDomainNameExtension('co.uk'); // false: multiple labels
+isValidDomainNameExtension('example.com'); // false: full domain name
+isValidDomainNameExtension('рф'); // false: Unicode is not converted
+isValidDomainNameExtension('invalid'); // false: not in the bundled list
+isValidDomainNameExtension(''); // false
+```
+
+[Source](../src/validators/is-valid-domain-name-extension/is-valid-domain-name-extension.ts)
+
 ## DOMAIN_NAMES_EXTENSIONS
 
-The bundled array of lowercase top-level extensions used by `isValidDomainName`, without
-leading dots. It includes alphabetic entries such as `com`, `org`, and `uk`, and ASCII
-internationalized entries such as `xn--p1ai`. This is a static allowlist; validation does
+The bundled array of lowercase top-level extensions used by `isValidDomainName` and
+`isValidDomainNameExtension`, without leading dots. It includes alphabetic entries such as
+`com`, `org`, and `uk`, and ASCII internationalized entries such as `xn--p1ai`.
+This is a static allowlist; validation does
 not query the [IANA root zone database](https://www.iana.org/domains/root/db) or establish
 the current delegation or registration policy of an extension.
 
