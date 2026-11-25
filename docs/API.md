@@ -37,6 +37,7 @@ import {
     isValidLei,
     isValidIPv4,
     isValidIPv6,
+    isValidCidr,
     isValidCurrencyCode,
     CURRENCY_CODES,
     type CurrencyCode,
@@ -70,6 +71,7 @@ import {
 | [`isValidLei`](#isvalidlei)                                                                   | Check a 20-character LEI and its modulo-97 checksum.            |
 | [`isValidIPv4`](#isvalidipv4)                                                                 | Check four numeric address parts in the range 0–255.            |
 | [`isValidIPv6`](#isvalidipv6)                                                                 | Check full, compressed, mixed, and scoped IPv6 address syntax.  |
+| [`isValidCidr`](#isvalidcidr)                                                                 | Check an IP address and its decimal prefix length.              |
 | [`isValidCurrencyCode`](#isvalidcurrencycode)                                                 | Look up a bundled currency code without regard to case.         |
 | [`CURRENCY_CODES`](#currency_codes)                                                           | Bundled list of uppercase currency codes.                       |
 | [`CurrencyCode`](#currencycode)                                                               | TypeScript union of the bundled uppercase codes.                |
@@ -1279,6 +1281,66 @@ isValidIPv6(''); // false
 ```
 
 [Source](../src/validators/is-valid-ipv6/is-valid-ipv6.ts)
+
+## isValidCidr
+
+```ts
+function isValidCidr(cidr: string): boolean;
+```
+
+Checks an IP address followed by exactly one ASCII slash (`/`) and a decimal prefix length.
+
+| Parameter | Type     | Description                                                         |
+| --------- | -------- | ------------------------------------------------------------------- |
+| `cidr`    | `string` | IPv4 or IPv6 address followed by a slash and decimal prefix length. |
+
+The prefix must contain one or more ASCII digits, with a value from 0 to 32 for IPv4 or
+0 to 128 for IPv6, inclusive. Leading zeros are accepted. Empty prefixes, signs, fractions,
+exponent notation, hexadecimal/binary/octal notation, whitespace, and Unicode digits are
+rejected. The bit-count interpretation follows
+[IPv4 CIDR notation in RFC 4632 section 3.1](https://www.rfc-editor.org/rfc/rfc4632.html#section-3.1)
+and [IPv6 prefix notation in RFC 4291 section 2.3](https://www.rfc-editor.org/rfc/rfc4291.html#section-2.3).
+
+The address is checked with [`isValidIPv4`](#isvalidipv4) or [`isValidIPv6`](#isvalidipv6).
+IPv4 retains its permissive numeric-part rules, including leading zeros, surrounding
+JavaScript whitespace, signs, numeric-base prefixes, and exponent notation. This therefore
+does not enforce strict IPv4 CIDR syntax. IPv6 accepts full, compressed, and mixed notation,
+including optional literal `%zone` identifiers. A mixed IPv4/IPv6 address uses the IPv6
+prefix range. No additional trimming or Unicode normalization is performed; the original
+string is unchanged.
+
+**Returns:** `true` when the address passes its validator and the decimal prefix is in the
+address family's range; otherwise, `false` for string inputs. Host bits need not be zero:
+this does not check canonical network alignment, assignment, reachability, or interface
+existence. Missing or repeated slashes, bracketed literals, and address/port wrappers fail.
+
+**Throws:** `TypeError` if a non-string runtime input lacks a callable `split` method, such
+as `null`, `undefined`, or a number. Runtime type validation is not provided before splitting.
+
+```ts
+import { isValidCidr } from '@mother-ofall-demos/custom-validators';
+
+isValidCidr('192.0.2.0/24'); // true
+isValidCidr('192.0.2.1/24'); // true: host bits need not be zero
+isValidCidr('0.0.0.0/0'); // true: minimum prefix length
+isValidCidr('192.0.2.1/32'); // true: maximum IPv4 prefix length
+isValidCidr('192.0.2.1/024'); // true: leading zeros in the prefix
+isValidCidr('001.002.003.004/24'); // true: permissive IPv4 address rules
+isValidCidr('2001:db8::/64'); // true
+isValidCidr('::1/128'); // true: maximum IPv6 prefix length
+isValidCidr('::ffff:192.0.2.1/96'); // true: mixed notation uses the IPv6 range
+isValidCidr('fe80::1%eth0/64'); // true: literal IPv6 zone
+isValidCidr('192.0.2.1/33'); // false: prefix exceeds the IPv4 range
+isValidCidr('::1/129'); // false: prefix exceeds the IPv6 range
+isValidCidr('192.0.2.1/'); // false: empty prefix
+isValidCidr('192.0.2.1/24.5'); // false: fractional prefix
+isValidCidr('192.0.2.1/0x10'); // false: nondecimal prefix
+isValidCidr('192.0.2.1/24 '); // false: prefix whitespace
+isValidCidr('192.0.2.1'); // false: missing slash and prefix
+isValidCidr('192.0.2.1/24/1'); // false: repeated slash
+```
+
+[Source](../src/validators/is-valid-cidr/is-valid-cidr.ts)
 
 ## isValidCurrencyCode
 
