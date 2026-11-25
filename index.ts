@@ -25,6 +25,7 @@ export { isValidIPv4 } from './src/validators/is-valid-ipv4/is-valid-ipv4.ts';
 export { isValidIPv6 } from './src/validators/is-valid-ipv6/is-valid-ipv6.ts';
 export { isValidCidr } from './src/validators/is-valid-cidr/is-valid-cidr.ts';
 export { isValidDomainName } from './src/validators/is-valid-domain-name/is-valid-domain-name.ts';
+export { isValidDomainNameExtension } from './src/validators/is-valid-domain-name-extension/is-valid-domain-name-extension.ts';
 
 // export the IBAN code lengths here
 export { IBAN_CODE_LENGTHS, type IbanCode } from './src/enums/iban-code-lengths.type.ts';
