@@ -49,5 +49,12 @@ export {
     type PassportNumberFormat,
 } from './src/enums/passport-number-formats.type.ts';
 
+// export the national ID coverage and driver license jurisdiction types
 export type { NationalIdCoverage } from './src/enums/national-id-coverage.type.ts';
 export type { DriverLicenseJurisdiction } from './src/enums/driver-license-rules.type.ts';
+
+// export the domain names extensions
+export {
+    DOMAIN_NAMES_EXTENSIONS,
+    type DomainNamesExtensions,
+} from './src/enums/domain-names-extensions.type.ts';
