@@ -40,6 +40,7 @@ import {
     isValidCidr,
     isValidDomainName,
     isValidDomainNameExtension,
+    isValidPort,
     DOMAIN_NAMES_EXTENSIONS,
     type DomainNamesExtensions,
     isValidCurrencyCode,
@@ -78,6 +79,7 @@ import {
 | [`isValidCidr`](#isvalidcidr)                                                                 | Check an IP address and its decimal prefix length.              |
 | [`isValidDomainName`](#isvaliddomainname)                                                     | Check ASCII hostname syntax and a bundled top-level extension.  |
 | [`isValidDomainNameExtension`](#isvaliddomainnameextension)                                   | Look up an exact lowercase top-level extension.                 |
+| [`isValidPort`](#isvalidport)                                                                 | Check an integer port number against an inclusive range.        |
 | [`DOMAIN_NAMES_EXTENSIONS`](#domain_names_extensions)                                         | Bundled lowercase top-level extensions, including xn-- forms.   |
 | [`DomainNamesExtensions`](#domainnamesextensions)                                             | Element type of the bundled extension array.                    |
 | [`isValidCurrencyCode`](#isvalidcurrencycode)                                                 | Look up a bundled currency code without regard to case.         |
@@ -94,7 +96,8 @@ The [internal utilities](#internal-utilities) are implementation helpers and are
 from the package entry point. The package's export map does not expose utility subpaths.
 
 Only `isInteger` accepts `unknown`. String validators expect strings, and some may throw
-for other runtime types. `isValidCardExpiry` accepts strings or Dates.
+for other runtime types. `isValidCardExpiry` accepts strings or Dates. `isValidPort` expects
+a number and rejects non-number port values without coercion for supported range selectors.
 `isValidPassportNumber`, `isValidNationalId`, `getNationalIdCoverage`, and
 `isValidDriverLicenseNumber` and `isValidIPv6` also check runtime
 types; these functions reject unsupported runtime types.
@@ -1496,6 +1499,64 @@ to this type does not establish membership in the bundled list; use `isValidDoma
 to check a complete domain name.
 
 [Source](../src/enums/domain-names-extensions.type.ts)
+
+## isValidPort
+
+```ts
+function isValidPort(port: number, type?: 'well_known' | 'registered' | 'dynamic' | 'all'): boolean;
+```
+
+Checks whether a number primitive is an integer within the selected inclusive port range.
+
+| Parameter | Type                                                 | Description                                                |
+| --------- | ---------------------------------------------------- | ---------------------------------------------------------- |
+| `port`    | `number`                                             | Integer numeric port; values are not coerced from strings. |
+| `type`    | `'well_known' \| 'registered' \| 'dynamic' \| 'all'` | Exact range selector; defaults to `'all'`.                 |
+
+| Selector       | Inclusive range | Category                   |
+| -------------- | --------------- | -------------------------- |
+| `'all'`        | 0–65535         | All port numbers.          |
+| `'well_known'` | 0–1023          | System / well-known ports. |
+| `'registered'` | 1024–49151      | User / registered ports.   |
+| `'dynamic'`    | 49152–65535     | Dynamic / private ports.   |
+
+These category boundaries follow the
+[IANA service name and port number registry](https://www.iana.org/assignments/service-names-port-numbers).
+Port zero is reserved in that registry but is intentionally included in the implemented
+`'all'` and `'well_known'` ranges; negative zero also passes those ranges. Passing does not
+establish registration, protocol-specific usability, service availability, permission to
+bind a socket, or reachability. No registry query or network operation is performed.
+
+**Returns:** `true` when `port` is a number primitive representing an integer in the selected
+range; otherwise, `false` for supported selectors. Fractions, `NaN`, infinities, numeric
+strings, bigints, booleans, nullish values, boxed numbers, and other non-number runtime
+inputs are rejected without coercion. The result is a plain boolean. The optional selector
+defaults to `'all'` when omitted or explicitly `undefined`.
+
+**Throws:** `TypeError` when an integer port is supplied with an unsupported runtime selector
+whose lookup has no range. Errors from converting a runtime selector to a property key also
+propagate. The selector is used directly as a lookup key, without runtime validation,
+case folding, or whitespace trimming; supply one of the documented literal strings.
+
+```ts
+import { isValidPort } from '@mother-ofall-demos/custom-validators';
+
+isValidPort(80); // true
+isValidPort(0); // true: zero is included
+isValidPort(65535); // true: upper boundary
+isValidPort(-1); // false: below the range
+isValidPort(65536); // false: above the range
+isValidPort(80.5); // false: integer required
+isValidPort(443, 'well_known'); // true
+isValidPort(1024, 'well_known'); // false: above the system-port range
+isValidPort(1024, 'registered'); // true
+isValidPort(49151, 'registered'); // true
+isValidPort(49152, 'registered'); // false: above the user-port range
+isValidPort(49152, 'dynamic'); // true
+isValidPort(80, 'dynamic'); // false: below the dynamic-port range
+```
+
+[Source](../src/validators/is-valid-port/is-valid-port.ts)
 
 ## isValidCurrencyCode
 
