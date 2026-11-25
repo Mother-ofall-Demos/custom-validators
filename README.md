@@ -374,6 +374,28 @@ registration, availability, or DNS resolution. `DOMAIN_NAMES_EXTENSIONS` and its
 type `DomainNamesExtensions` are also exported. See the
 [API reference](docs/API.md#isvaliddomainname) for the complete contract and limitations.
 
+### `isValidPort(port: number, type?: 'well_known' | 'registered' | 'dynamic' | 'all'): boolean`
+
+Checks an integer port against an inclusive range: `all` (0–65535, the default),
+`well_known` (0–1023), `registered` (1024–49151), or `dynamic` (49152–65535).
+Fractions and non-number port values are rejected without coercion for these selectors.
+
+```ts
+import { isValidPort } from '@mother-ofall-demos/custom-validators';
+
+isValidPort(443); // true
+isValidPort(0); // true: zero is included
+isValidPort(65536); // false
+isValidPort(80.5); // false: integer required
+isValidPort(443, 'well_known'); // true
+isValidPort(49152, 'dynamic'); // true
+isValidPort(80, 'dynamic'); // false
+```
+
+This checks numeric range membership, without verifying registration or service availability.
+Use an exact supported selector; invalid runtime selectors may throw. See the
+[API reference](docs/API.md#isvalidport) for boundaries, exceptions, and limitations.
+
 ## Development
 
 Use the Node.js version in `.nvmrc` (`nvm use`), then install dependencies with `npm ci`.
