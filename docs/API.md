@@ -41,6 +41,7 @@ import {
     isValidDomainName,
     isValidDomainNameExtension,
     isValidPort,
+    isValidUrl,
     DOMAIN_NAMES_EXTENSIONS,
     type DomainNamesExtensions,
     isValidCurrencyCode,
@@ -80,6 +81,7 @@ import {
 | [`isValidDomainName`](#isvaliddomainname)                                                     | Check ASCII hostname syntax and a bundled top-level extension.  |
 | [`isValidDomainNameExtension`](#isvaliddomainnameextension)                                   | Look up an exact lowercase top-level extension.                 |
 | [`isValidPort`](#isvalidport)                                                                 | Check an integer port number against an inclusive range.        |
+| [`isValidUrl`](#isvalidurl)                                                                   | Check an absolute HTTP(S) URL and its hostname syntax.          |
 | [`DOMAIN_NAMES_EXTENSIONS`](#domain_names_extensions)                                         | Bundled lowercase top-level extensions, including xn-- forms.   |
 | [`DomainNamesExtensions`](#domainnamesextensions)                                             | Element type of the bundled extension array.                    |
 | [`isValidCurrencyCode`](#isvalidcurrencycode)                                                 | Look up a bundled currency code without regard to case.         |
@@ -98,9 +100,9 @@ from the package entry point. The package's export map does not expose utility s
 Only `isInteger` accepts `unknown`. String validators expect strings, and some may throw
 for other runtime types. `isValidCardExpiry` accepts strings or Dates. `isValidPort` expects
 a number and rejects non-number port values without coercion for supported range selectors.
-`isValidPassportNumber`, `isValidNationalId`, `getNationalIdCoverage`, and
-`isValidDriverLicenseNumber` and `isValidIPv6` also check runtime
-types; these functions reject unsupported runtime types.
+`isValidPassportNumber`, `isValidNationalId`, `getNationalIdCoverage`,
+`isValidDriverLicenseNumber`, `isValidIPv6`, and `isValidUrl` also check runtime types;
+these functions reject unsupported runtime types.
 Check the type of unknown input before calling a string validator:
 
 ```ts
@@ -1500,6 +1502,69 @@ to check a complete domain name.
 
 [Source](../src/enums/domain-names-extensions.type.ts)
 
+## isValidUrl
+
+```ts
+function isValidUrl(url: string): boolean;
+```
+
+Checks an absolute HTTP or HTTPS URL offline. Requires an explicit case-insensitive `http://`
+or `https://` prefix and a nonempty authority. Relative references, omitted schemes, extra
+leading slashes such as `https:///example.com`, and other schemes are unsupported.
+
+| Parameter | Type     | Description                                                                   |
+| --------- | -------- | ----------------------------------------------------------------------------- |
+| `url`     | `string` | Complete absolute HTTP(S) URL without raw whitespace or forbidden characters. |
+
+Accepts domains, single-label hosts such as `localhost`, IPv4 and bracketed IPv6, optionally
+with credentials, a port, path, query and fragment. IPv6 zone identifiers are unsupported.
+Ports follow the built-in parser's decimal 0–65535 range; leading zeros, default ports and
+an empty port field (`https://example.com:`) are accepted.
+
+The [WHATWG URL parser](https://url.spec.whatwg.org/#url-parsing), available through the
+[built-in URL constructor](https://nodejs.org/api/url.html#new-urlinput-base), handles IP syntax,
+IDNA and components. In addition, parsed domain/IPv4 hostnames must have labels of 1–63 ASCII
+letters, digits or hyphens, beginning and ending with a letter/digit. The name must contain
+at most 253 ASCII characters excluding one optional final root dot. Unicode domains are
+checked after IDNA conversion. No bundled TLD list, public-suffix check or DNS query is used;
+unlisted extensions and single-label names can pass. The existing `isValidDomainName` validator
+has a different TLD/Unicode/single-label contract and is not used for URL hostnames.
+
+No whitespace is trimmed. Rejects raw JavaScript whitespace, C0/C1 control characters,
+backslashes, `<`, `>`, `"`, backticks, `{`, `}`, `|`, `^`, and lone UTF-16 surrogates.
+Every `%` must be followed by exactly two hexadecimal digits for that escape; component
+escapes are not decoded and their byte sequences are not checked as UTF-8. Thus `%20`,
+`%00` and `%FF` can pass in paths, queries or fragments, while `%`, `%2` and `%zz` fail.
+
+Remaining interpretation follows the native parser, including Unicode host mapping,
+percent-encoded host characters, dot segments, credentials and legacy IPv4 spellings
+(`127.1`, `0x7f000001`, leading-zero octets and single decimal integers). A passing value
+need not be a canonical spelling or a conforming RFC URL string. No arbitrary total URL
+or path-length cap is added. The caller's input is unchanged.
+
+**Returns:** `true` if the implemented rules pass; otherwise `false`, including for
+non-string runtime arguments and native parse failures. Objects are not coerced, and
+ordinary invalid input does not throw. Passing does not establish registration,
+reachability, ownership or content safety.
+
+```ts
+isValidUrl('https://example.com/path?q=hello%20world#section'); // true
+isValidUrl('HTTP://EXAMPLE.COM'); // true
+isValidUrl('http://localhost:3000'); // true
+isValidUrl('https://[2001:db8::1]:8443/'); // true
+isValidUrl('https://bücher.de/'); // true
+isValidUrl('https://example.test.'); // true: no TLD allowlist; root dot accepted
+isValidUrl('https://127.1'); // true: native legacy IPv4 interpretation
+isValidUrl('example.com'); // false: scheme required
+isValidUrl('ftp://example.com/file'); // false: unsupported scheme
+isValidUrl('https://exa_mple.com'); // false: hostname label syntax
+isValidUrl('https://example.com/%zz'); // false: malformed escape
+isValidUrl('https://example.com:65536'); // false: port out of range
+isValidUrl(' https://example.com '); // false: whitespace is not trimmed
+```
+
+[Source](../src/validators/is-valid-url/is-valid-url.ts)
+
 ## isValidPort
 
 ```ts
@@ -1657,6 +1722,32 @@ const specialCode: CurrencyCode = 'XAU';
 
 These functions support the validators inside this repository. Import them directly from their
 source files when working on the library, as shown below. They are not public package APIs.
+
+### urlHostnameChecks
+
+```ts
+function urlHostnameChecks(hostname: string): boolean;
+```
+
+Checks DNS-label structure on an ASCII domain or serialized IPv4 hostname already processed
+by the WHATWG URL parser. The caller must handle bracketed IPv6 separately and rely on the
+parser for IP-address and IDNA validity. This helper alone does not validate IP ranges or
+Punycode encoding.
+
+Accepts single-label hosts and an optional final root dot. Labels contain 1–63 ASCII letters,
+digits or hyphens, without a leading/trailing hyphen. The complete name excluding its root
+dot is limited to 253 ASCII characters. Matching is case-insensitive; no TLD allowlist, DNS
+lookup or input mutation occurs. Returns `false` for empty or malformed labels and excessive
+length. Unsupported runtime types lacking the required string methods can throw `TypeError`.
+
+```ts
+urlHostnameChecks('example.test'); // true
+urlHostnameChecks('localhost.'); // true
+urlHostnameChecks('bad..example'); // false
+urlHostnameChecks('-example.com'); // false
+```
+
+[Source](../src/utilities/url-hostname-checks/url-hostname-checks.utility.ts)
 
 ### convertLettersToNumbers
 
