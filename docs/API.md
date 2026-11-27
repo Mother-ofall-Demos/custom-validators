@@ -42,6 +42,7 @@ import {
     isValidDomainNameExtension,
     isValidPort,
     isValidUrl,
+    isValidUuid,
     DOMAIN_NAMES_EXTENSIONS,
     type DomainNamesExtensions,
     isValidCurrencyCode,
@@ -82,6 +83,7 @@ import {
 | [`isValidDomainNameExtension`](#isvaliddomainnameextension)                                   | Look up an exact lowercase top-level extension.                 |
 | [`isValidPort`](#isvalidport)                                                                 | Check an integer port number against an inclusive range.        |
 | [`isValidUrl`](#isvalidurl)                                                                   | Check an absolute HTTP(S) URL and its hostname syntax.          |
+| [`isValidUuid`](#isvaliduuid)                                                                 | Check UUID format, version 1–5 and supported variant fields.    |
 | [`DOMAIN_NAMES_EXTENSIONS`](#domain_names_extensions)                                         | Bundled lowercase top-level extensions, including xn-- forms.   |
 | [`DomainNamesExtensions`](#domainnamesextensions)                                             | Element type of the bundled extension array.                    |
 | [`isValidCurrencyCode`](#isvalidcurrencycode)                                                 | Look up a bundled currency code without regard to case.         |
@@ -1622,6 +1624,58 @@ isValidPort(80, 'dynamic'); // false: below the dynamic-port range
 ```
 
 [Source](../src/validators/is-valid-port/is-valid-port.ts)
+
+## isValidUuid
+
+```ts
+function isValidUuid(uuid: string): boolean;
+```
+
+Checks the implemented hyphenated UUID format with version and variant restrictions.
+
+| Parameter | Type     | Description                                                     |
+| --------- | -------- | --------------------------------------------------------------- |
+| `uuid`    | `string` | UUID in the 36-character ASCII hexadecimal `8-4-4-4-12` layout. |
+
+Letters are accepted in either case. The first character of the third group must be
+`1`, `2`, `3`, `4` or `5`; the first character of the fourth group must be `8`, `9`,
+`a` or `b` (case-insensitive). Other version/variant fields, including versions 6–8,
+the nil UUID and the all-`f` value, are rejected.
+
+No whitespace is trimmed, braces removed, `urn:uuid:` prefix handled or Unicode normalized.
+Compact hexadecimal strings without hyphens, misplaced separators, Unicode lookalikes and
+surrounding or embedded whitespace are unsupported. Leading zeros and the original input
+string are preserved.
+
+**Returns:** a plain boolean: `true` when the supported layout and fields match; otherwise,
+`false`. This checks format only, without validating version-specific payload rules,
+generation quality, uniqueness or the existence of an associated resource.
+
+Runtime type validation is not performed. `RegExp.test` implicitly converts non-string
+arguments to strings, so a matching boxed string, single-element array or string-like
+object can pass. Nullish values and other inputs whose converted strings do not match
+return `false`.
+
+**Throws:** `TypeError` if a runtime input is a Symbol or cannot be converted to a string.
+Exceptions from user-defined string-conversion methods propagate unchanged.
+
+```ts
+import { isValidUuid } from '@mother-ofall-demos/custom-validators';
+
+isValidUuid('12345678-1234-4234-8234-123456789abc'); // true
+isValidUuid('12345678-1234-4234-A234-123456789ABC'); // true: case-insensitive
+isValidUuid('ffffffff-ffff-5fff-bfff-ffffffffffff'); // true: format only
+isValidUuid('12345678-1234-7234-8234-123456789abc'); // false: version 7 unsupported
+isValidUuid('12345678-1234-4234-C234-123456789abc'); // false: variant field
+isValidUuid('00000000-0000-0000-0000-000000000000'); // false: nil UUID
+isValidUuid('12345678123442348234123456789abc'); // false: missing hyphens
+isValidUuid('{12345678-1234-4234-8234-123456789abc}'); // false: braces
+isValidUuid('urn:uuid:12345678-1234-4234-8234-123456789abc'); // false: URN prefix
+isValidUuid(' 12345678-1234-4234-8234-123456789abc '); // false: no trimming
+isValidUuid(''); // false
+```
+
+[Source](../src/validators/is-valid-uuid/is-valid-uuid.ts)
 
 ## isValidCurrencyCode
 
