@@ -73,6 +73,8 @@ There is no separate lint script; formatting and TypeScript checks are distinct 
   errors with `@ts-ignore`, unjustified casts, or non-null assertions.
 - The configuration uses NodeNext modules, targets ES2022, and requires erasable TypeScript
   syntax. Use literal objects with `as const` and derived types instead of TypeScript enums.
+  It explicitly loads the existing Node.js type definitions for globals such as `URL`;
+  these declarations do not add runtime imports.
 - Prefer `const`, using `let` only for reassigned values. Keep functions small, use early
   returns for invalid inputs, and choose names that explain the data being processed.
 - Keep validators deterministic and free of I/O or shared mutable state. Do not mutate
@@ -175,6 +177,16 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   There is no whitespace trimming or Unicode normalization. Bracketed literals, address/port
   wrappers, CIDR prefixes, and URLs are unsupported; non-string runtime inputs return `false`.
   Passing establishes syntax only, not assignment, reachability, or interface existence.
+- `isValidUrl` accepts absolute HTTP/HTTPS URLs with an explicit `://`, a nonempty host,
+  optional credentials, port, path, query and fragment. It rejects raw whitespace, C0/C1
+  controls, backslashes, the documented forbidden ASCII characters, lone surrogates and
+  malformed percent escapes. There is no trimming or runtime coercion. Native WHATWG parsing
+  handles IDNA, IP syntax, ports and other normalization, including legacy IPv4 spellings.
+  Domain labels use DNS-style syntax and length limits after IDNA conversion, allowing
+  single-label hosts and a final root dot without the domain validator's TLD allowlist.
+  Relative URLs, other schemes and IPv6 zone identifiers are unsupported; non-string inputs
+  and parse failures return `false`. Passing establishes the implemented syntax only, without
+  registration, reachability, ownership, content-safety or canonical-spelling checks.
 - `mod97` expects a decimal digit string and processes it in chunks to preserve precision.
   It returns `NaN` for an empty string and does not validate or normalize arbitrary input.
 - `removeCharacterFromStringUtility` treats entries as regex source patterns. It applies
