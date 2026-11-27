@@ -374,6 +374,31 @@ registration, availability, or DNS resolution. `DOMAIN_NAMES_EXTENSIONS` and its
 type `DomainNamesExtensions` are also exported. See the
 [API reference](docs/API.md#isvaliddomainname) for the complete contract and limitations.
 
+### `isValidUrl(url: string): boolean`
+
+Checks an absolute HTTP/HTTPS URL with an explicit `://`, using the built-in URL parser and
+hostname checks. Supports Unicode domains, localhost, IPv4, bracketed IPv6, credentials,
+ports, paths, queries and fragments. Domain labels are limited to 63 ASCII characters after
+IDNA conversion; no TLD allowlist or network lookup is used.
+
+```ts
+import { isValidUrl } from '@mother-ofall-demos/custom-validators';
+
+isValidUrl('https://example.com/path?q=hello%20world#section'); // true
+isValidUrl('http://localhost:3000'); // true
+isValidUrl('https://[2001:db8::1]:8443/'); // true
+isValidUrl('https://bücher.de/'); // true
+isValidUrl('example.com'); // false: explicit HTTP(S) scheme required
+isValidUrl('https://example.com/%zz'); // false: malformed percent escape
+isValidUrl('https://example.com:65536'); // false: port out of range
+```
+
+Whitespace, controls, backslashes and malformed escapes are rejected without trimming.
+Relative URLs and other schemes return `false`; non-string runtime inputs also return `false`.
+Remaining URL interpretation follows the built-in parser, including legacy IPv4 spellings and
+IDNA mapping. Passing checks syntax only. See the [API reference](docs/API.md#isvalidurl) for
+the full character rules, hostname limits, accepted normalization and limitations.
+
 ### `isValidPort(port: number, type?: 'well_known' | 'registered' | 'dynamic' | 'all'): boolean`
 
 Checks an integer port against an inclusive range: `all` (0–65535, the default),
