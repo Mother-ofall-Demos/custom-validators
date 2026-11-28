@@ -37,6 +37,7 @@ import {
     isValidLei,
     isValidIPv4,
     isValidIPv6,
+    isValidMacAddress,
     isValidCidr,
     isValidDomainName,
     isValidDomainNameExtension,
@@ -79,6 +80,7 @@ import {
 | [`isValidLei`](#isvalidlei)                                                                   | Check a 20-character LEI and its modulo-97 checksum.            |
 | [`isValidIPv4`](#isvalidipv4)                                                                 | Check four numeric address parts in the range 0–255.            |
 | [`isValidIPv6`](#isvalidipv6)                                                                 | Check full, compressed, mixed, and scoped IPv6 address syntax.  |
+| [`isValidMacAddress`](#isvalidmacaddress)                                                     | Check a 48-bit MAC address in a supported notation.             |
 | [`isValidCidr`](#isvalidcidr)                                                                 | Check an IP address and its decimal prefix length.              |
 | [`isValidDomainName`](#isvaliddomainname)                                                     | Check ASCII hostname syntax and a bundled top-level extension.  |
 | [`isValidDomainNameExtension`](#isvaliddomainnameextension)                                   | Look up an exact lowercase top-level extension.                 |
@@ -105,8 +107,8 @@ Only `isInteger` accepts `unknown`. String validators expect strings, and some m
 for other runtime types. `isValidCardExpiry` accepts strings or Dates. `isValidPort` expects
 a number and rejects non-number port values without coercion for supported range selectors.
 `isValidPassportNumber`, `isValidNationalId`, `getNationalIdCoverage`,
-`isValidDriverLicenseNumber`, `isValidIPv6`, `isValidUrl`, and `isValidCorsOrigin` also reject
-unsupported runtime types.
+`isValidDriverLicenseNumber`, `isValidIPv6`, `isValidMacAddress`, `isValidUrl`, and
+`isValidCorsOrigin` also reject unsupported runtime types.
 Check the type of unknown input before calling a string validator:
 
 ```ts
@@ -1298,6 +1300,43 @@ isValidIPv6(''); // false
 ```
 
 [Source](../src/validators/is-valid-ipv6/is-valid-ipv6.ts)
+
+## isValidMacAddress
+
+```ts
+function isValidMacAddress(address: string): boolean;
+```
+
+Checks a 48-bit MAC address as a string. The complete string must match one of these notations.
+
+| Notation                | Layout                                  | Example             |
+| ----------------------- | --------------------------------------- | ------------------- |
+| Colon-separated octets  | Six groups of two hexadecimal digits    | `02:1a:2b:3c:4d:5e` |
+| Hyphen-separated octets | Six groups of two hexadecimal digits    | `02-1a-2b-3c-4d-5e` |
+| Dotted groups           | Three groups of four hexadecimal digits | `021a.2b3c.4d5e`    |
+| Unseparated digits      | Twelve consecutive hexadecimal digits   | `021a2b3c4d5e`      |
+
+These layouts are documented by Cisco. IEEE describes the underlying 48-bit layout and both
+hyphen-separated and unseparated representations. [Cisco Catalyst Center User Guide](https://www.cisco.com/c/en/us/td/docs/cloud-systems-management/network-automation-and-management/catalyst-center/3-3-x/user-guide/cisco-catalyst-center-user-guide-3-3-x/m_provision-wireless-devices.html), [IEEE Registration Authority guidelines](https://standards-support.ieee.org/hc/en-us/articles/4888705676564-Guidelines-for-Use-of-Extended-Unique-Identifier-EUI-Organizationally-Unique-Identifier-OUI-and-Company-ID-CID)
+
+The `address` parameter accepts only ASCII hexadecimal digits in either case and the separators
+required by its notation. Leading zeros are preserved. Mixed separators, incomplete groups,
+whitespace, Unicode lookalikes, prefixes such as `0x`, and 64-bit addresses are rejected.
+
+**Returns** `true` when the syntax matches and `false` for all other inputs, including non-string
+runtime values. The check performs no trimming, coercion, or lookup. Broadcast, multicast,
+locally administered, and all-zero addresses can pass. A passing result establishes syntax only.
+
+```ts
+import { isValidMacAddress } from '@mother-ofall-demos/custom-validators';
+
+isValidMacAddress('02:1a:2b:3c:4d:5e'); // true
+isValidMacAddress('FF-FF-FF-FF-FF-FF'); // true
+isValidMacAddress('02:1a-2b:3c:4d:5e'); // false
+isValidMacAddress('02:1a:2b:ff:fe:3c:4d:5e'); // false
+```
+
+[Source](../src/validators/is-valid-mac-address/is-valid-mac-address.ts)
 
 ## isValidCidr
 
