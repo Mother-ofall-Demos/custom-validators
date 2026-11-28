@@ -399,6 +399,25 @@ Remaining URL interpretation follows the built-in parser, including legacy IPv4 
 IDNA mapping. Passing checks syntax only. See the [API reference](docs/API.md#isvalidurl) for
 the full character rules, hostname limits, accepted normalization and limitations.
 
+### `isValidCorsOrigin(origin: string): boolean`
+
+Checks a single HTTP or HTTPS origin in `scheme://host[:port]` form. It accepts domains,
+localhost, IPv4 and bracketed IPv6. Paths (including a trailing slash), queries, fragments,
+credentials, wildcard patterns and `null` are rejected.
+
+```ts
+import { isValidCorsOrigin } from '@mother-ofall-demos/custom-validators';
+
+isValidCorsOrigin('https://example.com'); // true
+isValidCorsOrigin('http://localhost:3000'); // true
+isValidCorsOrigin('https://[2001:db8::1]:8443'); // true
+isValidCorsOrigin('https://example.com/'); // false
+isValidCorsOrigin('https://example.com:'); // false
+```
+
+Passing checks syntax only. See the [API reference](docs/API.md#isvalidcorsorigin) for
+the host and port rules.
+
 ### `isValidPort(port: number, type?: 'well_known' | 'registered' | 'dynamic' | 'all'): boolean`
 
 Checks an integer port against an inclusive range: `all` (0–65535, the default),
