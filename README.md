@@ -351,6 +351,23 @@ This checks address syntax, without validating assignment, reachability, or loca
 Zone identifiers use ASCII letters, digits, underscores, periods, colons, tildes, or hyphens.
 See the [API reference](docs/API.md#isvalidipv6) for the complete input contract.
 
+### `isValidMacAddress(address: string): boolean`
+
+Checks a 48-bit MAC address in four notations. ASCII hexadecimal letters can be uppercase,
+lowercase, or mixed. Whitespace and mixed separators are rejected.
+
+```ts
+import { isValidMacAddress } from '@mother-ofall-demos/custom-validators';
+
+isValidMacAddress('02:1A:2B:3C:4D:5E'); // true
+isValidMacAddress('02-1a-2b-3c-4d-5e'); // true
+isValidMacAddress('021a.2b3c.4d5e'); // true
+isValidMacAddress('021a2b3c4d5e'); // true
+isValidMacAddress('02:1a-2b:3c:4d:5e'); // false
+```
+
+See the [API reference](docs/API.md#isvalidmacaddress) for the complete input contract.
+
 ### `isValidDomainName(domain: string): boolean`
 
 Checks an ASCII domain name with at least two labels against the bundled top-level extension
