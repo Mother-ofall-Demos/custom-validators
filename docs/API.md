@@ -42,6 +42,7 @@ import {
     isValidDomainNameExtension,
     isValidPort,
     isValidUrl,
+    isValidCorsOrigin,
     isValidUuid,
     DOMAIN_NAMES_EXTENSIONS,
     type DomainNamesExtensions,
@@ -83,6 +84,7 @@ import {
 | [`isValidDomainNameExtension`](#isvaliddomainnameextension)                                   | Look up an exact lowercase top-level extension.                 |
 | [`isValidPort`](#isvalidport)                                                                 | Check an integer port number against an inclusive range.        |
 | [`isValidUrl`](#isvalidurl)                                                                   | Check an absolute HTTP(S) URL and its hostname syntax.          |
+| [`isValidCorsOrigin`](#isvalidcorsorigin)                                                     | Check an HTTP(S) origin with a host and optional port.          |
 | [`isValidUuid`](#isvaliduuid)                                                                 | Check UUID format, version 1–5 and supported variant fields.    |
 | [`DOMAIN_NAMES_EXTENSIONS`](#domain_names_extensions)                                         | Bundled lowercase top-level extensions, including xn-- forms.   |
 | [`DomainNamesExtensions`](#domainnamesextensions)                                             | Element type of the bundled extension array.                    |
@@ -103,8 +105,8 @@ Only `isInteger` accepts `unknown`. String validators expect strings, and some m
 for other runtime types. `isValidCardExpiry` accepts strings or Dates. `isValidPort` expects
 a number and rejects non-number port values without coercion for supported range selectors.
 `isValidPassportNumber`, `isValidNationalId`, `getNationalIdCoverage`,
-`isValidDriverLicenseNumber`, `isValidIPv6`, and `isValidUrl` also check runtime types;
-these functions reject unsupported runtime types.
+`isValidDriverLicenseNumber`, `isValidIPv6`, `isValidUrl`, and `isValidCorsOrigin` also reject
+unsupported runtime types.
 Check the type of unknown input before calling a string validator:
 
 ```ts
@@ -1566,6 +1568,45 @@ isValidUrl(' https://example.com '); // false: whitespace is not trimmed
 ```
 
 [Source](../src/validators/is-valid-url/is-valid-url.ts)
+
+## isValidCorsOrigin
+
+```ts
+function isValidCorsOrigin(origin: string): boolean;
+```
+
+Checks a single HTTP or HTTPS origin in `scheme://host[:port]` form. The scheme is
+case-insensitive and requires `://`. Hosts follow the hostname and character rules of
+`isValidUrl`, including Unicode domain mapping, single-label hosts such as `localhost`,
+IPv4 and bracketed IPv6. An explicit port requires ASCII digits and a value from 0 to
+65535 inclusive. Default ports and leading zeros in ports are accepted.
+
+| Parameter | Type     | Description                                     |
+| --------- | -------- | ----------------------------------------------- |
+| `origin`  | `string` | HTTP(S) scheme, host and optional decimal port. |
+
+Rejects any path, including a trailing slash, and any query, fragment or credentials,
+even when these components are empty. Wildcard patterns, the opaque origin token `null`,
+lists of origins and other schemes are rejected. Whitespace is rejected without trimming.
+
+A passing value can differ from the serialized form used in CORS headers. For example,
+`new URL('https://EXAMPLE.COM:443').origin` produces `https://example.com`.
+[WHATWG Fetch Standard](https://fetch.spec.whatwg.org/#cors-protocol-and-credentials)
+
+**Returns** `true` for supported origin syntax and `false` for malformed inputs, including
+non-string runtime inputs. The check performs no coercion or network lookups.
+
+```ts
+isValidCorsOrigin('https://example.com'); // true
+isValidCorsOrigin('http://localhost:3000'); // true
+isValidCorsOrigin('https://[2001:db8::1]:8443'); // true
+isValidCorsOrigin('https://example.com/'); // false
+isValidCorsOrigin('https://example.com?'); // false
+isValidCorsOrigin('https://example.com:'); // false
+isValidCorsOrigin('https://example.com:65536'); // false
+```
+
+[Source](../src/validators/is-valid-cors-origin/is-valid-cors-origin.ts)
 
 ## isValidPort
 
