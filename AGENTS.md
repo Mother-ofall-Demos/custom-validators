@@ -196,6 +196,15 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   Non-string runtime inputs return `false`. Loopback, link-local, shared CGNAT and other
   special-purpose ranges outside those blocks return `false`; rejection does not establish
   public routability. Passing checks syntax and range membership, not assignment or safety.
+- `isValidPublicIp` uses the offline IANA snapshot in `public-ip-ranges.type.ts`. IPv4 excludes
+  every special-purpose parent block, multicast and reserved space. IPv6 requires a bundled
+  allocation to a regional registry and excludes its special-purpose subranges. Special-purpose
+  blocks are excluded even when IANA marks them globally reachable. IPv4-mapped IPv6 follows
+  its embedded IPv4 value, consistently with `isValidPrivateIp`; other transition forms do not.
+  Input syntax follows `ipAddressToInteger`, including strict decimal IPv4, full/compressed/mixed
+  IPv6, no normalization or wrappers, and no zones. Non-string inputs return `false`. Keep
+  the snapshot, sources, API policy and boundary tests aligned when updating registry data.
+  Passing establishes the bundled prefix policy, not individual assignment or current routing.
 - `mod97` expects a decimal digit string and processes it in chunks to preserve precision.
   It returns `NaN` for an empty string and does not validate or normalize arbitrary input.
 - `removeCharacterFromStringUtility` treats entries as regex source patterns. It applies
