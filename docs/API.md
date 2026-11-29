@@ -38,6 +38,7 @@ import {
     isValidIPv4,
     isValidIPv6,
     isValidPrivateIp,
+    isValidPublicIp,
     isValidMacAddress,
     isValidCidr,
     isValidDomainName,
@@ -83,6 +84,7 @@ import {
 | [`isValidIPv4`](#isvalidipv4)                                                                 | Check four numeric address parts in the range 0–255.            |
 | [`isValidIPv6`](#isvalidipv6)                                                                 | Check full, compressed, mixed, and scoped IPv6 address syntax.  |
 | [`isValidPrivateIp`](#isvalidprivateip)                                                       | Match RFC 1918 IPv4 and RFC 4193 unique-local IPv6 ranges.      |
+| [`isValidPublicIp`](#isvalidpublicip)                                                         | Exclude non-global and special-purpose IP address space.        |
 | [`isValidMacAddress`](#isvalidmacaddress)                                                     | Check a 48-bit MAC address in a supported notation.             |
 | [`isValidCidr`](#isvalidcidr)                                                                 | Check an IP address and its decimal prefix length.              |
 | [`isValidDomainName`](#isvaliddomainname)                                                     | Check ASCII hostname syntax and a bundled top-level extension.  |
@@ -111,8 +113,8 @@ Only `isInteger` accepts `unknown`. String validators expect strings, and some m
 for other runtime types. `isValidCardExpiry` accepts strings or Dates. `isValidPort` expects
 a number and rejects non-number port values without coercion for supported range selectors.
 `isValidPassportNumber`, `isValidNationalId`, `getNationalIdCoverage`,
-`isValidDriverLicenseNumber`, `isValidIPv6`, `isValidPrivateIp`, `isValidMacAddress`, `isValidUrl`, and
-`isValidCorsOrigin` also reject unsupported runtime types.
+`isValidDriverLicenseNumber`, `isValidIPv6`, `isValidPrivateIp`, `isValidPublicIp`,
+`isValidMacAddress`, `isValidUrl`, and `isValidCorsOrigin` also reject unsupported runtime types.
 Check the type of unknown input before calling a string validator:
 
 ```ts
@@ -1382,6 +1384,106 @@ isValidPrivateIp(''); // false
 
 [Source](../src/validators/is-valid-private-ip/is-valid-private-ip.ts)
 
+## isValidPublicIp
+
+```ts
+function isValidPublicIp(ip: string): boolean;
+```
+
+Checks a bare address against the library's bundled public-unicast policy. The registry
+snapshot was reviewed on **2026-11-29** and is not refreshed at runtime. Registry changes
+require a library update. Both this function and [`isValidPrivateIp`](#isvalidprivateip)
+return `false` for many special-purpose addresses.
+
+| Parameter | Type     | Description                                                       |
+| --------- | -------- | ----------------------------------------------------------------- |
+| `ip`      | `string` | Bare IPv4 or IPv6 address, without wrappers or a zone identifier. |
+
+IPv4 excludes all parent blocks in the
+[IANA IPv4 special-purpose registry](https://www.iana.org/assignments/iana-ipv4-special-registry/),
+plus multicast (`224.0.0.0/4`) from
+[RFC 1112 §4](https://www.rfc-editor.org/rfc/rfc1112.html#section-4).
+The full exclusion set is:
+
+| Ranges                                                  | Purpose                                                                |
+| ------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `0.0.0.0/8`                                             | This network, including the unspecified address.                       |
+| `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`         | Private use.                                                           |
+| `100.64.0.0/10`                                         | Shared CGNAT space.                                                    |
+| `127.0.0.0/8`                                           | Loopback.                                                              |
+| `169.254.0.0/16`                                        | Link-local.                                                            |
+| `192.0.0.0/24`                                          | Protocol assignments, including its special-purpose anycast subranges. |
+| `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`     | Documentation.                                                         |
+| `192.31.196.0/24`, `192.52.193.0/24`, `192.175.48.0/24` | AS112 and AMT services.                                                |
+| `192.88.99.0/24`                                        | Deprecated relay anycast and its special-purpose subranges.            |
+| `198.18.0.0/15`                                         | Benchmarking.                                                          |
+| `224.0.0.0/4`                                           | Multicast.                                                             |
+| `240.0.0.0/4`                                           | Reserved, including limited broadcast.                                 |
+
+IPv6 must belong to one of the 34 bundled regional-registry allocations from the
+[IANA global-unicast allocation registry](https://www.iana.org/assignments/ipv6-unicast-address-assignments/).
+Their complete CIDRs and numeric profiles are in the
+[internal range data](../src/enums/public-ip-ranges.type.ts). Unlisted/reserved space is
+excluded, including holes within `2000::/3`, returned 6bone space and future-use blocks.
+Inside these allocations, `2001:db8::/32` and `2620:4f:8000::/48` are also excluded.
+All other entries in the
+[IANA IPv6 special-purpose registry](https://www.iana.org/assignments/iana-ipv6-special-registry/)
+already fall outside the accepted allocations. This excludes loopback, unspecified,
+unique-local, link-local, multicast, documentation, Teredo, 6to4, translation, discard,
+benchmark and special-purpose anycast prefixes.
+
+**Special-purpose policy:** every listed special-purpose block is excluded even if IANA
+marks it globally reachable. Examples include `192.0.0.9`, `192.0.0.10`, AS112 services,
+AMT and ORCHIDv2. The function implements this exclusion policy independently of IANA's
+`Globally Reachable` flag.
+
+**Mapped-address policy:** IPv4-mapped IPv6 (`::ffff:0:0/96`) is treated as a representation
+of its embedded IPv4 address, in dotted or hexadecimal form, consistent with `isValidPrivateIp`.
+This is a deliberate exception for the representation defined in
+[RFC 4291 §2.5.5.2](https://www.rfc-editor.org/rfc/rfc4291.html#section-2.5.5.2): the result
+classifies the represented IPv4 address, without claiming that the mapped IPv6 prefix is
+itself globally routed. Other embedded-IPv4 formats receive no such exception.
+
+IPv4 requires exactly four ASCII decimal octets from 0 to 255 without leading zeros except
+the digit `0`. Signs, numeric-base prefixes, exponent notation, shorthand and integer forms
+are rejected. IPv6 supports full, compressed and mixed forms in either hexadecimal case,
+with leading zeros allowed only in hexadecimal groups. Embedded IPv4 octets follow the same
+strict decimal rules. Syntax uses the shared [`ipAddressToInteger`](#ipaddresstointeger)
+helper, independently of the permissive [`isValidIPv4`](#isvalidipv4) contract.
+
+**Returns:** a plain boolean: `true` for valid syntax allowed by the bundled policy;
+otherwise, `false`, including for non-string runtime inputs. There is no whitespace trimming,
+Unicode normalization, coercion or input mutation. Brackets, URLs, ports, CIDR suffixes and
+zone identifiers are unsupported. No exceptions are intentionally thrown for invalid input.
+Passing does not establish individual assignment, subnet-specific host usability, current
+BGP routing, reachability, ownership or access safety. No network lookup is performed.
+
+```ts
+import { isValidPublicIp } from '@mother-ofall-demos/custom-validators';
+
+isValidPublicIp('8.8.8.8'); // true
+isValidPublicIp('2001:4860:4860::8888'); // true
+isValidPublicIp('2606:4700:4700::1111'); // true
+isValidPublicIp('::ffff:8.8.8.8'); // true: represented public IPv4
+isValidPublicIp('::FFFF:808:808'); // true: same represented IPv4
+isValidPublicIp('10.0.0.1'); // false: private
+isValidPublicIp('100.64.0.1'); // false: shared CGNAT
+isValidPublicIp('127.0.0.1'); // false: loopback
+isValidPublicIp('169.254.1.1'); // false: link-local
+isValidPublicIp('192.0.2.1'); // false: documentation
+isValidPublicIp('192.0.0.9'); // false: special-purpose anycast
+isValidPublicIp('2001:db8::1'); // false: documentation
+isValidPublicIp('64:ff9b::8.8.8.8'); // false: special-purpose translation
+isValidPublicIp('3000::1'); // false: reserved allocation
+isValidPublicIp('::ffff:192.168.1.1'); // false: represented private IPv4
+isValidPublicIp('8.8.08.8'); // false: leading zero
+isValidPublicIp('8.8.8.8/32'); // false: CIDR suffix
+isValidPublicIp('2001:4860::1%eth0'); // false: zone identifier
+isValidPublicIp(''); // false
+```
+
+[Source](../src/validators/is-valid-public-ip/is-valid-public-ip.ts)
+
 ## isValidMacAddress
 
 ```ts
@@ -1997,6 +2099,45 @@ const specialCode: CurrencyCode = 'XAU';
 
 These functions support the validators inside this repository. Import them directly from their
 source files when working on the library, as shown below. They are not public package APIs.
+
+### ipAddressMatchesRanges
+
+```ts
+type IpAddressRange = {
+    readonly cidr: string;
+    readonly network: bigint;
+    readonly hostBits: bigint;
+};
+function ipAddressMatchesRanges(value: bigint, ranges: readonly IpAddressRange[]): boolean;
+```
+
+Matches an already-parsed unsigned 32-bit IPv4 or 128-bit IPv6 `value` against numeric CIDR
+profiles for the same family. Each profile supplies an aligned network integer and the
+nonnegative number of host bits to ignore, within that family's width. The descriptive
+`cidr` field is metadata only. These preconditions are not checked; the helper does not parse
+or validate IP strings or profile metadata. `BigInt` preserves all address bits.
+
+**Returns:** `true` if any prefix matches, otherwise `false`, including for an empty list.
+Neither the list nor its profiles are mutated. The read-only TypeScript type does not freeze
+objects at runtime.
+
+**Throws:** `TypeError` if runtime inputs lack array methods or supply incompatible operands
+for BigInt shifts. Errors from custom methods or property access also propagate.
+
+```ts
+// Repository-root example; adjust the relative path for other source locations.
+import { ipAddressMatchesRanges } from './src/utilities/ip-address-matches-ranges/ip-address-matches-ranges.utility.ts';
+
+const ranges = [{ cidr: '10.0.0.0/8', network: 0x0a000000n, hostBits: 24n }];
+ipAddressMatchesRanges(0x0a000001n, ranges); // true
+ipAddressMatchesRanges(0x0b000001n, ranges); // false
+ipAddressMatchesRanges(0n, []); // false
+```
+
+The range type, matcher and public-IP policy data remain internal package implementation
+details. See the [range type](../src/enums/ip-address-range.type.ts),
+[policy data](../src/enums/public-ip-ranges.type.ts), and
+[matcher source](../src/utilities/ip-address-matches-ranges/ip-address-matches-ranges.utility.ts).
 
 ### ipAddressToInteger
 

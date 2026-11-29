@@ -380,6 +380,36 @@ and other special-purpose ranges outside these blocks return `false`. A rejected
 is not necessarily public or reachable. See the
 [API reference](docs/API.md#isvalidprivateip) for the full contract and limitations.
 
+### `isValidPublicIp(ip: string): boolean`
+
+Checks a bare IPv4 or IPv6 address against a bundled public-unicast policy. IPv4 excludes
+IANA special-purpose blocks, multicast and reserved space. IPv6 requires an IANA allocation
+to a regional registry and excludes special-purpose subranges. Special-purpose blocks are
+excluded even if IANA marks them globally reachable. The snapshot was reviewed on 2026-11-29;
+registry changes require a library update.
+
+```ts
+import { isValidPublicIp } from '@mother-ofall-demos/custom-validators';
+
+isValidPublicIp('8.8.8.8'); // true
+isValidPublicIp('2606:4700:4700::1111'); // true
+isValidPublicIp('::ffff:8.8.8.8'); // true: represented public IPv4
+isValidPublicIp('10.0.0.1'); // false: private
+isValidPublicIp('127.0.0.1'); // false: loopback
+isValidPublicIp('100.64.0.1'); // false: shared CGNAT
+isValidPublicIp('192.0.2.1'); // false: documentation
+isValidPublicIp('2001:db8::1'); // false: documentation
+isValidPublicIp('192.0.0.9'); // false: special-purpose anycast
+```
+
+IPv4-mapped IPv6 follows its embedded IPv4 value, matching `isValidPrivateIp`.
+IPv4 octets require ASCII decimal 0–255 without leading zeros; IPv6 supports full,
+compressed and mixed notation in either hexadecimal case. There is no trimming,
+Unicode conversion, coercion, or support for brackets, ports, URLs, CIDR suffixes or zones.
+Non-string runtime inputs return `false`. Passing checks the bundled prefix policy;
+individual assignment, current routing, reachability and access safety are not established.
+See the [API reference](docs/API.md#isvalidpublicip) for the complete ranges and sources.
+
 ### `isValidMacAddress(address: string): boolean`
 
 Checks a 48-bit MAC address in four notations. ASCII hexadecimal letters can be uppercase,
