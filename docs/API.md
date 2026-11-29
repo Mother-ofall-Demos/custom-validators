@@ -45,6 +45,7 @@ import {
     isValidUrl,
     isValidCorsOrigin,
     isValidUuid,
+    isValidHostname,
     DOMAIN_NAMES_EXTENSIONS,
     type DomainNamesExtensions,
     isValidCurrencyCode,
@@ -88,6 +89,7 @@ import {
 | [`isValidUrl`](#isvalidurl)                                                                   | Check an absolute HTTP(S) URL and its hostname syntax.          |
 | [`isValidCorsOrigin`](#isvalidcorsorigin)                                                     | Check an HTTP(S) origin with a host and optional port.          |
 | [`isValidUuid`](#isvaliduuid)                                                                 | Check UUID format, version 1–5 and supported variant fields.    |
+| [`isValidHostname`](#isvalidhostname)                                                         | Check the implemented single-label ASCII hostname format.       |
 | [`DOMAIN_NAMES_EXTENSIONS`](#domain_names_extensions)                                         | Bundled lowercase top-level extensions, including xn-- forms.   |
 | [`DomainNamesExtensions`](#domainnamesextensions)                                             | Element type of the bundled extension array.                    |
 | [`isValidCurrencyCode`](#isvalidcurrencycode)                                                 | Look up a bundled currency code without regard to case.         |
@@ -1756,6 +1758,66 @@ isValidUuid(''); // false
 ```
 
 [Source](../src/validators/is-valid-uuid/is-valid-uuid.ts)
+
+## isValidHostname
+
+```ts
+function isValidHostname(hostname: string): boolean;
+```
+
+Checks the implemented single-label ASCII hostname format.
+
+| Parameter  | Type     | Description                                                         |
+| ---------- | -------- | ------------------------------------------------------------------- |
+| `hostname` | `string` | Single ASCII hostname label without dots or surrounding whitespace. |
+
+Accepts 1–63 ASCII letters, digits or hyphens, with a letter or digit at both ends.
+Letters are accepted in either case. Entirely numeric labels, leading zeros and consecutive
+internal hyphens can pass. The original input is unchanged.
+
+The current character check rejects every dot, so dotted hostnames, subdomains and trailing
+root dots are unsupported. Although the implementation also checks an overall limit of
+253 characters, no string longer than 63 characters passes the label check.
+
+Whitespace is not trimmed, Unicode is not normalized, and internationalized names are not
+converted to ASCII. ASCII `xn--` labels receive character and length checks only, without
+Punycode decoding or IDNA validation. Underscores, wildcards, dotted IPv4 addresses, IPv6
+literals, URLs, email addresses and port/path/query/fragment wrappers are rejected.
+
+**Returns:** a plain boolean: `true` for a string matching the supported format and length
+limits; otherwise, `false` for string inputs, including an empty string. No top-level extension
+lookup or DNS resolution is performed. Passing does not establish assignment, ownership or
+reachability.
+
+Runtime type validation is not performed. A matching boxed string can pass, while some other
+non-string inputs return `false` or throw during string operations.
+
+**Throws:** `TypeError` for `null` or `undefined`, or when a required `includes` or `split`
+method is missing or non-callable and that operation is reached. Errors from a runtime input's
+custom property access, methods or string conversion propagate unchanged.
+
+```ts
+import { isValidHostname } from '@mother-ofall-demos/custom-validators';
+
+isValidHostname('localhost'); // true
+isValidHostname('Server-01'); // true: either letter case
+isValidHostname('123'); // true: numeric label
+isValidHostname('00123'); // true: leading zeros are preserved
+isValidHostname('a--b'); // true: internal hyphens
+isValidHostname('xn--bcher-kva'); // true: ASCII format only
+isValidHostname('a'.repeat(63)); // true: maximum accepted length
+isValidHostname('a'.repeat(64)); // false: label too long
+isValidHostname('example.com'); // false: dots are rejected
+isValidHostname('localhost.'); // false: trailing root dot
+isValidHostname('-server'); // false: leading hyphen
+isValidHostname('server-'); // false: trailing hyphen
+isValidHostname('server_01'); // false: underscore
+isValidHostname('bücher'); // false: Unicode is not converted
+isValidHostname(' localhost '); // false: no whitespace trimming
+isValidHostname(''); // false
+```
+
+[Source](../src/validators/is-valid-hostname/is-valid-hostname.ts)
 
 ## isValidCurrencyCode
 
