@@ -37,6 +37,7 @@ import {
     isValidLei,
     isValidIPv4,
     isValidIPv6,
+    isValidPrivateIp,
     isValidMacAddress,
     isValidCidr,
     isValidDomainName,
@@ -81,6 +82,7 @@ import {
 | [`isValidLei`](#isvalidlei)                                                                   | Check a 20-character LEI and its modulo-97 checksum.            |
 | [`isValidIPv4`](#isvalidipv4)                                                                 | Check four numeric address parts in the range 0–255.            |
 | [`isValidIPv6`](#isvalidipv6)                                                                 | Check full, compressed, mixed, and scoped IPv6 address syntax.  |
+| [`isValidPrivateIp`](#isvalidprivateip)                                                       | Match RFC 1918 IPv4 and RFC 4193 unique-local IPv6 ranges.      |
 | [`isValidMacAddress`](#isvalidmacaddress)                                                     | Check a 48-bit MAC address in a supported notation.             |
 | [`isValidCidr`](#isvalidcidr)                                                                 | Check an IP address and its decimal prefix length.              |
 | [`isValidDomainName`](#isvaliddomainname)                                                     | Check ASCII hostname syntax and a bundled top-level extension.  |
@@ -109,7 +111,7 @@ Only `isInteger` accepts `unknown`. String validators expect strings, and some m
 for other runtime types. `isValidCardExpiry` accepts strings or Dates. `isValidPort` expects
 a number and rejects non-number port values without coercion for supported range selectors.
 `isValidPassportNumber`, `isValidNationalId`, `getNationalIdCoverage`,
-`isValidDriverLicenseNumber`, `isValidIPv6`, `isValidMacAddress`, `isValidUrl`, and
+`isValidDriverLicenseNumber`, `isValidIPv6`, `isValidPrivateIp`, `isValidMacAddress`, `isValidUrl`, and
 `isValidCorsOrigin` also reject unsupported runtime types.
 Check the type of unknown input before calling a string validator:
 
@@ -1303,6 +1305,83 @@ isValidIPv6(''); // false
 
 [Source](../src/validators/is-valid-ipv6/is-valid-ipv6.ts)
 
+## isValidPrivateIp
+
+```ts
+function isValidPrivateIp(ip: string): boolean;
+```
+
+Checks the syntax of a bare IP address and its membership in these private-use or unique-local
+blocks. Every address within a block, including both endpoints, matches.
+
+| Parameter | Type     | Description                                                       |
+| --------- | -------- | ----------------------------------------------------------------- |
+| `ip`      | `string` | Bare IPv4 or IPv6 address, without wrappers or a zone identifier. |
+
+| Family | Range            | Inclusive bounds                                   | Definition                                                               |
+| ------ | ---------------- | -------------------------------------------------- | ------------------------------------------------------------------------ |
+| IPv4   | `10.0.0.0/8`     | `10.0.0.0`–`10.255.255.255`                        | [RFC 1918 §3](https://www.rfc-editor.org/rfc/rfc1918.html#section-3)     |
+| IPv4   | `172.16.0.0/12`  | `172.16.0.0`–`172.31.255.255`                      | [RFC 1918 §3](https://www.rfc-editor.org/rfc/rfc1918.html#section-3)     |
+| IPv4   | `192.168.0.0/16` | `192.168.0.0`–`192.168.255.255`                    | [RFC 1918 §3](https://www.rfc-editor.org/rfc/rfc1918.html#section-3)     |
+| IPv6   | `fc00::/7`       | `fc00::`–`fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff` | [RFC 4193 §3.1](https://www.rfc-editor.org/rfc/rfc4193.html#section-3.1) |
+
+The IPv6 range includes both `fc00::/8` and `fd00::/8`. RFC 4193 sets the L bit to one for
+locally assigned prefixes (`fd00::/8`) and leaves the zero-bit allocation method for future
+definition. This validator checks the whole `fc00::/7` range; it does not validate allocation,
+Global ID generation, uniqueness or assignment.
+
+IPv4 requires exactly four ASCII decimal octets from 0 to 255, with no leading zeros except
+the single digit `0`. Signs, hexadecimal/octal/binary prefixes, exponent notation, shorthand
+and integer spellings are rejected. These strict rules are independent of the more permissive
+[`isValidIPv4`](#isvalidipv4) contract.
+
+IPv6 accepts full, compressed and mixed IPv4/IPv6 forms in either hexadecimal case, including
+leading zeros in hexadecimal groups. Embedded IPv4 octets follow the same strict decimal rules.
+As an explicit classification policy, IPv4-mapped IPv6 addresses in `::ffff:0:0/96` are checked
+against the embedded IPv4 value, in either dotted or hexadecimal notation. That representation
+is defined in [RFC 4291 §2.5.5.2](https://www.rfc-editor.org/rfc/rfc4291.html#section-2.5.5.2).
+Other IPv4-containing formats, including compatible addresses, NAT64 and 6to4, do not inherit
+the embedded IPv4 classification; their IPv6 prefix determines membership.
+
+No whitespace is trimmed, Unicode normalized, runtime inputs coerced or input strings changed.
+Zone identifiers, bracketed literals, URLs, port wrappers and CIDR suffixes are unsupported.
+
+**Returns:** a plain boolean: `true` for valid syntax within a supported range; otherwise,
+`false`, including malformed strings and non-string runtime inputs. Loopback, unspecified,
+link-local, shared CGNAT, documentation, multicast, deprecated site-local and other reserved
+addresses outside these blocks return `false`. See the
+[IANA IPv4](https://www.iana.org/assignments/iana-ipv4-special-registry/) and
+[IPv6](https://www.iana.org/assignments/iana-ipv6-special-registry/) special-purpose registries
+for their separate classifications. A `false` result does not establish public routability.
+No network lookup is performed, and passing does not establish assignment, ownership,
+reachability or access safety. No exceptions are intentionally thrown for invalid input.
+
+```ts
+import { isValidPrivateIp } from '@mother-ofall-demos/custom-validators';
+
+isValidPrivateIp('10.0.0.0'); // true: lower endpoint
+isValidPrivateIp('10.255.255.255'); // true: upper endpoint
+isValidPrivateIp('172.16.0.1'); // true
+isValidPrivateIp('172.31.255.255'); // true
+isValidPrivateIp('192.168.1.1'); // true
+isValidPrivateIp('fc00::'); // true: entire unique-local block is matched
+isValidPrivateIp('FD12:3456:789A::1'); // true: either hexadecimal case
+isValidPrivateIp('::ffff:192.168.1.1'); // true: mapped private IPv4
+isValidPrivateIp('::ffff:c0a8:101'); // true: same mapped value
+isValidPrivateIp('172.32.0.1'); // false: outside RFC 1918
+isValidPrivateIp('127.0.0.1'); // false: loopback
+isValidPrivateIp('100.64.0.1'); // false: shared CGNAT space
+isValidPrivateIp('fe80::1'); // false: link-local
+isValidPrivateIp('::1'); // false: loopback
+isValidPrivateIp('::192.168.1.1'); // false: compatible, not mapped
+isValidPrivateIp('192.168.01.1'); // false: leading zero
+isValidPrivateIp('fd00::1%eth0'); // false: zone identifier
+isValidPrivateIp('192.168.1.1/24'); // false: CIDR suffix
+isValidPrivateIp(''); // false
+```
+
+[Source](../src/validators/is-valid-private-ip/is-valid-private-ip.ts)
+
 ## isValidMacAddress
 
 ```ts
@@ -1918,6 +1997,47 @@ const specialCode: CurrencyCode = 'XAU';
 
 These functions support the validators inside this repository. Import them directly from their
 source files when working on the library, as shown below. They are not public package APIs.
+
+### ipAddressToInteger
+
+```ts
+type ParsedIpAddress = {
+    readonly version: 4 | 6;
+    readonly value: bigint;
+};
+function ipAddressToInteger(ip: string): ParsedIpAddress | undefined;
+```
+
+Parses a bare IPv4 or IPv6 literal into its family and exact unsigned 32-bit or 128-bit
+integer value. `BigInt` avoids precision loss for IPv6. IPv4 requires four ASCII decimal
+octets in 0–255 without leading zeros. IPv6 syntax delegates to [`isValidIPv6`](#isvalidipv6),
+accepting full, compressed and mixed notation in either hexadecimal case, but this helper
+rejects all `%zone` suffixes. IPv4-mapped IPv6 addresses retain version `6`.
+
+The `ip` parameter must be a bare address string. No trimming, Unicode normalization,
+coercion or wrapper removal is performed. Brackets, ports, URLs and CIDR suffixes are
+unsupported. The input is unchanged.
+
+**Returns:** a fresh object with the family and exact value, or `undefined` for invalid syntax,
+unsupported wrappers or non-string runtime inputs. No exceptions are intentionally thrown
+for invalid input. Parsing checks syntax only, without checking private-range membership,
+assignment, routing or reachability. `ParsedIpAddress` is an internal read-only TypeScript
+type; the returned object is not frozen at runtime. Neither the helper nor its type is
+exported from the package entry point.
+
+```ts
+// Repository-root example; adjust the relative path for other source locations.
+import { ipAddressToInteger } from './src/utilities/ip-address-to-integer/ip-address-to-integer.utility.ts';
+
+ipAddressToInteger('192.168.1.1'); // { version: 4, value: 3232235777n }
+ipAddressToInteger('::1'); // { version: 6, value: 1n }
+ipAddressToInteger('::ffff:192.168.1.1'); // { version: 6, value: 281473913979137n }
+ipAddressToInteger('192.168.01.1'); // undefined
+ipAddressToInteger('fd00::1%eth0'); // undefined
+```
+
+[Source](../src/utilities/ip-address-to-integer/ip-address-to-integer.utility.ts) ·
+[Internal type](../src/enums/parsed-ip-address.type.ts)
 
 ### urlHostnameChecks
 
