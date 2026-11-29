@@ -64,12 +64,12 @@
     },
     "devDependencies": {
         "@types/node": "26.6.6",
-        "@vitest/coverage-v8": "5.1.1",
+        "@vitest/coverage-v8": "5.1.2",
         "concurrently": "^10.0.5",
         "husky": "^9.1.7",
         "prettier": "^3.9.9",
         "typescript": "^7.0.2",
-        "vitest": "5.1.1"
+        "vitest": "5.1.2"
     },
     "dependencies": {
         "dayjs": "^1.11.23"
