@@ -187,6 +187,15 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   Relative URLs, other schemes and IPv6 zone identifiers are unsupported; non-string inputs
   and parse failures return `false`. Passing establishes the implemented syntax only, without
   registration, reachability, ownership, content-safety or canonical-spelling checks.
+- `isValidPrivateIp` matches RFC 1918 IPv4 ranges and RFC 4193 `fc00::/7`, including both
+  `fc00::/8` and `fd00::/8`, without checking ULA allocation or Global ID generation.
+  IPv4-mapped IPv6 addresses follow their embedded IPv4 value; other transition formats
+  do not. IPv4 requires four ASCII decimal octets from 0 to 255 without leading zeros.
+  IPv6 supports full, compressed and mixed notation in either hexadecimal case. No trimming,
+  Unicode conversion, brackets, ports, URLs, CIDR suffixes or zone identifiers are supported.
+  Non-string runtime inputs return `false`. Loopback, link-local, shared CGNAT and other
+  special-purpose ranges outside those blocks return `false`; rejection does not establish
+  public routability. Passing checks syntax and range membership, not assignment or safety.
 - `mod97` expects a decimal digit string and processes it in chunks to preserve precision.
   It returns `NaN` for an empty string and does not validate or normalize arbitrary input.
 - `removeCharacterFromStringUtility` treats entries as regex source patterns. It applies
