@@ -24,6 +24,7 @@ export { isValidLei } from './src/validators/is-valid-lei/is-valid-lei.ts';
 export { isValidIPv4 } from './src/validators/is-valid-ipv4/is-valid-ipv4.ts';
 export { isValidIPv6 } from './src/validators/is-valid-ipv6/is-valid-ipv6.ts';
 export { isValidPrivateIp } from './src/validators/is-valid-private-ip/is-valid-private-ip.ts';
+export { isValidPublicIp } from './src/validators/is-valid-public-ip/is-valid-public-ip.ts';
 export { isValidMacAddress } from './src/validators/is-valid-mac-address/is-valid-mac-address.ts';
 export { isValidCidr } from './src/validators/is-valid-cidr/is-valid-cidr.ts';
 export { isValidDomainName } from './src/validators/is-valid-domain-name/is-valid-domain-name.ts';
