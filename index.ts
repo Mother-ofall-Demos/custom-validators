@@ -31,6 +31,7 @@ export { isValidPort } from './src/validators/is-valid-port/is-valid-port.ts';
 export { isValidUrl } from './src/validators/is-valid-url/is-valid-url.ts';
 export { isValidCorsOrigin } from './src/validators/is-valid-cors-origin/is-valid-cors-origin.ts';
 export { isValidUuid } from './src/validators/is-valid-uuid/is-valid-uuid.ts';
+export { isValidHostname } from './src/validators/is-valid-hostname/is-valid-hostname.ts';
 
 // export the IBAN code lengths here
 export { IBAN_CODE_LENGTHS, type IbanCode } from './src/enums/iban-code-lengths.type.ts';
