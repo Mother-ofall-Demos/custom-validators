@@ -351,6 +351,35 @@ This checks address syntax, without validating assignment, reachability, or loca
 Zone identifiers use ASCII letters, digits, underscores, periods, colons, tildes, or hyphens.
 See the [API reference](docs/API.md#isvalidipv6) for the complete input contract.
 
+### `isValidPrivateIp(ip: string): boolean`
+
+Checks membership in the IPv4 private-use ranges `10.0.0.0/8`, `172.16.0.0/12` and
+`192.168.0.0/16` from [RFC 1918](https://www.rfc-editor.org/rfc/rfc1918.html#section-3),
+and the IPv6 unique-local range `fc00::/7` from
+[RFC 4193](https://www.rfc-editor.org/rfc/rfc4193.html#section-3.1).
+IPv4-mapped IPv6 addresses follow the embedded IPv4 address.
+
+```ts
+import { isValidPrivateIp } from '@mother-ofall-demos/custom-validators';
+
+isValidPrivateIp('192.168.1.1'); // true
+isValidPrivateIp('fd12:3456:789a::1'); // true
+isValidPrivateIp('::ffff:192.168.1.1'); // true
+isValidPrivateIp('172.32.0.1'); // false: outside the private ranges
+isValidPrivateIp('127.0.0.1'); // false: loopback
+isValidPrivateIp('fe80::1'); // false: link-local
+isValidPrivateIp('192.168.01.1'); // false: leading-zero IPv4 octet
+```
+
+Accepts bare IPv4 or IPv6 addresses, without trimming, Unicode conversion, brackets, ports,
+CIDR suffixes or zone identifiers. IPv4 octets require ASCII decimal 0–255 without leading
+zeros. IPv6 supports full, compressed and mixed notation in either hexadecimal case.
+Non-string runtime inputs return `false`. Both `fc00::/8` and `fd00::/8` match by range;
+ULA allocation and Global ID generation are not checked. Loopback, link-local, shared CGNAT
+and other special-purpose ranges outside these blocks return `false`. A rejected address
+is not necessarily public or reachable. See the
+[API reference](docs/API.md#isvalidprivateip) for the full contract and limitations.
+
 ### `isValidMacAddress(address: string): boolean`
 
 Checks a 48-bit MAC address in four notations. ASCII hexadecimal letters can be uppercase,
