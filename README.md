@@ -516,6 +516,26 @@ This checks numeric range membership, without verifying registration or service 
 Use an exact supported selector; invalid runtime selectors may throw. See the
 [API reference](docs/API.md#isvalidport) for boundaries, exceptions, and limitations.
 
+### `isValidSemver(version: string): boolean`
+
+Checks [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html) syntax, including optional prerelease
+and build metadata. Numeric core and prerelease identifiers reject leading zeros; build
+identifiers allow them. Inputs are preserved, with no trimming, coercion or length cap.
+
+```ts
+import { isValidSemver } from '@mother-ofall-demos/custom-validators';
+
+isValidSemver('1.2.3'); // true
+isValidSemver('1.2.3-rc.1+build.42'); // true
+isValidSemver('1.2.3+001'); // true
+isValidSemver('01.2.3'); // false
+isValidSemver('1.2.3-alpha.01'); // false
+isValidSemver('v1.2.3'); // false
+```
+
+Non-string runtime inputs return `false`. Passing checks syntax, without comparing versions
+or verifying releases. See the [API reference](docs/API.md#isvalidsemver) for the full contract.
+
 ## Development
 
 Use the Node.js version in `.nvmrc` (`nvm use`), then install dependencies with `npm ci`.
