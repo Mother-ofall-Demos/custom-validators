@@ -48,6 +48,7 @@ import {
     isValidCorsOrigin,
     isValidUuid,
     isValidHostname,
+    isValidSemver,
     DOMAIN_NAMES_EXTENSIONS,
     type DomainNamesExtensions,
     isValidCurrencyCode,
@@ -94,6 +95,7 @@ import {
 | [`isValidCorsOrigin`](#isvalidcorsorigin)                                                     | Check an HTTP(S) origin with a host and optional port.          |
 | [`isValidUuid`](#isvaliduuid)                                                                 | Check UUID format, version 1–5 and supported variant fields.    |
 | [`isValidHostname`](#isvalidhostname)                                                         | Check the implemented single-label ASCII hostname format.       |
+| [`isValidSemver`](#isvalidsemver)                                                             | Check SemVer syntax, including prerelease and build metadata.   |
 | [`DOMAIN_NAMES_EXTENSIONS`](#domain_names_extensions)                                         | Bundled lowercase top-level extensions, including xn-- forms.   |
 | [`DomainNamesExtensions`](#domainnamesextensions)                                             | Element type of the bundled extension array.                    |
 | [`isValidCurrencyCode`](#isvalidcurrencycode)                                                 | Look up a bundled currency code without regard to case.         |
@@ -114,7 +116,8 @@ for other runtime types. `isValidCardExpiry` accepts strings or Dates. `isValidP
 a number and rejects non-number port values without coercion for supported range selectors.
 `isValidPassportNumber`, `isValidNationalId`, `getNationalIdCoverage`,
 `isValidDriverLicenseNumber`, `isValidIPv6`, `isValidPrivateIp`, `isValidPublicIp`,
-`isValidMacAddress`, `isValidUrl`, and `isValidCorsOrigin` also reject unsupported runtime types.
+`isValidMacAddress`, `isValidUrl`, `isValidCorsOrigin`, and `isValidSemver` also reject unsupported
+runtime types.
 Check the type of unknown input before calling a string validator:
 
 ```ts
@@ -2000,6 +2003,54 @@ isValidHostname(''); // false
 
 [Source](../src/validators/is-valid-hostname/is-valid-hostname.ts)
 
+## isValidSemver
+
+```ts
+function isValidSemver(version: string): boolean;
+```
+
+Checks complete [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html) syntax.
+
+| Parameter | Type     | Description                                              |
+| --------- | -------- | -------------------------------------------------------- |
+| `version` | `string` | Exact version with optional prerelease and build fields. |
+
+Requires `major.minor.patch`, optionally followed by `-prerelease`, `+build`, or both in that
+order. Core numbers and entirely numeric prerelease identifiers forbid leading zeros except
+the digit `0`. Prerelease and build fields are nonempty dot-separated ASCII alphanumeric/hyphen
+identifiers. Build identifiers may have leading zeros; nonnumeric prerelease identifiers such
+as `01a` and hyphen-only identifiers are allowed.
+
+**Returns:** a plain boolean: `true` for matching syntax, otherwise `false`, including for
+non-string runtime inputs without coercion. Whitespace is not trimmed, Unicode is not
+normalized, and case and spelling are unchanged. Prefixes such as `v`, shortened versions,
+wildcards and version ranges are rejected. Numeric components remain strings, without a
+safe-integer bound or length cap. No exceptions are intentionally thrown for invalid input.
+Release existence, version precedence and compliance of release changes with SemVer policy
+are outside this syntax check.
+
+```ts
+import { isValidSemver } from '@mother-ofall-demos/custom-validators';
+
+isValidSemver('1.2.3'); // true
+isValidSemver('0.0.0'); // true
+isValidSemver('1.2.3-rc.1'); // true
+isValidSemver('1.2.3+001'); // true
+isValidSemver('1.2.3-rc.1+build.42'); // true
+isValidSemver('1.2.3-01a'); // true: nonnumeric identifier
+isValidSemver('1.2.3--'); // true: hyphen-only identifier
+isValidSemver('01.2.3'); // false: core leading zero
+isValidSemver('1.2.3-01'); // false: numeric prerelease leading zero
+isValidSemver('1.2.3+build..42'); // false: empty build identifier
+isValidSemver('1.2.3+'); // false: missing build identifier
+isValidSemver('v1.2.3'); // false: prefix
+isValidSemver('^1.2.3'); // false: range
+isValidSemver('1.2.3 '); // false: no trimming
+isValidSemver(''); // false
+```
+
+[Source](../src/validators/is-valid-semver/is-valid-semver.ts)
+
 ## isValidCurrencyCode
 
 ```ts
@@ -2099,6 +2150,35 @@ const specialCode: CurrencyCode = 'XAU';
 
 These functions support the validators inside this repository. Import them directly from their
 source files when working on the library, as shown below. They are not public package APIs.
+
+### semverIdentifiersChecks
+
+```ts
+function semverIdentifiersChecks(identifiers: string, allowNumericLeadingZeros: boolean): boolean;
+```
+
+Checks a dot-separated identifier list for a prerelease (`false`) or build field (`true`),
+without validating a complete version. `identifiers` excludes the field's `-` or `+` separator;
+each item must be nonempty ASCII letters, digits or hyphens. `allowNumericLeadingZeros`
+controls whether entirely numeric items may have leading zeros.
+
+Returns `true` for a matching list, otherwise `false`, including unsupported runtime types
+for either argument. No trimming, Unicode normalization, numeric conversion or input mutation
+occurs. Identifier lengths are not capped. No exceptions are intentionally thrown for invalid
+input. This helper remains internal to the package.
+
+```ts
+// Repository-root example; adjust the relative path for other source locations.
+import { semverIdentifiersChecks } from './src/utilities/semver-identifiers-checks/semver-identifiers-checks.utility.ts';
+
+semverIdentifiersChecks('alpha.1', false); // true
+semverIdentifiersChecks('01a.-', false); // true
+semverIdentifiersChecks('01', false); // false
+semverIdentifiersChecks('001.sha', true); // true
+semverIdentifiersChecks('alpha..1', false); // false
+```
+
+[Source](../src/utilities/semver-identifiers-checks/semver-identifiers-checks.utility.ts)
 
 ### ipAddressMatchesRanges
 
