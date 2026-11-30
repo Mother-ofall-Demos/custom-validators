@@ -205,6 +205,12 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   IPv6, no normalization or wrappers, and no zones. Non-string inputs return `false`. Keep
   the snapshot, sources, API policy and boundary tests aligned when updating registry data.
   Passing establishes the bundled prefix policy, not individual assignment or current routing.
+- `isValidSemver` checks exact SemVer 2.0.0 syntax, including optional prerelease and build
+  metadata. Core numbers and entirely numeric prerelease identifiers reject leading zeros
+  except `0`; numeric build identifiers allow them. Identifiers use nonempty dot-separated
+  ASCII letters/digits/hyphens. There is no trimming, Unicode normalization, prefix/range
+  support, numeric conversion or length cap. Non-string runtime inputs return `false`.
+  Passing checks syntax only, not release existence, precedence or release-policy compliance.
 - `mod97` expects a decimal digit string and processes it in chunks to preserve precision.
   It returns `NaN` for an empty string and does not validate or normalize arbitrary input.
 - `removeCharacterFromStringUtility` treats entries as regex source patterns. It applies
