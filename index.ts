@@ -1,4 +1,6 @@
 export { isInteger } from './src/validators/is-integer/is-integer.ts';
+export { isValidPercentage } from './src/validators/is-valid-percent/is-valid-percent.ts';
+export type { PercentOptions } from './src/enums/percent-options.type.ts';
 export { isValidCreditCardNumber } from './src/validators/is-valid-credit-card-number/is-valid-credit-card-number.ts';
 export { isValidCardExpiry } from './src/validators/is-valid-card-expiry/is-valid-card-expiry.ts';
 export { isValidIban } from './src/validators/is-valid-iban/is-valid-iban.ts';
