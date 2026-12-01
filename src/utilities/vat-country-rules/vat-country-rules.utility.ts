@@ -1,4 +1,4 @@
-import type { VatCountry } from '../../types/vat-countries.type.ts';
+import type { VatCountry } from '../../enums/vat-countries.enum.ts';
 import type { VatValidationStrategy } from '../../types/vat-country-rules.type.ts';
 import { VAT_COUNTRY_ALGORITHMS } from '../../enums/vat-country-algorithms.enum.ts';
 import { VAT_SHARED_JURISDICTIONS } from '../../enums/vat-shared-juristriction.enum.ts';

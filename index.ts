@@ -41,31 +41,31 @@ export { isValidCoordinates } from './src/validators/is-valid-coordinates/is-val
 
 // export the IBAN code lengths here
 export { IBAN_CODE_LENGTHS } from './src/enums/iban-code-lengths.enum.ts';
-export type { IbanCode } from './src/types/iban-code-lengths.type.ts';
+export type { IbanCode } from './src/enums/iban-code-lengths.enum.ts';
 
 // export the VAT countries and infos
 export { VAT_COUNTRIES } from './src/enums/vat-countries.enum.ts';
-export type { VatCountry } from './src/types/vat-countries.type.ts';
+export type { VatCountry } from './src/enums/vat-countries.enum.ts';
 export { VAT_PREFIXES } from './src/enums/vat-prefixes.enum.ts';
-export type { VatPrefix } from './src/types/vat-prefixes.type.ts';
+export type { VatPrefix } from './src/enums/vat-prefixes.enum.ts';
 export { VAT_ALGORITHM_GROUPS } from './src/enums/vat-algorithm-groups.enum.ts';
-export type { VatAlgorithmGroup } from './src/types/vat-algorithm-groups.type.ts';
+export type { VatAlgorithmGroup } from './src/enums/vat-algorithm-groups.enum.ts';
 export { VAT_COUNTRY_ALGORITHMS } from './src/enums/vat-country-algorithms.enum.ts';
-export type { VatCountryAlgorithm } from './src/types/vat-country-algorithms.type.ts';
+export type { VatCountryAlgorithm } from './src/enums/vat-country-algorithms.enum.ts';
 
 // export the currency codes
 export { CURRENCY_CODES } from './src/enums/currency-codes.enum.ts';
-export type { CurrencyCode } from './src/types/currency-codes.type.ts';
+export type { CurrencyCode } from './src/enums/currency-codes.enum.ts';
 
 export { PASSPORT_COUNTRIES } from './src/enums/passport-countries.enum.ts';
-export type { PassportCountry } from './src/types/passport-countries.type.ts';
+export type { PassportCountry } from './src/enums/passport-countries.enum.ts';
 export { PASSPORT_NUMBER_FORMATS } from './src/enums/passport-number-formats.enum.ts';
 export type { PassportNumberFormat } from './src/types/passport-number-formats.type.ts';
 
 // export the national ID coverage and driver license jurisdiction types
 export type { NationalIdCoverage } from './src/types/national-id-coverage.type.ts';
-export type { DriverLicenseJurisdiction } from './src/types/driver-license-rules.type.ts';
+export type { DriverLicenseJurisdiction } from './src/enums/driver-license-rules.enum.ts';
 
 // export the domain names extensions
 export { DOMAIN_NAMES_EXTENSIONS } from './src/enums/domain-names-extensions.enum.ts';
-export type { DomainNamesExtensions } from './src/types/domain-names-extensions.type.ts';
+export type { DomainNamesExtensions } from './src/enums/domain-names-extensions.enum.ts';

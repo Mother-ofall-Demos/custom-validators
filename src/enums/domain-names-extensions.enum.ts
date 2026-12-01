@@ -1439,3 +1439,6 @@ export const DOMAIN_NAMES_EXTENSIONS = [
     'zuerich',
     'zw',
 ];
+
+/** Element type of DOMAIN_NAMES_EXTENSIONS; inferred as string from the mutable array. */
+export type DomainNamesExtensions = (typeof DOMAIN_NAMES_EXTENSIONS)[number];

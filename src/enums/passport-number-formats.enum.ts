@@ -1,4 +1,4 @@
-import type { PassportCountry } from '../types/passport-countries.type.ts';
+import type { PassportCountry } from './passport-countries.enum.ts';
 import type { PassportNumberFormat } from '../types/passport-number-formats.type.ts';
 
 /**

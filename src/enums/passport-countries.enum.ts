@@ -258,3 +258,6 @@ export const PASSPORT_COUNTRIES = {
     ZM: 'Zambia',
     ZW: 'Zimbabwe',
 } as const;
+
+/** Country/territory codes accepted by isValidPassportNumber, including XK. */
+export type PassportCountry = keyof typeof PASSPORT_COUNTRIES;

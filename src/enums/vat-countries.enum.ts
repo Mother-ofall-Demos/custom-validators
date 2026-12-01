@@ -177,3 +177,6 @@ export const VAT_COUNTRIES = {
     ZM: 'Zambia',
     ZW: 'Zimbabwe',
 } as const;
+
+/** Union of inventory country codes; membership does not imply checksum support. */
+export type VatCountry = keyof typeof VAT_COUNTRIES;

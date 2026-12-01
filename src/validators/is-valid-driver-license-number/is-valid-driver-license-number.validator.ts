@@ -1,6 +1,6 @@
 import { DRIVER_LICENSE_RULES } from '../../enums/driver-license-rules.enum.ts';
 import type { DriverLicenseRule } from '../../types/driver-license-rule.type.ts';
-import type { DriverLicenseJurisdiction } from '../../types/driver-license-rules.type.ts';
+import type { DriverLicenseJurisdiction } from '../../enums/driver-license-rules.enum.ts';
 
 /**
  * Checks a driving-licence number against an explicitly selected jurisdiction profile.

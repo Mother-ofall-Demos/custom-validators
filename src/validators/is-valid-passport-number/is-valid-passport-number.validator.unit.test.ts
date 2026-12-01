@@ -7,7 +7,7 @@ import {
     type PassportNumberFormat as PublicPassportNumberFormat,
 } from '../../../index.ts';
 import { PASSPORT_COUNTRIES } from '../../enums/passport-countries.enum.ts';
-import type { PassportCountry } from '../../types/passport-countries.type.ts';
+import type { PassportCountry } from '../../enums/passport-countries.enum.ts';
 import { PASSPORT_NUMBER_FORMATS } from '../../enums/passport-number-formats.enum.ts';
 import type { PassportNumberFormat } from '../../types/passport-number-formats.type.ts';
 import { isValidPassportNumber } from './is-valid-passport-number.validator.ts';

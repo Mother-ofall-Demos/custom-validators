@@ -1,6 +1,6 @@
 import type { VatCountryRule } from '../types/vat-country-rules.type.ts';
 import { VAT_WEIGHTS, VAT_CHECKSUM_CHARACTERS } from './vat-checksum-parameters.enum.ts';
-import type { VatCountry } from '../types/vat-countries.type.ts';
+import type { VatCountry } from './vat-countries.enum.ts';
 import { decimalModulus } from '../utilities/decimal-modulus/decimal-modulus.utility.ts';
 import { iso7064Mod11_10 } from '../utilities/iso-7064-mod-11-10/iso-7064-mod-11-10.utility.ts';
 import { luhnChecksum } from '../utilities/luhn/luhn.utility.ts';

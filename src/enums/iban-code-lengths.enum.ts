@@ -89,3 +89,6 @@ export const IBAN_CODE_LENGTHS = {
     XK: 20,
     YE: 30,
 } as const;
+
+/** Supported IBAN country-code keys from the bundled length mapping. */
+export type IbanCode = keyof typeof IBAN_CODE_LENGTHS;
