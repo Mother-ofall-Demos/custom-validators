@@ -29,8 +29,8 @@ TypeScript declarations to GitHub Packages.
 | `.husky/pre-push`                       | Formatting, type checking, and coverage checks before pushing.           |
 | `dist/`, `coverage/`, `node_modules/`   | Generated output; do not edit or commit.                                 |
 
-Keep each validator in `src/validators/<kebab-case-name>/<kebab-case-name>.ts`, with its tests
-in `<kebab-case-name>.unit.test.ts` in the same directory. Utilities follow the existing
+Keep each validator in `src/validators/<kebab-case-name>/<kebab-case-name>.validator.ts`, with its tests
+in `<kebab-case-name>.validator.unit.test.ts` in the same directory. Utilities follow the existing
 `<name>.utility.ts` and `<name>.utility.unit.test.ts` convention. Follow the existing
 `.type.ts` suffix for related type/data modules. Do not introduce another source root.
 
