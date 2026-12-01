@@ -1,4 +1,4 @@
-import type { IpAddressRange } from './ip-address-range.type.ts';
+import type { IpAddressRange } from '../types/ip-address-range.type.ts';
 
 // Registry snapshot reviewed 2026-11-29. No runtime registry or routing lookup is performed.
 // https://www.iana.org/assignments/iana-ipv4-special-registry/

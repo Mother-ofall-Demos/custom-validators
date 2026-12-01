@@ -3,6 +3,11 @@
 This reference describes the functions and related exports implemented in
 `@mother-ofall-demos/custom-validators`. All functions are synchronous.
 
+Runtime constant objects, registries, and types derived from those objects are defined together
+in `src/enums/*.enum.ts`. Independent type aliases and interfaces are defined in
+`src/types/*.type.ts`. Executable helpers live in
+`src/utilities/`. Public imports continue to use the package entry point.
+
 ## Public exports
 
 Import public validators, constants, and types from the package entry point:
@@ -241,7 +246,7 @@ isValidPercentage(10, openRange); // false
 ```
 
 [Source](../src/validators/is-valid-percent/is-valid-percent.validator.ts),
-[options type](../src/enums/percent-options.type.ts).
+[options type](../src/types/percent-options.type.ts).
 
 ## isValidCreditCardNumber
 
@@ -563,9 +568,9 @@ exhaustive, unique country membership and its agreement with the inverse lookup.
 are readonly in TypeScript but are not frozen at runtime; consumers must not mutate them.
 
 The internal `VAT_SHARED_JURISDICTIONS` mapping preserves `IM → GB` and `MC → FR`; it does
-not authorize those ISO prefixes or establish registration status. Its existing filename
-`vat-shared-juristriction.type.ts` is retained for compatibility. See [VAT.md](VAT.md) for
-classification corrections and support status.
+not authorize those ISO prefixes or establish registration status. The
+[mapping filename](../src/enums/vat-shared-juristriction.enum.ts) retains the historical
+`juristriction` spelling. See [VAT.md](VAT.md) for classification corrections and support status.
 
 ## IBAN_CODE_LENGTHS
 
@@ -585,7 +590,7 @@ Object.keys(IBAN_CODE_LENGTHS); // All supported codes
 The declaration uses `as const`, preserving readonly properties and literal lengths in
 TypeScript. Treat the object as read-only; it is not frozen at runtime.
 
-The complete mapping is maintained in the [source](../src/enums/iban-code-lengths.type.ts).
+The complete mapping is maintained in the [source](../src/enums/iban-code-lengths.enum.ts).
 
 ## IbanCode
 
@@ -603,7 +608,7 @@ const expectedLength = IBAN_CODE_LENGTHS[code]; // 27
 // const unsupportedCode: IbanCode = 'ZZ'; // TypeScript error
 ```
 
-[Source](../src/enums/iban-code-lengths.type.ts)
+[Source](../src/enums/iban-code-lengths.enum.ts)
 
 ## isValidGreekAfm
 
@@ -871,8 +876,8 @@ check, scope and sources. `DRIVER_LICENSE_RULES` is internal; only the validator
 type are public. Readonly TypeScript definitions do not freeze registry objects at runtime.
 
 [Validator](../src/validators/is-valid-driver-license-number/is-valid-driver-license-number.validator.ts),
-[profile registry and jurisdiction type](../src/enums/driver-license-rules.type.ts),
-[rule type](../src/enums/driver-license-rule.type.ts).
+[profile registry and jurisdiction type](../src/enums/driver-license-rules.enum.ts),
+[rule type](../src/types/driver-license-rule.type.ts).
 
 ## isValidPassportNumber
 
@@ -951,7 +956,7 @@ const country: PassportCountry = 'CA';
 The type is erased at runtime. Treat the object as read-only; `as const` does not freeze it.
 The [coverage reference](PASSPORTS.md) lists all entries and records the inventory source.
 
-[Source](../src/enums/passport-countries.type.ts)
+[Inventory and country type](../src/enums/passport-countries.enum.ts).
 
 ## Passport number formats
 
@@ -975,7 +980,8 @@ the remaining profiles, their qualifications, and the date of review.
 Treat the mapping, entries, and RegExp objects as read-only. The declaration's readonly typing
 does not freeze them at runtime. The package does not fetch updates or perform remote checks.
 
-[Source](../src/enums/passport-number-formats.type.ts)
+[Profiles](../src/enums/passport-number-formats.enum.ts),
+[profile type](../src/types/passport-number-formats.type.ts).
 
 ## isValidIsin
 
@@ -1506,7 +1512,7 @@ The full exclusion set is:
 IPv6 must belong to one of the 34 bundled regional-registry allocations from the
 [IANA global-unicast allocation registry](https://www.iana.org/assignments/ipv6-unicast-address-assignments/).
 Their complete CIDRs and numeric profiles are in the
-[internal range data](../src/enums/public-ip-ranges.type.ts). Unlisted/reserved space is
+[internal range data](../src/enums/public-ip-ranges.enum.ts). Unlisted/reserved space is
 excluded, including holes within `2000::/3`, returned 6bone space and future-use blocks.
 Inside these allocations, `2001:db8::/32` and `2620:4f:8000::/48` are also excluded.
 All other entries in the
@@ -1796,7 +1802,7 @@ DOMAIN_NAMES_EXTENSIONS.includes('.com'); // false: entries have no leading dot
 Its type is `string[]`; it is mutable and is not frozen at runtime. Treat it as read-only:
 changes to its contents affect subsequent validator lookups.
 
-[Source](../src/enums/domain-names-extensions.type.ts)
+[Source](../src/enums/domain-names-extensions.enum.ts)
 
 ## DomainNamesExtensions
 
@@ -1809,7 +1815,7 @@ alias is `string`, rather than a literal union of supported extensions. Assignin
 to this type does not establish membership in the bundled list; use `isValidDomainName`
 to check a complete domain name.
 
-[Source](../src/enums/domain-names-extensions.type.ts)
+[Source](../src/enums/domain-names-extensions.enum.ts)
 
 ## isValidUrl
 
@@ -2252,7 +2258,7 @@ The declaration uses `as const`, giving the array readonly tuple typing with lit
 Treat it as read-only; it is not frozen at runtime. The list is bundled with the package and
 is not refreshed from a registry during validation.
 
-The complete list is maintained in the [source](../src/enums/currency-codes.type.ts).
+The complete list is maintained in the [source](../src/enums/currency-codes.enum.ts).
 
 ## CurrencyCode
 
@@ -2274,7 +2280,7 @@ const specialCode: CurrencyCode = 'XAU';
 // const unlistedCode: CurrencyCode = 'ZZZ'; // TypeScript error
 ```
 
-[Source](../src/enums/currency-codes.type.ts)
+[Source](../src/enums/currency-codes.enum.ts)
 
 ## Internal utilities
 
@@ -2345,8 +2351,8 @@ ipAddressMatchesRanges(0n, []); // false
 ```
 
 The range type, matcher and public-IP policy data remain internal package implementation
-details. See the [range type](../src/enums/ip-address-range.type.ts),
-[policy data](../src/enums/public-ip-ranges.type.ts), and
+details. See the [range type](../src/types/ip-address-range.type.ts),
+[policy data](../src/enums/public-ip-ranges.enum.ts), and
 [matcher source](../src/utilities/ip-address-matches-ranges/ip-address-matches-ranges.utility.ts).
 
 ### ipAddressToInteger
@@ -2388,7 +2394,7 @@ ipAddressToInteger('fd00::1%eth0'); // undefined
 ```
 
 [Source](../src/utilities/ip-address-to-integer/ip-address-to-integer.utility.ts) ·
-[Internal type](../src/enums/parsed-ip-address.type.ts)
+[Internal type](../src/types/parsed-ip-address.type.ts)
 
 ### urlHostnameChecks
 
@@ -2565,7 +2571,8 @@ weightedModulus('99', [4, 2], 10, { digitSum: true }); // 8
 weightedModulus('', [], 11); // NaN
 ```
 
-[Source](../src/utilities/weighted-modulus/weighted-modulus.utility.ts)
+[Source](../src/utilities/weighted-modulus/weighted-modulus.utility.ts),
+[options type](../src/types/weighted-modulus-options.type.ts).
 
 ### luhnChecksum and luhnCheckDigit
 
@@ -2675,6 +2682,12 @@ registration. No normalization, current-clock lookup or network access is perfor
 | `russianInnChecksum`    | 10/12 digits; one company or two personal MOD 11 controls.                                                               |
 | `turkishVknChecksum`    | Ten digits; offset/power-of-two transformation with MOD 9/10.                                                            |
 | `koreanBrnChecksum`     | Ten digits; weighted MOD 10 with the ninth-position carry. Office/type restrictions belong to the caller.                |
+| `britishVatChecksum`    | Format-checked standard/branch VAT or extended GD/HA identifier; MOD 97 and scheme ranges. Short GD/HA identifiers fail. |
+| `belarusUnpChecksum`    | Nine-character numeric or Latin-transliterated personal UNP; weighted MOD 11 with the personal-letter mapping.           |
+| `mexicanRfcChecksum`    | Complete 12/13-character ASCII RFC; Gregorian date and final MOD 11 control.                                             |
+| `singaporeUenChecksum`  | Format-checked ROB, ROC, or other-entity UEN; the applicable weighted MOD 11 control letter.                             |
+| `salvadoranNitChecksum` | Fourteen digits starting with 0, 1, or 9; legacy/current weights selected by the serial.                                 |
+| `taiwanUbnChecksum`     | Eight digits; MOD 5 digit sum and the seventh-digit-seven carry variant.                                                 |
 
 ```ts
 brazilianCnpjChecksum('12ABC34501DE35'); // true
@@ -2683,6 +2696,41 @@ brazilianCnpjChecksum('12ABC34501DE36'); // false
 
 [Source and individual JSDoc](../src/utilities/vat-checksums/vat-checksums.utility.ts).
 See [VAT.md](VAT.md) for all scheme variants and algorithm references.
+
+### VAT rule factories
+
+```ts
+function weightedRule(
+    format: RegExp,
+    weights: readonly number[],
+    modulus: number,
+    expected?: number
+): VatCountryRule;
+function checkDigitRule(
+    format: RegExp,
+    weights: readonly number[],
+    modulus: number,
+    characters: string,
+    options?: WeightedModulusOptions
+): VatCountryRule;
+```
+
+These internal factories return a format expression and a pure checksum callback.
+`weightedRule` compares the weighted residue with `expected`, defaulting to zero.
+`checkDigitRule` compares the final character with the residue-indexed `characters` mapping;
+`options` defaults to an empty object. Neither factory normalizes or validates its parameters.
+Callers must supply anchored formats and enforce them before invoking the callbacks, following
+the preconditions of `weightedModulus`. Missing required runtime string operations can throw
+`TypeError` when a callback runs.
+
+```ts
+weightedRule(/^[0-9]{3}$/, [1, 1, 1], 10).checksum('127'); // true
+checkDigitRule(/^[0-9]{3}$/, [1, 1], 10, '0987654321').checksum('128'); // false
+```
+
+[Factories](../src/utilities/vat-checksums/vat-checksums.utility.ts),
+[rule and strategy types](../src/types/vat-country-rules.type.ts),
+[shared checksum parameters](../src/enums/vat-checksum-parameters.enum.ts).
 
 ### isValidDateParts
 
@@ -2787,8 +2835,8 @@ source URLs. `semantic` denotes encoded-field checks and may also include a chec
 the exact profile. `NATIONAL_ID_COUNTRY_RULES` holds these definitions and is not a public
 package export. Readonly TypeScript properties do not freeze the objects at runtime.
 
-[Rule type](../src/enums/national-id-rule.type.ts),
-[registry](../src/enums/national-id-country-rules.type.ts).
+[Rule type](../src/types/national-id-rule.type.ts),
+[registry](../src/enums/national-id-country-rules.enum.ts).
 
 ### verhoeffChecksum
 
@@ -2838,9 +2886,11 @@ schemes. It is not exported as a consumer country-argument API and does not add 
 Some selected national equivalents are different from VAT registration numbers; consult
 the [scheme matrix](VAT.md) before interpreting a result.
 
-The private `weightedRule` and `checkDigitRule` factories build static configurations for
+The internal `weightedRule` and `checkDigitRule` factories build static configurations for
 direct residues or mapped trailing control characters. Named country-specific callbacks
 handle the GB, BY, MX, SG, SV and TW exceptions. Input format checking precedes those callbacks;
 their JSDoc describes unchecked preconditions and examples.
 
-[Source](../src/enums/vat-country-rules.type.ts)
+[Strategy functions](../src/utilities/vat-country-rules/vat-country-rules.utility.ts),
+[rule registry](../src/enums/vat-country-rules.enum.ts),
+[rule and strategy types](../src/types/vat-country-rules.type.ts).

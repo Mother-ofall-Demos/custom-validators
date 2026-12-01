@@ -771,8 +771,8 @@ Documented number layout only; other historical versions, allocation rules and p
 ## Extension and maintenance
 
 Add sourced profiles to
-[`DRIVER_LICENSE_RULES`](../src/enums/driver-license-rules.type.ts), using the internal
-[`DriverLicenseRule`](../src/enums/driver-license-rule.type.ts) data type. Keep country and
+[`DRIVER_LICENSE_RULES`](../src/enums/driver-license-rules.enum.ts), using the internal
+[`DriverLicenseRule`](../src/types/driver-license-rule.type.ts) data type. Keep country and
 regional rules separate and document accepted representations, controls and omitted generations.
 Only the validator and jurisdiction type are public; the registry and algorithms remain internal.
 The readonly TypeScript definitions do not freeze objects or regular expressions at runtime.

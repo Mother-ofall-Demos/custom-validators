@@ -5,7 +5,7 @@ import {
     NON_PUBLIC_IPV4_RANGES,
     NON_PUBLIC_IPV6_RANGES,
     PUBLIC_IPV6_ALLOCATIONS,
-} from '../../enums/public-ip-ranges.type.ts';
+} from '../../enums/public-ip-ranges.enum.ts';
 import { isValidPublicIp } from './is-valid-public-ip.validator.ts';
 
 type RuntimeIpCase = { name: string; value: unknown };

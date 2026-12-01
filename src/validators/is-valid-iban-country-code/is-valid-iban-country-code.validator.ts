@@ -1,4 +1,4 @@
-import { IBAN_CODE_LENGTHS } from '../../enums/iban-code-lengths.type.ts';
+import { IBAN_CODE_LENGTHS } from '../../enums/iban-code-lengths.enum.ts';
 
 /**
  * Checks whether an IBAN country code is present in `IBAN_CODE_LENGTHS`.

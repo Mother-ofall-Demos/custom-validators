@@ -4,7 +4,7 @@ import {
     type DomainNamesExtensions,
     isValidDomainName as publicIsValidDomainName,
 } from '../../../index.ts';
-import { DOMAIN_NAMES_EXTENSIONS as extensions } from '../../enums/domain-names-extensions.type.ts';
+import { DOMAIN_NAMES_EXTENSIONS as extensions } from '../../enums/domain-names-extensions.enum.ts';
 import { isValidDomainName } from './is-valid-domain-name.validator.ts';
 
 describe('isValidDomainName', () => {

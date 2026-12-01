@@ -1,6 +1,6 @@
-import { VAT_ALGORITHM_GROUPS } from './vat-algorithm-groups.type.ts';
-import type { VatAlgorithmGroup } from './vat-algorithm-groups.type.ts';
-import type { VatCountry } from './vat-countries.type.ts';
+import { VAT_ALGORITHM_GROUPS } from './vat-algorithm-groups.enum.ts';
+import type { VatAlgorithmGroup } from './vat-algorithm-groups.enum.ts';
+import type { VatCountry } from './vat-countries.enum.ts';
 
 /** Exact country-to-family mapping derived from the disjoint algorithm inventory. */
 export const VAT_COUNTRY_ALGORITHMS = Object.fromEntries(

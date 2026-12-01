@@ -1,3 +1,6 @@
+import type { VatCountryRule } from '../../types/vat-country-rules.type.ts';
+import type { WeightedModulusOptions } from '../../types/weighted-modulus-options.type.ts';
+import { VAT_WEIGHTS, VAT_CHECKSUM_CHARACTERS } from '../../enums/vat-checksum-parameters.enum.ts';
 import { isValidDateParts } from '../is-valid-date-parts/is-valid-date-parts.utility.ts';
 import { decimalModulus } from '../decimal-modulus/decimal-modulus.utility.ts';
 import { convertLettersToNumbers } from '../convert-letters-to-numbers/convert-letters-to-numbers.utility.ts';
@@ -379,4 +382,212 @@ export function koreanBrnChecksum(input: string): boolean {
     const sum = weightedModulus(input.slice(0, 9), WEIGHTS.korean, 10);
     const carry = Math.floor((Number(input.charAt(8)) * 5) / 10);
     return (10 - ((sum + carry) % 10)) % 10 === Number(input.slice(-1));
+}
+
+/**
+ * Creates a static rule for a weighted sum with an expected residue.
+ * All format expressions must be anchored; the dispatcher additionally rejects
+ * non-ASCII characters and final newlines before using an expression.
+ * @param format - Complete national structure, without its jurisdiction prefix.
+ * @param weights - One weight per character participating in the sum.
+ * @param modulus - Divisor from 2 to 97.
+ * @param expected - Required residue, zero by default.
+ * @returns A rule with a pure checksum callback; parameters are not mutated.
+ * @example
+ * ```ts
+ * weightedRule(/^[0-9]{3}$/, [1, 1, 1], 10).checksum('127'); // true
+ * weightedRule(/^[0-9]{3}$/, [1, 1, 1], 10).checksum('128'); // false
+ * ```
+ */
+export function weightedRule(
+    format: RegExp,
+    weights: readonly number[],
+    modulus: number,
+    expected: number = 0
+): VatCountryRule {
+    return { format, checksum: (input) => weightedModulus(input, weights, modulus) === expected };
+}
+
+/**
+ * Creates a rule comparing a trailing check character with a residue mapping.
+ * Country-specific remainder exceptions are expressed in the mapping. A sentinel
+ * outside the format alphabet makes an unrepresentable remainder fail validation.
+ * @param format - Complete anchored national identifier expression.
+ * @param weights - Payload weights, excluding the trailing check character.
+ * @param modulus - Divisor from 2 to 97.
+ * @param characters - Control character at each residue index.
+ * @param options - Optional alphabet or digit-product reduction.
+ * @returns A pure rule; caller must supply format-checked inputs to its callback.
+ * @example
+ * ```ts
+ * checkDigitRule(/^[0-9]{3}$/, [1, 1], 10, '0987654321').checksum('127'); // true
+ * checkDigitRule(/^[0-9]{3}$/, [1, 1], 10, '0987654321').checksum('128'); // false
+ * ```
+ */
+export function checkDigitRule(
+    format: RegExp,
+    weights: readonly number[],
+    modulus: number,
+    characters: string,
+    options: WeightedModulusOptions = {}
+): VatCountryRule {
+    return {
+        format,
+        checksum: (input) =>
+            characters.charAt(weightedModulus(input.slice(0, -1), weights, modulus, options)) ===
+            input.slice(-1),
+    };
+}
+
+/**
+ * Checks British standard/branch VAT and extended GD/HA identifiers.
+ * Short GD/HA codes have no checksum and are conservatively rejected. The
+ * documented weighted series accept residue zero or 42 (the 9755 scheme).
+ * @param input - Format-checked national identifier, without GB/XI.
+ * @returns Whether a supported checksum and any scheme range restrictions pass.
+ * @example
+ * ```ts
+ * britishVatChecksum('980780684'); // true
+ * britishVatChecksum('GD100'); // false
+ * ```
+ */
+export function britishVatChecksum(input: string): boolean {
+    if (/^[0-9]/.test(input)) {
+        if (Number(input.slice(0, 9)) === 0) {
+            return false;
+        }
+        const residue = weightedModulus(input.slice(0, 9), VAT_WEIGHTS.british, 97);
+        return residue === 0 || (Number(input.slice(0, 3)) >= 100 && residue === 42);
+    }
+    if (input.length !== 11) {
+        return false;
+    }
+    const department = Number(input.slice(6, 9));
+    return (
+        (input.startsWith('GD') ? department < 500 : department >= 500) &&
+        department % 97 === Number(input.slice(9))
+    );
+}
+
+/**
+ * Checks Mexican RFC's final control digit and embedded Gregorian date.
+ * Requires a complete 12/13-character ASCII RFC; Ñ cannot satisfy the public
+ * ASCII contract. Name-derived homoclave characters cannot be recomputed here.
+ * Known registrations with nonconforming checksums are conservatively rejected.
+ * @param input - Format-checked complete company or individual RFC.
+ * @returns Whether date and final MOD 11 control character pass.
+ * @example
+ * ```ts
+ * mexicanRfcChecksum('GODE561231GR8'); // true
+ * mexicanRfcChecksum('VACE460910SX6'); // false
+ * ```
+ */
+export function mexicanRfcChecksum(input: string): boolean {
+    const date = input.slice(input.length - 9, input.length - 3);
+    if (
+        !isValidDateParts(
+            2000 + Number(date.slice(0, 2)),
+            Number(date.slice(2, 4)),
+            Number(date.slice(4))
+        )
+    ) {
+        return false;
+    }
+    const payload = input.slice(0, -1).padStart(12, ' ');
+    const residue = weightedModulus(payload, VAT_WEIGHTS.mexican, 11, {
+        alphabet: '0123456789ABCDEFGHIJKLMN&OPQRSTUVWXYZ Ñ',
+    });
+    return '0A987654321'.charAt(residue) === input.slice(-1);
+}
+
+/**
+ * Checks Taiwan UBN with the MOD 5 rule effective since April 2023.
+ * Requires eight ASCII digits. A seventh digit of seven permits the carry variant.
+ * @param input - Format-checked eight-digit UBN.
+ * @returns Whether the ordinary or exceptional digit-sum condition passes.
+ * @example
+ * ```ts
+ * taiwanUbnChecksum('04595257'); // true
+ * taiwanUbnChecksum('10458575'); // true
+ * ```
+ */
+export function taiwanUbnChecksum(input: string): boolean {
+    const residue = weightedModulus(input, VAT_WEIGHTS.taiwan, 5, { digitSum: true });
+    return residue === 0 || (input.charAt(6) === '7' && residue === 4);
+}
+
+/**
+ * Checks Belarus numeric organisation or Latin-transliterated personal UNP.
+ * Requires a format-checked nine-character UNP. Personal position two uses its
+ * own ten-letter mapping; position one retains the base-36 numeric value.
+ * @param input - Nine national characters without a prefix.
+ * @returns Whether its weighted MOD 11 digit is representable and matches.
+ * @example
+ * ```ts
+ * belarusUnpChecksum('MA1953684'); // true
+ * belarusUnpChecksum('200988542'); // false
+ * ```
+ */
+export function belarusUnpChecksum(input: string): boolean {
+    const second = input.charAt(1);
+    const payload = /[A-Z]/.test(second)
+        ? input.charAt(0) + String('ABCEHKMOPT'.indexOf(second)) + input.slice(2, -1)
+        : input.slice(0, -1);
+    return (
+        weightedModulus(payload, VAT_WEIGHTS.belarus, 11, {
+            alphabet: VAT_CHECKSUM_CHARACTERS.base36,
+        }) === Number(input.slice(-1))
+    );
+}
+
+/**
+ * Checks the three Singapore UEN families without consulting the current year.
+ * Requires a format-checked ROB, ROC or other-entity UEN; dedicated M-prefixed
+ * GST registrations are a different, unverified scheme. Issuance is not checked.
+ * @param input - A nine- or ten-character national UEN.
+ * @returns Whether the applicable weighted MOD 11 check letter matches.
+ * @example
+ * ```ts
+ * singaporeUenChecksum('197401143C'); // true
+ * singaporeUenChecksum('197401143D'); // false
+ * ```
+ */
+export function singaporeUenChecksum(input: string): boolean {
+    if (input.length === 9) {
+        return (
+            'XMKECAWLJDB'.charAt(
+                weightedModulus(input.slice(0, -1), VAT_WEIGHTS.singaporeBusiness, 11)
+            ) === input.slice(-1)
+        );
+    }
+    if (/^[0-9]/.test(input)) {
+        return (
+            'ZKCMDNERGWH'.charAt(
+                weightedModulus(input.slice(0, -1), VAT_WEIGHTS.singaporeCompany, 11)
+            ) === input.slice(-1)
+        );
+    }
+    const residue = weightedModulus(input.slice(0, -1), VAT_WEIGHTS.singaporeOther, 11, {
+        alphabet: 'ABCDEFGHJKLMNPQRSTUVWX0123456789',
+    });
+    return 'ABCDEFGHJKLMNPQRSTUVWX0123456789'.charAt((residue + 6) % 11) === input.slice(-1);
+}
+
+/**
+ * Checks Salvadoran legacy/new NIT checksum weights selected by the serial.
+ * Requires fourteen ASCII digits with leading digit 0, 1 or 9. These are the
+ * documented NIT variants, not the separate personal DUI introduced as NIT.
+ * @param input - Format-checked fourteen-digit NIT.
+ * @returns Whether its check digit matches the serial's algorithm.
+ * @example
+ * ```ts
+ * salvadoranNitChecksum('06140507071048'); // true
+ * salvadoranNitChecksum('06140507071040'); // false
+ * ```
+ */
+export function salvadoranNitChecksum(input: string): boolean {
+    const legacy = input.slice(10, 13) <= '100';
+    const weights = legacy ? VAT_WEIGHTS.salvadoranLegacy : VAT_WEIGHTS.salvadoranCurrent;
+    const residue = weightedModulus(input.slice(0, -1), weights, 11);
+    return (legacy ? residue % 10 : ((11 - residue) % 11) % 10) === Number(input.slice(-1));
 }

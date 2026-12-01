@@ -1,4 +1,4 @@
-import { IBAN_CODE_LENGTHS } from '../../enums/iban-code-lengths.type.ts';
+import { IBAN_CODE_LENGTHS } from '../../enums/iban-code-lengths.enum.ts';
 import { convertLettersToNumbers } from '../../utilities/convert-letters-to-numbers/convert-letters-to-numbers.utility.ts';
 import { mod97 } from '../../utilities/mod-97/mod-97.utility.ts';
 import { removeCharacterFromStringUtility } from '../../utilities/remove-character-from-strings/remove-character-from-strings.utility.ts';

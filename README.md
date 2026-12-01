@@ -565,6 +565,11 @@ or verifying releases. See the [API reference](docs/API.md#isvalidsemver) for th
 Use the Node.js version in `.nvmrc` (`nvm use`), then install dependencies with `npm ci`.
 Development requires Node.js 22.12 or later in the 22.x release line, or Node.js 24.x.
 
+Runtime constant objects, profile registries, and types derived from those objects belong
+together in `src/enums/*.enum.ts`. Independent type aliases and interfaces belong in
+`src/types/*.type.ts`.
+Keep executable helpers in `src/utilities/` and import public APIs from the package entry point.
+
 ## Unit tests
 
 Place every implementation and its unit test together inside `src/`. Only files matching

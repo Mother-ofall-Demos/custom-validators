@@ -1,6 +1,6 @@
 import { isIP } from 'node:net';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
-import type { ParsedIpAddress } from '../../enums/parsed-ip-address.type.ts';
+import type { ParsedIpAddress } from '../../types/parsed-ip-address.type.ts';
 import { ipAddressToInteger } from './ip-address-to-integer.utility.ts';
 
 type RuntimeIpCase = { name: string; value: unknown };

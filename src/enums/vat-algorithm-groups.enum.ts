@@ -1,4 +1,4 @@
-import type { VatCountry } from './vat-countries.type.ts';
+import type { VatCountry } from './vat-countries.enum.ts';
 
 /** Mathematical families for the selected national schemes, not a support guarantee. */
 export const VAT_ALGORITHM_GROUPS = {

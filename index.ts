@@ -1,6 +1,6 @@
 export { isInteger } from './src/validators/is-integer/is-integer.validator.ts';
 export { isValidPercentage } from './src/validators/is-valid-percent/is-valid-percent.validator.ts';
-export type { PercentOptions } from './src/enums/percent-options.type.ts';
+export type { PercentOptions } from './src/types/percent-options.type.ts';
 export { isValidCreditCardNumber } from './src/validators/is-valid-credit-card-number/is-valid-credit-card-number.validator.ts';
 export { isValidCardExpiry } from './src/validators/is-valid-card-expiry/is-valid-card-expiry.validator.ts';
 export { isValidIban } from './src/validators/is-valid-iban/is-valid-iban.validator.ts';
@@ -40,35 +40,32 @@ export { isValidSemver } from './src/validators/is-valid-semver/is-valid-semver.
 export { isValidCoordinates } from './src/validators/is-valid-coordinates/is-valid-coordinates.validator.ts';
 
 // export the IBAN code lengths here
-export { IBAN_CODE_LENGTHS, type IbanCode } from './src/enums/iban-code-lengths.type.ts';
+export { IBAN_CODE_LENGTHS } from './src/enums/iban-code-lengths.enum.ts';
+export type { IbanCode } from './src/enums/iban-code-lengths.enum.ts';
 
 // export the VAT countries and infos
-export { VAT_COUNTRIES, type VatCountry } from './src/enums/vat-countries.type.ts';
-export { VAT_PREFIXES, type VatPrefix } from './src/enums/vat-prefixes.type.ts';
-export {
-    VAT_ALGORITHM_GROUPS,
-    type VatAlgorithmGroup,
-} from './src/enums/vat-algorithm-groups.type.ts';
-export {
-    VAT_COUNTRY_ALGORITHMS,
-    type VatCountryAlgorithm,
-} from './src/enums/vat-country-algorithms.type.ts';
+export { VAT_COUNTRIES } from './src/enums/vat-countries.enum.ts';
+export type { VatCountry } from './src/enums/vat-countries.enum.ts';
+export { VAT_PREFIXES } from './src/enums/vat-prefixes.enum.ts';
+export type { VatPrefix } from './src/enums/vat-prefixes.enum.ts';
+export { VAT_ALGORITHM_GROUPS } from './src/enums/vat-algorithm-groups.enum.ts';
+export type { VatAlgorithmGroup } from './src/enums/vat-algorithm-groups.enum.ts';
+export { VAT_COUNTRY_ALGORITHMS } from './src/enums/vat-country-algorithms.enum.ts';
+export type { VatCountryAlgorithm } from './src/enums/vat-country-algorithms.enum.ts';
 
 // export the currency codes
-export { CURRENCY_CODES, type CurrencyCode } from './src/enums/currency-codes.type.ts';
+export { CURRENCY_CODES } from './src/enums/currency-codes.enum.ts';
+export type { CurrencyCode } from './src/enums/currency-codes.enum.ts';
 
-export { PASSPORT_COUNTRIES, type PassportCountry } from './src/enums/passport-countries.type.ts';
-export {
-    PASSPORT_NUMBER_FORMATS,
-    type PassportNumberFormat,
-} from './src/enums/passport-number-formats.type.ts';
+export { PASSPORT_COUNTRIES } from './src/enums/passport-countries.enum.ts';
+export type { PassportCountry } from './src/enums/passport-countries.enum.ts';
+export { PASSPORT_NUMBER_FORMATS } from './src/enums/passport-number-formats.enum.ts';
+export type { PassportNumberFormat } from './src/types/passport-number-formats.type.ts';
 
 // export the national ID coverage and driver license jurisdiction types
-export type { NationalIdCoverage } from './src/enums/national-id-coverage.type.ts';
-export type { DriverLicenseJurisdiction } from './src/enums/driver-license-rules.type.ts';
+export type { NationalIdCoverage } from './src/types/national-id-coverage.type.ts';
+export type { DriverLicenseJurisdiction } from './src/enums/driver-license-rules.enum.ts';
 
 // export the domain names extensions
-export {
-    DOMAIN_NAMES_EXTENSIONS,
-    type DomainNamesExtensions,
-} from './src/enums/domain-names-extensions.type.ts';
+export { DOMAIN_NAMES_EXTENSIONS } from './src/enums/domain-names-extensions.enum.ts';
+export type { DomainNamesExtensions } from './src/enums/domain-names-extensions.enum.ts';

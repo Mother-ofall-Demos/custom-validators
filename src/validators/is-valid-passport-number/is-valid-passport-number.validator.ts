@@ -1,5 +1,6 @@
-import { PASSPORT_COUNTRIES, type PassportCountry } from '../../enums/passport-countries.type.ts';
-import { PASSPORT_NUMBER_FORMATS } from '../../enums/passport-number-formats.type.ts';
+import { PASSPORT_COUNTRIES } from '../../enums/passport-countries.enum.ts';
+import type { PassportCountry } from '../../enums/passport-countries.enum.ts';
+import { PASSPORT_NUMBER_FORMATS } from '../../enums/passport-number-formats.enum.ts';
 
 /**
  * Checks a passport number using a national format profile or a broad fallback.

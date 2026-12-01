@@ -179,4 +179,5 @@ export const CURRENCY_CODES = [
     'ZWG',
 ] as const;
 
+/** Union of uppercase currency codes in the bundled inventory. */
 export type CurrencyCode = (typeof CURRENCY_CODES)[number];

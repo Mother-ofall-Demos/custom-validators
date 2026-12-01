@@ -1,4 +1,4 @@
-import type { DriverLicenseRule } from './driver-license-rule.type.ts';
+import type { DriverLicenseRule } from '../types/driver-license-rule.type.ts';
 import {
     britishDriverLicenseChecks,
     ontarioDriverLicenseChecks,

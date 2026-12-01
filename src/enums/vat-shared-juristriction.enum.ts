@@ -1,4 +1,4 @@
-import type { VatCountry } from './vat-countries.type.ts';
+import type { VatCountry } from './vat-countries.enum.ts';
 
 /** Shared national checks; these relationships do not introduce IM or MC VAT prefixes. */
 export const VAT_SHARED_JURISDICTIONS = {

@@ -1,4 +1,4 @@
-import type { VatCountry } from './vat-countries.type.ts';
+import type { VatCountry } from './vat-countries.enum.ts';
 
 /** Recognized identifier prefixes; ISO country codes alone do not authorize prefixes. */
 export const VAT_PREFIXES = {
