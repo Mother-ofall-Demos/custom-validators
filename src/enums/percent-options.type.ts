@@ -1,4 +1,4 @@
-/** Numeric percentage range and endpoint inclusion rules for isValidPercent. */
+/** Numeric percentage range and endpoint inclusion rules for isValidPercentage. */
 export type PercentOptions = {
     /** Finite lower bound, defaulting to 0; may be negative. */
     readonly min?: number;
