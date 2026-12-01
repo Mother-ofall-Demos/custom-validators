@@ -49,6 +49,7 @@ import {
     isValidUuid,
     isValidHostname,
     isValidSemver,
+    isValidCoordinates,
     DOMAIN_NAMES_EXTENSIONS,
     type DomainNamesExtensions,
     isValidCurrencyCode,
@@ -96,6 +97,7 @@ import {
 | [`isValidUuid`](#isvaliduuid)                                                                 | Check UUID format, version 1–5 and supported variant fields.    |
 | [`isValidHostname`](#isvalidhostname)                                                         | Check the implemented single-label ASCII hostname format.       |
 | [`isValidSemver`](#isvalidsemver)                                                             | Check SemVer syntax, including prerelease and build metadata.   |
+| [`isValidCoordinates`](#isvalidcoordinates)                                                   | Check inclusive latitude and longitude ranges in degrees.       |
 | [`DOMAIN_NAMES_EXTENSIONS`](#domain_names_extensions)                                         | Bundled lowercase top-level extensions, including xn-- forms.   |
 | [`DomainNamesExtensions`](#domainnamesextensions)                                             | Element type of the bundled extension array.                    |
 | [`isValidCurrencyCode`](#isvalidcurrencycode)                                                 | Look up a bundled currency code without regard to case.         |
@@ -114,6 +116,7 @@ from the package entry point. The package's export map does not expose utility s
 Only `isInteger` accepts `unknown`. String validators expect strings, and some may throw
 for other runtime types. `isValidCardExpiry` accepts strings or Dates. `isValidPort` expects
 a number and rejects non-number port values without coercion for supported range selectors.
+`isValidCoordinates` expects numeric latitude and longitude arguments without runtime type checks.
 `isValidPassportNumber`, `isValidNationalId`, `getNationalIdCoverage`,
 `isValidDriverLicenseNumber`, `isValidIPv6`, `isValidPrivateIp`, `isValidPublicIp`,
 `isValidMacAddress`, `isValidUrl`, `isValidCorsOrigin`, and `isValidSemver` also reject unsupported
@@ -2050,6 +2053,56 @@ isValidSemver(''); // false
 ```
 
 [Source](../src/validators/is-valid-semver/is-valid-semver.ts)
+
+## isValidCoordinates
+
+```ts
+function isValidCoordinates(latitude: number, longitude: number): boolean;
+```
+
+Checks latitude and longitude against inclusive degree ranges, with latitude first.
+
+| Parameter   | Type     | Description                                       |
+| ----------- | -------- | ------------------------------------------------- |
+| `latitude`  | `number` | Latitude in degrees, from -90 to 90 inclusive.    |
+| `longitude` | `number` | Longitude in degrees, from -180 to 180 inclusive. |
+
+Fractional numbers, both endpoints, and positive or negative zero are accepted. Numeric
+`NaN` and infinities return `false`. Numbers are compared as represented by JavaScript;
+there is no rounding, tolerance, unit conversion, or longitude wrapping. This checks only
+the ranges, without identifying a coordinate reference system, verifying geographic
+coverage, or establishing the accuracy of a reported location.
+
+**Returns:** `true` when both values pass their inclusive numeric comparisons; otherwise,
+`false`. The result is a plain boolean. Input arguments are expected to be numbers, but
+runtime types are not checked. JavaScript relational comparisons can accept numeric
+strings, empty or whitespace-only strings, `null`, booleans, bigints, boxed numbers, and
+objects that convert to in-range numeric values. For example, numeric strings `'45'` and
+`'90'` pass when supplied at runtime, and `null` compares as zero. Invalid numeric
+conversions that produce `NaN` instead fail the range checks.
+
+**Throws:** `TypeError` if an evaluated runtime input cannot be compared numerically,
+such as a Symbol. Errors from custom primitive-conversion methods also propagate.
+Comparisons short-circuit: longitude is not evaluated after a failed latitude comparison,
+so conversion errors occur only when their comparison is reached.
+
+```ts
+import { isValidCoordinates } from '@mother-ofall-demos/custom-validators';
+
+isValidCoordinates(0, 0); // true
+isValidCoordinates(45.5, -120.25); // true: fractional degrees
+isValidCoordinates(-90, -180); // true: inclusive lower boundaries
+isValidCoordinates(90, 180); // true: inclusive upper boundaries
+isValidCoordinates(45, 120); // true: latitude first
+isValidCoordinates(120, 45); // false: latitude out of range
+isValidCoordinates(90.0001, 0); // false
+isValidCoordinates(0, -180.0001); // false
+isValidCoordinates(0, 360); // false: longitude is not wrapped
+isValidCoordinates(NaN, 0); // false
+isValidCoordinates(0, Infinity); // false
+```
+
+[Source](../src/validators/is-valid-coordinates/is-valid-coordinates.ts)
 
 ## isValidCurrencyCode
 
