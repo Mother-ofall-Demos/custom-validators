@@ -9,30 +9,32 @@ package scripts, and configuration when development conventions change.
 and checksum algorithms. It uses Day.js for date handling and publishes an ESM package with
 TypeScript declarations to GitHub Packages.
 
-| Path                                    | Responsibility                                                           |
-| --------------------------------------- | ------------------------------------------------------------------------ |
-| `index.ts`                              | Public entry point: validators and their related constants and types.    |
-| `src/validators/<validator>/`           | One validator and its colocated unit test suite.                         |
-| `src/utilities/<utility>/`              | Internal shared algorithms and their colocated unit tests.               |
-| `src/enums/iban-code-lengths.type.ts`   | Supported IBAN lengths as an `as const` object and its derived key type. |
-| `src/enums/national-id-*.type.ts`       | National ID profile data, coverage and internal rule types.              |
-| `src/enums/driver-license-*.type.ts`    | Driving-licence jurisdiction profiles and internal rule types.           |
-| `docs/API.md`                           | Detailed reference for public exports and internal utilities.            |
-| `docs/VAT.md`                           | VAT support matrix, national scheme limitations, and algorithm sources.  |
-| `docs/PASSPORTS.md`                     | Passport country coverage, format profiles, fallback, and sources.       |
-| `docs/NATIONAL-IDS.md`                  | National ID coverage, scheme limitations, and algorithm sources.         |
-| `docs/DRIVER-LICENSES.md`               | Driving-licence jurisdictions, representations, checks, and sources.     |
-| `README.md`                             | Installation, usage, development, and release instructions.              |
-| `vitest.config.ts`                      | Test discovery, isolation, and coverage requirements.                    |
-| `tsconfig.json` / `tsconfig.build.json` | Development type checking / package emission.                            |
-| `.github/workflows/`                    | CI, reusable quality checks, and releases.                               |
-| `.husky/pre-push`                       | Formatting, type checking, and coverage checks before pushing.           |
-| `dist/`, `coverage/`, `node_modules/`   | Generated output; do not edit or commit.                                 |
+| Path                                    | Responsibility                                                          |
+| --------------------------------------- | ----------------------------------------------------------------------- |
+| `index.ts`                              | Public entry point: validators and their related constants and types.   |
+| `src/validators/<validator>/`           | One validator and its colocated unit test suite.                        |
+| `src/utilities/<utility>/`              | Internal shared algorithms and their colocated unit tests.              |
+| `src/enums/*.enum.ts`                   | Runtime constant objects, inventories, and profile registries.          |
+| `src/types/*.type.ts`                   | Type aliases, interfaces, derived keys, and internal profile shapes.    |
+| `docs/API.md`                           | Detailed reference for public exports and internal utilities.           |
+| `docs/VAT.md`                           | VAT support matrix, national scheme limitations, and algorithm sources. |
+| `docs/PASSPORTS.md`                     | Passport country coverage, format profiles, fallback, and sources.      |
+| `docs/NATIONAL-IDS.md`                  | National ID coverage, scheme limitations, and algorithm sources.        |
+| `docs/DRIVER-LICENSES.md`               | Driving-licence jurisdictions, representations, checks, and sources.    |
+| `README.md`                             | Installation, usage, development, and release instructions.             |
+| `vitest.config.ts`                      | Test discovery, isolation, and coverage requirements.                   |
+| `tsconfig.json` / `tsconfig.build.json` | Development type checking / package emission.                           |
+| `.github/workflows/`                    | CI, reusable quality checks, and releases.                              |
+| `.husky/pre-push`                       | Formatting, type checking, and coverage checks before pushing.          |
+| `dist/`, `coverage/`, `node_modules/`   | Generated output; do not edit or commit.                                |
 
 Keep each validator in `src/validators/<kebab-case-name>/<kebab-case-name>.validator.ts`, with its tests
 in `<kebab-case-name>.validator.unit.test.ts` in the same directory. Utilities follow the existing
-`<name>.utility.ts` and `<name>.utility.unit.test.ts` convention. Follow the existing
-`.type.ts` suffix for related type/data modules. Do not introduce another source root.
+`<name>.utility.ts` and `<name>.utility.unit.test.ts` convention. Keep runtime constant objects
+in `src/enums/<name>.enum.ts` and type aliases and interfaces in `src/types/<name>.type.ts`.
+Enum modules may import types for annotations but must not declare or re-export types or named
+functions. Derived types use type-only imports of their related objects. Keep executable helpers
+in utilities. Do not introduce another source root.
 
 ## Setup and commands
 
@@ -196,7 +198,7 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   Non-string runtime inputs return `false`. Loopback, link-local, shared CGNAT and other
   special-purpose ranges outside those blocks return `false`; rejection does not establish
   public routability. Passing checks syntax and range membership, not assignment or safety.
-- `isValidPublicIp` uses the offline IANA snapshot in `public-ip-ranges.type.ts`. IPv4 excludes
+- `isValidPublicIp` uses the offline IANA snapshot in `public-ip-ranges.enum.ts`. IPv4 excludes
   every special-purpose parent block, multicast and reserved space. IPv6 requires a bundled
   allocation to a regional registry and excludes its special-purpose subranges. Special-purpose
   blocks are excluded even when IANA marks them globally reachable. IPv4-mapped IPv6 follows
