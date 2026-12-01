@@ -10,6 +10,8 @@ Import public validators, constants, and types from the package entry point:
 ```ts
 import {
     isInteger,
+    isValidPercentage,
+    type PercentOptions,
     isValidCreditCardNumber,
     isValidCardExpiry,
     isValidIban,
@@ -63,6 +65,7 @@ import {
 | Export                                                                                        | Purpose                                                         |
 | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | [`isInteger`](#isinteger)                                                                     | Check whether a value is an integer number.                     |
+| [`isValidPercentage`, `PercentOptions`](#isValidPercentage)                                   | Check a numeric percentage against configurable bounds.         |
 | [`isValidCreditCardNumber`](#isvalidcreditcardnumber)                                         | Check a 16-digit card number using Luhn.                        |
 | [`isValidCardExpiry`](#isvalidcardexpiry)                                                     | Check a card expiry against an inclusive reference month.       |
 | [`isValidIban`](#isvalidiban)                                                                 | Check an IBAN's format, length, and mod-97 checksum.            |
@@ -116,6 +119,8 @@ from the package entry point. The package's export map does not expose utility s
 Only `isInteger` accepts `unknown`. String validators expect strings, and some may throw
 for other runtime types. `isValidCardExpiry` accepts strings or Dates. `isValidPort` expects
 a number and rejects non-number port values without coercion for supported range selectors.
+`isValidPercentage` expects a finite number and rejects non-number values or malformed options
+without coercion.
 `isValidCoordinates` expects numeric latitude and longitude arguments without runtime type checks.
 `isValidPassportNumber`, `isValidNationalId`, `getNationalIdCoverage`,
 `isValidDriverLicenseNumber`, `isValidIPv6`, `isValidPrivateIp`, `isValidPublicIp`,
@@ -165,6 +170,78 @@ return `true`, and floating-point rounding may already have occurred before the 
 `Number.isSafeInteger` when safe-integer precision is required.
 
 [Source](../src/validators/is-integer/is-integer.ts)
+
+## isValidPercentage
+
+```ts
+type PercentOptions = {
+    readonly min?: number;
+    readonly max?: number;
+    readonly minInclusive?: boolean;
+    readonly maxInclusive?: boolean;
+};
+function isValidPercentage(value: number, options?: PercentOptions): boolean;
+```
+
+Checks a finite numeric percentage against configurable lower and upper bounds. The default
+range is 0–100, including both endpoints. Decimals, `0`, and `-0` are supported.
+
+| Parameter              | Type             | Description                                             |
+| ---------------------- | ---------------- | ------------------------------------------------------- |
+| `value`                | `number`         | Numeric percentage, without parsing or scaling.         |
+| `options`              | `PercentOptions` | Optional range configuration; defaults to `{}`.         |
+| `options.min`          | `number`         | Finite lower bound; defaults to `0`.                    |
+| `options.max`          | `number`         | Finite upper bound, at least `min`; defaults to `100`.  |
+| `options.minInclusive` | `boolean`        | Whether to include the lower bound; defaults to `true`. |
+| `options.maxInclusive` | `boolean`        | Whether to include the upper bound; defaults to `true`. |
+
+Each missing or explicitly `undefined` field uses its default independently. Custom bounds
+may be negative or greater than 100, including ranges entirely outside 0–100. Equal bounds
+accept only that number when both endpoints are inclusive; otherwise the range is empty.
+Other option properties are ignored. The function does not mutate options, including frozen
+objects; readonly TypeScript properties do not freeze an object at runtime.
+
+**Returns:** a plain boolean: `true` when the finite numeric value satisfies both bounds;
+otherwise `false`. NaN, infinities, reversed bounds, nonnumeric bounds and nonboolean inclusion
+flags fail. Non-number runtime values, including numeric strings, percent-suffixed strings,
+bigints and boxed numbers, fail without coercion. Runtime options must be a non-null object
+other than an array; primitive values and functions fail. No exceptions are intentionally
+thrown for invalid inputs.
+
+**Throws:** errors from getters or proxies invoked while reading option properties propagate.
+
+Comparisons use JavaScript numbers as represented, with no rounding, tolerance, safe-integer
+restriction, normalization, or percent-sign removal. `0.5` means 0.5%, rather than 50%.
+Floating-point rounding may already have occurred before the call; for example, `0.1 + 0.2`
+exceeds `0.3`. This checks numeric range membership only, without imposing domain-specific
+percentage rules.
+
+```ts
+import { isValidPercentage, type PercentOptions } from '@mother-ofall-demos/custom-validators';
+
+isValidPercentage(25.5); // true
+isValidPercentage(0); // true
+isValidPercentage(100); // true
+isValidPercentage(100.01); // false
+isValidPercentage(NaN); // false
+isValidPercentage(Infinity); // false
+isValidPercentage(0, { minInclusive: false }); // false
+isValidPercentage(100, { maxInclusive: false }); // false
+isValidPercentage(0.5, { max: 1 }); // true: custom 0–1 range, without scaling
+isValidPercentage(-25, { min: -50, max: 50 }); // true
+isValidPercentage(150, { max: 200 }); // true
+isValidPercentage(25, { min: 25, max: 25 }); // true: inclusive singleton
+isValidPercentage(25, { min: 25, max: 25, maxInclusive: false }); // false: empty range
+isValidPercentage(50, { min: 75, max: 25 }); // false: reversed bounds
+isValidPercentage(0.1 + 0.2, { max: 0.3 }); // false: no rounding or tolerance
+
+const openRange: PercentOptions = { min: 10, max: 90, minInclusive: false, maxInclusive: false };
+isValidPercentage(50, openRange); // true
+isValidPercentage(10, openRange); // false
+```
+
+[Source](../src/validators/is-valid-percent/is-valid-percent.ts),
+[options type](../src/enums/percent-options.type.ts).
 
 ## isValidCreditCardNumber
 

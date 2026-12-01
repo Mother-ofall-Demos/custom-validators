@@ -57,6 +57,30 @@ Non-number inputs, including bigints and boxed numbers, return `false`. This fol
 the safe range can pass, and floating-point rounding may already have occurred before the check.
 Use `Number.isSafeInteger` when safe-integer precision is required.
 
+### `isValidPercentage(value: number, options?: PercentOptions): boolean`
+
+Checks a finite numeric percentage, defaulting to the inclusive range 0–100. Decimals are
+accepted. Use `min`, `max`, `minInclusive`, and `maxInclusive` to configure the range and
+whether each endpoint is included. Custom ranges may extend below 0 or above 100.
+
+```ts
+import { isValidPercentage, type PercentOptions } from '@mother-ofall-demos/custom-validators';
+
+isValidPercentage(25.5); // true
+isValidPercentage(100); // true
+isValidPercentage(101); // false
+isValidPercentage(0, { minInclusive: false }); // false
+isValidPercentage(0.5, { max: 1 }); // true: no scaling is performed
+
+const changeRange: PercentOptions = { min: -100, max: 200, maxInclusive: false };
+isValidPercentage(-25, changeRange); // true
+isValidPercentage(200, changeRange); // false
+```
+
+Strings (including `'50%'`), NaN, infinities, malformed options and reversed bounds return
+`false` without coercion. Comparisons use represented JavaScript numbers without rounding
+or tolerance. See the [API reference](docs/API.md#isValidPercentage) for the full contract.
+
 ### `isValidCreditCardNumber(cardNumber: string): boolean`
 
 Checks whether a card number contains exactly 16 ASCII digits and satisfies the Luhn checksum.
