@@ -573,8 +573,9 @@ Place every implementation and its unit test together inside `src/`. Only files 
 ```text
 src/
     validators/
-        is-valid-luhn.ts
-        is-valid-luhn.unit.test.ts
+        is-valid-luhn/
+            is-valid-luhn.validator.ts
+            is-valid-luhn.validator.unit.test.ts
 ```
 
 Import test APIs explicitly from `vitest`. Import the function from its neighboring source file;
@@ -583,7 +584,7 @@ the TypeScript configuration supports `.ts` import extensions. For example, once
 
 ```ts
 import { describe, expect, it } from 'vitest';
-import { isValidLuhn } from './is-valid-luhn.ts';
+import { isValidLuhn } from './is-valid-luhn.validator.ts';
 
 describe('isValidLuhn', () => {
     it.each([

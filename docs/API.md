@@ -169,7 +169,7 @@ The result does not guarantee safe-integer precision. Integers outside the safe 
 return `true`, and floating-point rounding may already have occurred before the call. Use
 `Number.isSafeInteger` when safe-integer precision is required.
 
-[Source](../src/validators/is-integer/is-integer.ts)
+[Source](../src/validators/is-integer/is-integer.validator.ts)
 
 ## isValidPercentage
 
@@ -240,7 +240,7 @@ isValidPercentage(50, openRange); // true
 isValidPercentage(10, openRange); // false
 ```
 
-[Source](../src/validators/is-valid-percent/is-valid-percent.ts),
+[Source](../src/validators/is-valid-percent/is-valid-percent.validator.ts),
 [options type](../src/enums/percent-options.type.ts).
 
 ## isValidCreditCardNumber
@@ -278,7 +278,7 @@ isValidCreditCardNumber('0000000000000000'); // true: satisfies Luhn
 Numbers with any digit count other than 16 are rejected even if their checksum is valid.
 The function does not check issuer prefixes, card issuance, expiration, or usability.
 
-[Source](../src/validators/is-valid-credit-card-number/is-valid-credit-card-number.ts)
+[Source](../src/validators/is-valid-credit-card-number/is-valid-credit-card-number.validator.ts)
 
 ## isValidCardExpiry
 
@@ -349,7 +349,7 @@ isValidCardExpiry('11/30');
 Calendar-date validation reuses the internal `isValidDateParts` helper described under
 [national checksum utilities and date parts](#national-checksum-utilities-and-date-parts).
 
-[Source](../src/validators/is-valid-card-expiry/is-valid-card-expiry.ts)
+[Source](../src/validators/is-valid-card-expiry/is-valid-card-expiry.validator.ts)
 
 ## isValidIban
 
@@ -395,7 +395,7 @@ Supported codes and lengths come from the bundled `IBAN_CODE_LENGTHS` object. Th
 does not enforce country-specific bank/account character patterns or domestic checksums, and
 does not confirm that a bank account exists.
 
-[Source](../src/validators/is-valid-iban/is-valid-iban.ts)
+[Source](../src/validators/is-valid-iban/is-valid-iban.validator.ts)
 
 ## isValidIbanCountryCode
 
@@ -431,7 +431,7 @@ It does not validate a complete IBAN's length or checksum, or confirm that an ac
 Use `isValidIban` to check a complete IBAN; that validator normalizes its input before calling
 this function.
 
-[Source](../src/validators/is-valid-iban-country-code/is-valid-iban-country-code.ts)
+[Source](../src/validators/is-valid-iban-country-code/is-valid-iban-country-code.validator.ts)
 
 ## isValidBic
 
@@ -480,7 +480,7 @@ Country support is delegated to `isValidIbanCountryCode` and follows the bundled
 Bank codes may contain digits. These checks do not verify BIC registration, institution
 existence, or availability.
 
-[Source](../src/validators/is-valid-bic/is-valid-bic.ts)
+[Source](../src/validators/is-valid-bic/is-valid-bic.validator.ts)
 
 ## isValidVat
 
@@ -533,7 +533,7 @@ registration, active status, issuance, or intra-community authorization. The cur
 signature cannot select most domestic schemes; an explicit-country API would be a separate
 future extension. Internal national helpers are not consumer APIs.
 
-[Source](../src/validators/is-valid-vat/is-valid-vat.ts)
+[Source](../src/validators/is-valid-vat/is-valid-vat.validator.ts)
 
 ## VAT registries
 
@@ -636,7 +636,7 @@ isValidGreekAfm('000000000'); // false
 Its optional `GR` and case-insensitive prefixes are specific to this AFM function;
 `isValidVat` retains its stricter recognized-prefix contract.
 
-[Source](../src/validators/is-valid-greek-afm/is-valid-greek-afm.ts)
+[Source](../src/validators/is-valid-greek-afm/is-valid-greek-afm.validator.ts)
 
 ## isValidGreekAmka
 
@@ -696,7 +696,7 @@ The [Hellenic Data Protection Authority's description](https://www.dpa.gr/sites/
 fixture appears in [python-stdnum's AMKA examples](https://arthurdejong.org/python-stdnum/doc/1.20/stdnum.gr.amka).
 The colocated tests also use synthetic calendar and checksum cases without claiming assignment.
 
-[Source](../src/validators/is-valid-greek-amka/is-valid-greek-amka.ts)
+[Source](../src/validators/is-valid-greek-amka/is-valid-greek-amka.validator.ts)
 
 ## isValidUsSsn
 
@@ -757,7 +757,7 @@ This checks local structure and exclusions only. No checksum or registry lookup 
 Passing does not confirm issuance, historical allocation, the holder's identity, or active
 status.
 
-[Source](../src/validators/is-valid-usssn/is-valid-usssn.ts)
+[Source](../src/validators/is-valid-usssn/is-valid-usssn.validator.ts)
 
 ## National ID validation
 
@@ -808,7 +808,7 @@ and AMKA are rejected by this API. Modern Korean RRNs and Denmark's CPR must not
 be rejected using their historical checksum rules. See the
 [country formats, exact check limits, source links and 249-code table](NATIONAL-IDS.md).
 
-[Source](../src/validators/is-valid-national-id/is-valid-national-id.ts)
+[Source](../src/validators/is-valid-national-id/is-valid-national-id.validator.ts)
 
 ## isValidDriverLicenseNumber
 
@@ -870,7 +870,7 @@ The internal `DriverLicenseRule` type records the name, static expression, optio
 check, scope and sources. `DRIVER_LICENSE_RULES` is internal; only the validator and jurisdiction
 type are public. Readonly TypeScript definitions do not freeze registry objects at runtime.
 
-[Validator](../src/validators/is-valid-driver-license-number/is-valid-driver-license-number.ts),
+[Validator](../src/validators/is-valid-driver-license-number/is-valid-driver-license-number.validator.ts),
 [profile registry and jurisdiction type](../src/enums/driver-license-rules.type.ts),
 [rule type](../src/enums/driver-license-rule.type.ts).
 
@@ -929,7 +929,7 @@ isValidPassportNumber('A12345678', 'ZZ'); // false: unknown code
 isValidPassportNumber('', 'US'); // false
 ```
 
-[Source](../src/validators/is-valid-passport-number/is-valid-passport-number.ts)
+[Source](../src/validators/is-valid-passport-number/is-valid-passport-number.validator.ts)
 
 ## Passport countries
 
@@ -1013,7 +1013,7 @@ format/checksum check. Published positive fixtures come from
 and [country-spanning regression data](https://github.com/arthurdejong/python-stdnum/blob/master/tests/test_isin.doctest).
 Synthetic boundary checks are identified explicitly in the colocated unit tests.
 
-[Source](../src/validators/is-valid-isin/is-valid-isin.ts)
+[Source](../src/validators/is-valid-isin/is-valid-isin.validator.ts)
 
 ## isValidCusip
 
@@ -1064,7 +1064,7 @@ are cross-checked against the original
 and [SIFMA's published identifiers](https://www.sifma.org/wp-content/uploads/2017/10/Reg-SCI-Playbook-2017.pdf.pdf).
 Colocated tests explicitly distinguish synthetic arithmetic boundaries from published codes.
 
-[Source](../src/validators/is-valid-cusip/is-valid-cusip.ts)
+[Source](../src/validators/is-valid-cusip/is-valid-cusip.validator.ts)
 
 ## isValidAbaRouting
 
@@ -1115,7 +1115,7 @@ assignment, institution existence, active status, or payment-network eligibility
 string and other synthetic checksum-valid values pass; a successful result does not establish
 that the routing number can be used for a payment.
 
-[Source](../src/validators/is-valid-aba-routing/is-valid-aba-routing.ts)
+[Source](../src/validators/is-valid-aba-routing/is-valid-aba-routing.validator.ts)
 
 ## isValidImei
 
@@ -1162,7 +1162,7 @@ isValidImei('000000000000000'); // true: synthetic checksum example
 isValidImei(''); // false
 ```
 
-[Source](../src/validators/is-valid-imei/is-valid-imei.ts)
+[Source](../src/validators/is-valid-imei/is-valid-imei.validator.ts)
 
 ## isValidVin
 
@@ -1220,7 +1220,7 @@ isValidVin('00000000000000000'); // true: synthetic checksum example
 isValidVin(''); // false
 ```
 
-[Source](../src/validators/is-valid-vin/is-valid-vin.ts)
+[Source](../src/validators/is-valid-vin/is-valid-vin.validator.ts)
 
 ## isValidLei
 
@@ -1271,7 +1271,7 @@ isValidLei('00000000000000000000'); // false: remainder is zero
 isValidLei(''); // false
 ```
 
-[Source](../src/validators/is-valid-lei/is-valid-lei.ts)
+[Source](../src/validators/is-valid-lei/is-valid-lei.validator.ts)
 
 ## isValidIPv4
 
@@ -1324,7 +1324,7 @@ isValidIPv4('１.2.3.4'); // false: full-width digit
 isValidIPv4(''); // false
 ```
 
-[Source](../src/validators/is-valid-ipv4/is-valid-ipv4.ts)
+[Source](../src/validators/is-valid-ipv4/is-valid-ipv4.validator.ts)
 
 ## isValidIPv6
 
@@ -1388,7 +1388,7 @@ isValidIPv6(' ::1 '); // false: no whitespace trimming
 isValidIPv6(''); // false
 ```
 
-[Source](../src/validators/is-valid-ipv6/is-valid-ipv6.ts)
+[Source](../src/validators/is-valid-ipv6/is-valid-ipv6.validator.ts)
 
 ## isValidPrivateIp
 
@@ -1465,7 +1465,7 @@ isValidPrivateIp('192.168.1.1/24'); // false: CIDR suffix
 isValidPrivateIp(''); // false
 ```
 
-[Source](../src/validators/is-valid-private-ip/is-valid-private-ip.ts)
+[Source](../src/validators/is-valid-private-ip/is-valid-private-ip.validator.ts)
 
 ## isValidPublicIp
 
@@ -1565,7 +1565,7 @@ isValidPublicIp('2001:4860::1%eth0'); // false: zone identifier
 isValidPublicIp(''); // false
 ```
 
-[Source](../src/validators/is-valid-public-ip/is-valid-public-ip.ts)
+[Source](../src/validators/is-valid-public-ip/is-valid-public-ip.validator.ts)
 
 ## isValidMacAddress
 
@@ -1602,7 +1602,7 @@ isValidMacAddress('02:1a-2b:3c:4d:5e'); // false
 isValidMacAddress('02:1a:2b:ff:fe:3c:4d:5e'); // false
 ```
 
-[Source](../src/validators/is-valid-mac-address/is-valid-mac-address.ts)
+[Source](../src/validators/is-valid-mac-address/is-valid-mac-address.validator.ts)
 
 ## isValidCidr
 
@@ -1662,7 +1662,7 @@ isValidCidr('192.0.2.1'); // false: missing slash and prefix
 isValidCidr('192.0.2.1/24/1'); // false: repeated slash
 ```
 
-[Source](../src/validators/is-valid-cidr/is-valid-cidr.ts)
+[Source](../src/validators/is-valid-cidr/is-valid-cidr.validator.ts)
 
 ## isValidDomainName
 
@@ -1729,7 +1729,7 @@ isValidDomainName('localhost'); // false: single label
 isValidDomainName(''); // false
 ```
 
-[Source](../src/validators/is-valid-domain-name/is-valid-domain-name.ts)
+[Source](../src/validators/is-valid-domain-name/is-valid-domain-name.validator.ts)
 
 ## isValidDomainNameExtension
 
@@ -1773,7 +1773,7 @@ isValidDomainNameExtension('invalid'); // false: not in the bundled list
 isValidDomainNameExtension(''); // false
 ```
 
-[Source](../src/validators/is-valid-domain-name-extension/is-valid-domain-name-extension.ts)
+[Source](../src/validators/is-valid-domain-name-extension/is-valid-domain-name-extension.validator.ts)
 
 ## DOMAIN_NAMES_EXTENSIONS
 
@@ -1872,7 +1872,7 @@ isValidUrl('https://example.com:65536'); // false: port out of range
 isValidUrl(' https://example.com '); // false: whitespace is not trimmed
 ```
 
-[Source](../src/validators/is-valid-url/is-valid-url.ts)
+[Source](../src/validators/is-valid-url/is-valid-url.validator.ts)
 
 ## isValidCorsOrigin
 
@@ -1911,7 +1911,7 @@ isValidCorsOrigin('https://example.com:'); // false
 isValidCorsOrigin('https://example.com:65536'); // false
 ```
 
-[Source](../src/validators/is-valid-cors-origin/is-valid-cors-origin.ts)
+[Source](../src/validators/is-valid-cors-origin/is-valid-cors-origin.validator.ts)
 
 ## isValidPort
 
@@ -1969,7 +1969,7 @@ isValidPort(49152, 'dynamic'); // true
 isValidPort(80, 'dynamic'); // false: below the dynamic-port range
 ```
 
-[Source](../src/validators/is-valid-port/is-valid-port.ts)
+[Source](../src/validators/is-valid-port/is-valid-port.validator.ts)
 
 ## isValidUuid
 
@@ -2021,7 +2021,7 @@ isValidUuid(' 12345678-1234-4234-8234-123456789abc '); // false: no trimming
 isValidUuid(''); // false
 ```
 
-[Source](../src/validators/is-valid-uuid/is-valid-uuid.ts)
+[Source](../src/validators/is-valid-uuid/is-valid-uuid.validator.ts)
 
 ## isValidHostname
 
@@ -2081,7 +2081,7 @@ isValidHostname(' localhost '); // false: no whitespace trimming
 isValidHostname(''); // false
 ```
 
-[Source](../src/validators/is-valid-hostname/is-valid-hostname.ts)
+[Source](../src/validators/is-valid-hostname/is-valid-hostname.validator.ts)
 
 ## isValidSemver
 
@@ -2129,7 +2129,7 @@ isValidSemver('1.2.3 '); // false: no trimming
 isValidSemver(''); // false
 ```
 
-[Source](../src/validators/is-valid-semver/is-valid-semver.ts)
+[Source](../src/validators/is-valid-semver/is-valid-semver.validator.ts)
 
 ## isValidCoordinates
 
@@ -2179,7 +2179,7 @@ isValidCoordinates(NaN, 0); // false
 isValidCoordinates(0, Infinity); // false
 ```
 
-[Source](../src/validators/is-valid-coordinates/is-valid-coordinates.ts)
+[Source](../src/validators/is-valid-coordinates/is-valid-coordinates.validator.ts)
 
 ## isValidCurrencyCode
 
@@ -2232,7 +2232,7 @@ Uppercase the input explicitly when an uppercase value is needed.
 This checks the bundled list without querying a live registry. It does not establish current
 legal-tender status or acceptance by a payment service.
 
-[Source](../src/validators/is-valid-currency-code/is-valid-currency-code.ts)
+[Source](../src/validators/is-valid-currency-code/is-valid-currency-code.validator.ts)
 
 ## CURRENCY_CODES
 
