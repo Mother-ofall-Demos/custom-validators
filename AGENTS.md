@@ -14,8 +14,8 @@ TypeScript declarations to GitHub Packages.
 | `index.ts`                              | Public entry point: validators and their related constants and types.   |
 | `src/validators/<validator>/`           | One validator and its colocated unit test suite.                        |
 | `src/utilities/<utility>/`              | Internal shared algorithms and their colocated unit tests.              |
-| `src/enums/*.enum.ts`                   | Runtime constant objects, inventories, and profile registries.          |
-| `src/types/*.type.ts`                   | Type aliases, interfaces, derived keys, and internal profile shapes.    |
+| `src/enums/*.enum.ts`                   | Runtime objects, inventories, registries, and their derived types.      |
+| `src/types/*.type.ts`                   | Independent type aliases, interfaces, and internal profile shapes.      |
 | `docs/API.md`                           | Detailed reference for public exports and internal utilities.           |
 | `docs/VAT.md`                           | VAT support matrix, national scheme limitations, and algorithm sources. |
 | `docs/PASSPORTS.md`                     | Passport country coverage, format profiles, fallback, and sources.      |
@@ -31,10 +31,11 @@ TypeScript declarations to GitHub Packages.
 Keep each validator in `src/validators/<kebab-case-name>/<kebab-case-name>.validator.ts`, with its tests
 in `<kebab-case-name>.validator.unit.test.ts` in the same directory. Utilities follow the existing
 `<name>.utility.ts` and `<name>.utility.unit.test.ts` convention. Keep runtime constant objects
-in `src/enums/<name>.enum.ts` and type aliases and interfaces in `src/types/<name>.type.ts`.
-Enum modules may import types for annotations but must not declare or re-export types or named
-functions. Derived types use type-only imports of their related objects. Keep executable helpers
-in utilities. Do not introduce another source root.
+and their derived types together in `src/enums/<name>.enum.ts`. Types constructed with
+`keyof typeof OBJECT` or `(typeof OBJECT)[number]` belong beside the defining object.
+Independent type aliases and interfaces belong in `src/types/<name>.type.ts`. Enum modules may
+import independent types for annotations. Keep named executable helpers in utilities.
+Do not introduce another source root.
 
 ## Setup and commands
 
