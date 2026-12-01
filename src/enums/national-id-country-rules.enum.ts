@@ -1,4 +1,4 @@
-import type { NationalIdRule } from './national-id-rule.type.ts';
+import type { NationalIdRule } from '../types/national-id-rule.type.ts';
 import {
     isSpanishNationalId,
     isCroatianNationalId,

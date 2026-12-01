@@ -1,4 +1,4 @@
-import type { IpAddressRange } from '../../enums/ip-address-range.type.ts';
+import type { IpAddressRange } from '../../types/ip-address-range.type.ts';
 
 /**
  * Checks an exact IP integer against an internal list of numeric CIDR ranges.

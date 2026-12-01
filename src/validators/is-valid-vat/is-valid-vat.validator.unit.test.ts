@@ -10,13 +10,13 @@ import {
     type VatCountryAlgorithm,
 } from '../../../index.ts';
 import referenceCases from '../../../test/vat-reference-cases.json' with { type: 'json' };
-import { VAT_SHARED_JURISDICTIONS } from '../../enums/vat-shared-juristriction.type.ts';
+import { VAT_SHARED_JURISDICTIONS } from '../../enums/vat-shared-juristriction.enum.ts';
 import { isValidVat } from './is-valid-vat.validator.ts';
 import {
     getVatValidationStrategy,
     validateVatCountryIdentifier,
-    VAT_COUNTRY_RULES,
-} from '../../enums/vat-country-rules.type.ts';
+} from '../../utilities/vat-country-rules/vat-country-rules.utility.ts';
+import { VAT_COUNTRY_RULES } from '../../enums/vat-country-rules.enum.ts';
 
 describe('isValidVat', () => {
     it.each(Object.entries(VAT_PREFIXES))(

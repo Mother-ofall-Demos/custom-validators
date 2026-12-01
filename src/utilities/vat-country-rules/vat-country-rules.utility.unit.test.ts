@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import referenceCases from '../../test/vat-reference-cases.json' with { type: 'json' };
-import { VAT_COUNTRIES } from './vat-countries.type.ts';
-import { validateVatCountryIdentifier, VAT_COUNTRY_RULES } from './vat-country-rules.type.ts';
+import referenceCases from '../../../test/vat-reference-cases.json' with { type: 'json' };
+import { VAT_COUNTRIES } from '../../enums/vat-countries.enum.ts';
+import { validateVatCountryIdentifier } from './vat-country-rules.utility.ts';
+import { VAT_COUNTRY_RULES } from '../../enums/vat-country-rules.enum.ts';
 
 describe('validateVatCountryIdentifier', () => {
     it.each(referenceCases)(

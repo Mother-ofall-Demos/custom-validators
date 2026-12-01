@@ -1,8 +1,7 @@
-/** Exact range selectors accepted by isValidPort; this type is internal. */
-type portType = 'well_known' | 'registered' | 'dynamic' | 'all';
+import type { PortType } from '../../types/port-type.type.ts';
 
 /** Inclusive numeric bounds for each supported port category. */
-const PORT_RANGES: Record<portType, [number, number]> = {
+const PORT_RANGES: Record<PortType, [number, number]> = {
     all: [0, 65535],
     well_known: [0, 1023],
     registered: [1024, 49151],
@@ -48,7 +47,7 @@ const PORT_RANGES: Record<portType, [number, number]> = {
  * isValidPort(80, 'dynamic'); // false
  * ```
  */
-export function isValidPort(port: number, type: portType = 'all'): boolean {
+export function isValidPort(port: number, type: PortType = 'all'): boolean {
     const range = PORT_RANGES[type];
     return Number.isInteger(port) && port >= range[0] && port <= range[1];
 }

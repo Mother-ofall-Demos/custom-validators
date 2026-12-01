@@ -2,7 +2,7 @@ import {
     NON_PUBLIC_IPV4_RANGES,
     NON_PUBLIC_IPV6_RANGES,
     PUBLIC_IPV6_ALLOCATIONS,
-} from '../../enums/public-ip-ranges.type.ts';
+} from '../../enums/public-ip-ranges.enum.ts';
 import { ipAddressMatchesRanges } from '../../utilities/ip-address-matches-ranges/ip-address-matches-ranges.utility.ts';
 import { ipAddressToInteger } from '../../utilities/ip-address-to-integer/ip-address-to-integer.utility.ts';
 

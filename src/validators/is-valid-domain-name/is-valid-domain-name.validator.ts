@@ -1,4 +1,4 @@
-import { DOMAIN_NAMES_EXTENSIONS } from '../../enums/domain-names-extensions.type.ts';
+import { DOMAIN_NAMES_EXTENSIONS } from '../../enums/domain-names-extensions.enum.ts';
 
 // The 255-octet DNS wire limit permits 253 ASCII characters without a trailing root dot.
 const TOTAL_LENGTH = 253;

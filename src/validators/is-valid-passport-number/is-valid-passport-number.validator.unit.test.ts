@@ -6,11 +6,10 @@ import {
     type PassportCountry as PublicPassportCountry,
     type PassportNumberFormat as PublicPassportNumberFormat,
 } from '../../../index.ts';
-import { PASSPORT_COUNTRIES, type PassportCountry } from '../../enums/passport-countries.type.ts';
-import {
-    PASSPORT_NUMBER_FORMATS,
-    type PassportNumberFormat,
-} from '../../enums/passport-number-formats.type.ts';
+import { PASSPORT_COUNTRIES } from '../../enums/passport-countries.enum.ts';
+import type { PassportCountry } from '../../types/passport-countries.type.ts';
+import { PASSPORT_NUMBER_FORMATS } from '../../enums/passport-number-formats.enum.ts';
+import type { PassportNumberFormat } from '../../types/passport-number-formats.type.ts';
 import { isValidPassportNumber } from './is-valid-passport-number.validator.ts';
 
 // Synthetic strings independently chosen from the documented profiles in docs/PASSPORTS.md.

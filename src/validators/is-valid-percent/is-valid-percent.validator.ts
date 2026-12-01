@@ -1,4 +1,4 @@
-import type { PercentOptions } from '../../enums/percent-options.type.ts';
+import type { PercentOptions } from '../../types/percent-options.type.ts';
 
 /**
  * Checks a finite numeric percentage against configurable range bounds.

@@ -1,4 +1,5 @@
-import { CURRENCY_CODES, type CurrencyCode } from '../../enums/currency-codes.type.ts';
+import { CURRENCY_CODES } from '../../enums/currency-codes.enum.ts';
+import type { CurrencyCode } from '../../types/currency-codes.type.ts';
 
 /**
  * Checks a string against the bundled currency-code list without regard to case.

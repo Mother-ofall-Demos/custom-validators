@@ -1,4 +1,4 @@
-import { DOMAIN_NAMES_EXTENSIONS } from '../../enums/domain-names-extensions.type.ts';
+import { DOMAIN_NAMES_EXTENSIONS } from '../../enums/domain-names-extensions.enum.ts';
 
 /**
  * Checks whether an extension occurs exactly in the bundled top-level extension list.

@@ -1,4 +1,4 @@
-import type { DriverLicenseRule } from './driver-license-rule.type.ts';
+import type { DriverLicenseRule } from '../types/driver-license-rule.type.ts';
 import {
     britishDriverLicenseChecks,
     ontarioDriverLicenseChecks,
@@ -741,6 +741,3 @@ export const DRIVER_LICENSE_RULES = {
         sources: ['https://mvr.brbpublications.com/license-formats'],
     },
 } as const satisfies Readonly<Record<string, DriverLicenseRule>>;
-
-/** Exact country or qualified issuing-jurisdiction codes with an implemented licence profile. */
-export type DriverLicenseJurisdiction = keyof typeof DRIVER_LICENSE_RULES;

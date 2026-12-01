@@ -1,4 +1,4 @@
-import type { VatCountry } from './vat-countries.type.ts';
+import type { VatCountry } from '../types/vat-countries.type.ts';
 
 /** Recognized identifier prefixes; ISO country codes alone do not authorize prefixes. */
 export const VAT_PREFIXES = {
@@ -34,6 +34,3 @@ export const VAT_PREFIXES = {
     SK: 'SK',
     XI: 'GB',
 } as const satisfies Record<string, VatCountry>;
-
-/** Union of recognized, case-sensitive prefixes, including the three-letter CHE. */
-export type VatPrefix = keyof typeof VAT_PREFIXES;

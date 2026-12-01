@@ -1,8 +1,4 @@
-/** Options for character values and decimal digit reduction of weighted products. */
-export type WeightedModulusOptions = {
-    readonly alphabet?: string;
-    readonly digitSum?: boolean;
-};
+import type { WeightedModulusOptions } from '../../types/weighted-modulus-options.type.ts';
 
 /**
  * Computes a weighted character sum modulo a small positive integer.

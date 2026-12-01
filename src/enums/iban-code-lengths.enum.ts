@@ -89,5 +89,3 @@ export const IBAN_CODE_LENGTHS = {
     XK: 20,
     YE: 30,
 } as const;
-
-export type IbanCode = keyof typeof IBAN_CODE_LENGTHS;

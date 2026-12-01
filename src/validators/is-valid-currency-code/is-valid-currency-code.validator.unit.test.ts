@@ -4,7 +4,8 @@ import {
     type CurrencyCode as PublicCurrencyCode,
     isValidCurrencyCode as publicIsValidCurrencyCode,
 } from '../../../index.ts';
-import { CURRENCY_CODES, type CurrencyCode } from '../../enums/currency-codes.type.ts';
+import { CURRENCY_CODES } from '../../enums/currency-codes.enum.ts';
+import type { CurrencyCode } from '../../types/currency-codes.type.ts';
 import { isValidCurrencyCode } from './is-valid-currency-code.validator.ts';
 
 describe('isValidCurrencyCode', () => {

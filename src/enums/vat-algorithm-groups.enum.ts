@@ -1,4 +1,4 @@
-import type { VatCountry } from './vat-countries.type.ts';
+import type { VatCountry } from '../types/vat-countries.type.ts';
 
 /** Mathematical families for the selected national schemes, not a support guarantee. */
 export const VAT_ALGORITHM_GROUPS = {
@@ -186,6 +186,3 @@ export const VAT_ALGORITHM_GROUPS = {
         'ZW',
     ],
 } as const satisfies Record<string, readonly VatCountry[]>;
-
-/** Union of the documented checksum family names. */
-export type VatAlgorithmGroup = keyof typeof VAT_ALGORITHM_GROUPS;

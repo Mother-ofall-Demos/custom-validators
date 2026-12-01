@@ -178,5 +178,3 @@ export const CURRENCY_CODES = [
     'ZMW',
     'ZWG',
 ] as const;
-
-export type CurrencyCode = (typeof CURRENCY_CODES)[number];

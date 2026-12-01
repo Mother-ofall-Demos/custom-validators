@@ -1,6 +1,6 @@
-import { PASSPORT_COUNTRIES } from '../../enums/passport-countries.type.ts';
-import { NATIONAL_ID_COUNTRY_RULES } from '../../enums/national-id-country-rules.type.ts';
-import type { NationalIdCoverage } from '../../enums/national-id-coverage.type.ts';
+import { PASSPORT_COUNTRIES } from '../../enums/passport-countries.enum.ts';
+import { NATIONAL_ID_COUNTRY_RULES } from '../../enums/national-id-country-rules.enum.ts';
+import type { NationalIdCoverage } from '../../types/national-id-coverage.type.ts';
 
 /**
  * Reports implementation coverage for an exact uppercase ISO 3166-1 alpha-2 code.

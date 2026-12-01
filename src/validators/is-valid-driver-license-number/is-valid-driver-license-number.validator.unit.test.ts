@@ -1,9 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import driverLicenseCases from '../../../test/driver-license-reference-cases.json' with { type: 'json' };
-import {
-    DRIVER_LICENSE_RULES,
-    type DriverLicenseJurisdiction,
-} from '../../enums/driver-license-rules.type.ts';
+import { DRIVER_LICENSE_RULES } from '../../enums/driver-license-rules.enum.ts';
+import type { DriverLicenseJurisdiction } from '../../types/driver-license-rules.type.ts';
 import {
     isValidDriverLicenseNumber as publicValidator,
     type DriverLicenseJurisdiction as PublicJurisdiction,

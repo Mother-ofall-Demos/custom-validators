@@ -1,5 +1,5 @@
-import { VAT_PREFIXES } from '../../enums/vat-prefixes.type.ts';
-import { validateVatCountryIdentifier } from '../../enums/vat-country-rules.type.ts';
+import { VAT_PREFIXES } from '../../enums/vat-prefixes.enum.ts';
+import { validateVatCountryIdentifier } from '../../utilities/vat-country-rules/vat-country-rules.utility.ts';
 
 const PREFIXES_BY_LENGTH = Object.entries(VAT_PREFIXES).sort(
     ([left], [right]) => right.length - left.length

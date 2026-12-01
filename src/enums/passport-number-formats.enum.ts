@@ -1,12 +1,5 @@
-import type { PassportCountry } from './passport-countries.type.ts';
-
-/** A documented national format profile; matching never confirms issuance or active status. */
-export type PassportNumberFormat = Readonly<{
-    pattern: RegExp;
-    scope: string;
-    sourceKind: 'authority' | 'reference' | 'mixed';
-    sources: readonly string[];
-}>;
+import type { PassportCountry } from '../types/passport-countries.type.ts';
+import type { PassportNumberFormat } from '../types/passport-number-formats.type.ts';
 
 /**
  * National format profiles reviewed on 2026-11-15. Missing countries use the

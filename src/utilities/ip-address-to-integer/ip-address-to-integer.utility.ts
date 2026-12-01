@@ -1,4 +1,4 @@
-import type { ParsedIpAddress } from '../../enums/parsed-ip-address.type.ts';
+import type { ParsedIpAddress } from '../../types/parsed-ip-address.type.ts';
 import { isValidIPv6 } from '../../validators/is-valid-ipv6/is-valid-ipv6.validator.ts';
 
 const DECIMAL_OCTET_REGEX = /^(?:0|[1-9][0-9]{0,2})$/;

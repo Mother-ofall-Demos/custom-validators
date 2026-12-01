@@ -1,8 +1,8 @@
 import nationalIdCases from '../../../test/national-id-reference-cases.json' with { type: 'json' };
-import { NATIONAL_ID_COUNTRY_RULES } from '../../enums/national-id-country-rules.type.ts';
-import type { NationalIdCoverage } from '../../enums/national-id-coverage.type.ts';
+import { NATIONAL_ID_COUNTRY_RULES } from '../../enums/national-id-country-rules.enum.ts';
+import type { NationalIdCoverage } from '../../types/national-id-coverage.type.ts';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { PASSPORT_COUNTRIES } from '../../enums/passport-countries.type.ts';
+import { PASSPORT_COUNTRIES } from '../../enums/passport-countries.enum.ts';
 import { getNationalIdCoverage, isValidNationalId } from './is-valid-national-id.validator.ts';
 import {
     getNationalIdCoverage as publicCoverage,
