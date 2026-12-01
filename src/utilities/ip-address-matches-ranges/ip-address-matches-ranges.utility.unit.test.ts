@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import type { IpAddressRange } from '../../enums/ip-address-range.type.ts';
+import type { IpAddressRange } from '../../types/ip-address-range.type.ts';
 import { ipAddressMatchesRanges } from './ip-address-matches-ranges.utility.ts';
 
 describe('ipAddressMatchesRanges', () => {

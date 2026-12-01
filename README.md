@@ -565,6 +565,11 @@ or verifying releases. See the [API reference](docs/API.md#isvalidsemver) for th
 Use the Node.js version in `.nvmrc` (`nvm use`), then install dependencies with `npm ci`.
 Development requires Node.js 22.12 or later in the 22.x release line, or Node.js 24.x.
 
+Runtime constant objects, profile registries, and types derived from those objects belong
+together in `src/enums/*.enum.ts`. Independent type aliases and interfaces belong in
+`src/types/*.type.ts`.
+Keep executable helpers in `src/utilities/` and import public APIs from the package entry point.
+
 ## Unit tests
 
 Place every implementation and its unit test together inside `src/`. Only files matching
@@ -573,8 +578,9 @@ Place every implementation and its unit test together inside `src/`. Only files 
 ```text
 src/
     validators/
-        is-valid-luhn.ts
-        is-valid-luhn.unit.test.ts
+        is-valid-luhn/
+            is-valid-luhn.validator.ts
+            is-valid-luhn.validator.unit.test.ts
 ```
 
 Import test APIs explicitly from `vitest`. Import the function from its neighboring source file;
@@ -583,7 +589,7 @@ the TypeScript configuration supports `.ts` import extensions. For example, once
 
 ```ts
 import { describe, expect, it } from 'vitest';
-import { isValidLuhn } from './is-valid-luhn.ts';
+import { isValidLuhn } from './is-valid-luhn.validator.ts';
 
 describe('isValidLuhn', () => {
     it.each([

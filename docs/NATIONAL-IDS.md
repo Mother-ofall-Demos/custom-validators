@@ -5,7 +5,7 @@ using built-ins and internal utilities. It does not establish issuance, registra
 nationality, ownership, document expiry or current validity.
 
 The review accounts for **all 249 assigned ISO 3166-1 alpha-2 codes**, excluding the `XK`
-extension in the existing [country inventory](../src/enums/passport-countries.type.ts).
+extension in the existing [country inventory](../src/enums/passport-countries.enum.ts).
 The inventory is also cross-referenced by [UN M49](https://unstats.un.org/unsd/methodology/m49/overview/).
 Sources were reviewed on **19 November 2026**. There are **182 partial entries** and
 **67 unsupported entries**. No country is currently classified as completely `supported`
@@ -3190,7 +3190,7 @@ Initial review query: `Samoa (western) national identity identification card num
 
 ## Maintenance
 
-The internal [profile registry](../src/enums/national-id-country-rules.type.ts) retains each
+The internal [profile registry](../src/enums/national-id-country-rules.enum.ts) retains each
 identifier, exact expression, validation category, scope and sources. Algorithms live in
 [internal utilities](API.md#national-id-scheme-checks), and only the validator, coverage helper
 and coverage type are public. Add verified source/scope notes and behavioral fixtures together

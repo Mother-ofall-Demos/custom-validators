@@ -3,6 +3,11 @@
 This reference describes the functions and related exports implemented in
 `@mother-ofall-demos/custom-validators`. All functions are synchronous.
 
+Runtime constant objects, registries, and types derived from those objects are defined together
+in `src/enums/*.enum.ts`. Independent type aliases and interfaces are defined in
+`src/types/*.type.ts`. Executable helpers live in
+`src/utilities/`. Public imports continue to use the package entry point.
+
 ## Public exports
 
 Import public validators, constants, and types from the package entry point:
@@ -169,7 +174,7 @@ The result does not guarantee safe-integer precision. Integers outside the safe 
 return `true`, and floating-point rounding may already have occurred before the call. Use
 `Number.isSafeInteger` when safe-integer precision is required.
 
-[Source](../src/validators/is-integer/is-integer.ts)
+[Source](../src/validators/is-integer/is-integer.validator.ts)
 
 ## isValidPercentage
 
@@ -240,8 +245,8 @@ isValidPercentage(50, openRange); // true
 isValidPercentage(10, openRange); // false
 ```
 
-[Source](../src/validators/is-valid-percent/is-valid-percent.ts),
-[options type](../src/enums/percent-options.type.ts).
+[Source](../src/validators/is-valid-percent/is-valid-percent.validator.ts),
+[options type](../src/types/percent-options.type.ts).
 
 ## isValidCreditCardNumber
 
@@ -278,7 +283,7 @@ isValidCreditCardNumber('0000000000000000'); // true: satisfies Luhn
 Numbers with any digit count other than 16 are rejected even if their checksum is valid.
 The function does not check issuer prefixes, card issuance, expiration, or usability.
 
-[Source](../src/validators/is-valid-credit-card-number/is-valid-credit-card-number.ts)
+[Source](../src/validators/is-valid-credit-card-number/is-valid-credit-card-number.validator.ts)
 
 ## isValidCardExpiry
 
@@ -349,7 +354,7 @@ isValidCardExpiry('11/30');
 Calendar-date validation reuses the internal `isValidDateParts` helper described under
 [national checksum utilities and date parts](#national-checksum-utilities-and-date-parts).
 
-[Source](../src/validators/is-valid-card-expiry/is-valid-card-expiry.ts)
+[Source](../src/validators/is-valid-card-expiry/is-valid-card-expiry.validator.ts)
 
 ## isValidIban
 
@@ -395,7 +400,7 @@ Supported codes and lengths come from the bundled `IBAN_CODE_LENGTHS` object. Th
 does not enforce country-specific bank/account character patterns or domestic checksums, and
 does not confirm that a bank account exists.
 
-[Source](../src/validators/is-valid-iban/is-valid-iban.ts)
+[Source](../src/validators/is-valid-iban/is-valid-iban.validator.ts)
 
 ## isValidIbanCountryCode
 
@@ -431,7 +436,7 @@ It does not validate a complete IBAN's length or checksum, or confirm that an ac
 Use `isValidIban` to check a complete IBAN; that validator normalizes its input before calling
 this function.
 
-[Source](../src/validators/is-valid-iban-country-code/is-valid-iban-country-code.ts)
+[Source](../src/validators/is-valid-iban-country-code/is-valid-iban-country-code.validator.ts)
 
 ## isValidBic
 
@@ -480,7 +485,7 @@ Country support is delegated to `isValidIbanCountryCode` and follows the bundled
 Bank codes may contain digits. These checks do not verify BIC registration, institution
 existence, or availability.
 
-[Source](../src/validators/is-valid-bic/is-valid-bic.ts)
+[Source](../src/validators/is-valid-bic/is-valid-bic.validator.ts)
 
 ## isValidVat
 
@@ -533,7 +538,7 @@ registration, active status, issuance, or intra-community authorization. The cur
 signature cannot select most domestic schemes; an explicit-country API would be a separate
 future extension. Internal national helpers are not consumer APIs.
 
-[Source](../src/validators/is-valid-vat/is-valid-vat.ts)
+[Source](../src/validators/is-valid-vat/is-valid-vat.validator.ts)
 
 ## VAT registries
 
@@ -563,9 +568,9 @@ exhaustive, unique country membership and its agreement with the inverse lookup.
 are readonly in TypeScript but are not frozen at runtime; consumers must not mutate them.
 
 The internal `VAT_SHARED_JURISDICTIONS` mapping preserves `IM → GB` and `MC → FR`; it does
-not authorize those ISO prefixes or establish registration status. Its existing filename
-`vat-shared-juristriction.type.ts` is retained for compatibility. See [VAT.md](VAT.md) for
-classification corrections and support status.
+not authorize those ISO prefixes or establish registration status. The
+[mapping filename](../src/enums/vat-shared-juristriction.enum.ts) retains the historical
+`juristriction` spelling. See [VAT.md](VAT.md) for classification corrections and support status.
 
 ## IBAN_CODE_LENGTHS
 
@@ -585,7 +590,7 @@ Object.keys(IBAN_CODE_LENGTHS); // All supported codes
 The declaration uses `as const`, preserving readonly properties and literal lengths in
 TypeScript. Treat the object as read-only; it is not frozen at runtime.
 
-The complete mapping is maintained in the [source](../src/enums/iban-code-lengths.type.ts).
+The complete mapping is maintained in the [source](../src/enums/iban-code-lengths.enum.ts).
 
 ## IbanCode
 
@@ -603,7 +608,7 @@ const expectedLength = IBAN_CODE_LENGTHS[code]; // 27
 // const unsupportedCode: IbanCode = 'ZZ'; // TypeScript error
 ```
 
-[Source](../src/enums/iban-code-lengths.type.ts)
+[Source](../src/enums/iban-code-lengths.enum.ts)
 
 ## isValidGreekAfm
 
@@ -636,7 +641,7 @@ isValidGreekAfm('000000000'); // false
 Its optional `GR` and case-insensitive prefixes are specific to this AFM function;
 `isValidVat` retains its stricter recognized-prefix contract.
 
-[Source](../src/validators/is-valid-greek-afm/is-valid-greek-afm.ts)
+[Source](../src/validators/is-valid-greek-afm/is-valid-greek-afm.validator.ts)
 
 ## isValidGreekAmka
 
@@ -696,7 +701,7 @@ The [Hellenic Data Protection Authority's description](https://www.dpa.gr/sites/
 fixture appears in [python-stdnum's AMKA examples](https://arthurdejong.org/python-stdnum/doc/1.20/stdnum.gr.amka).
 The colocated tests also use synthetic calendar and checksum cases without claiming assignment.
 
-[Source](../src/validators/is-valid-greek-amka/is-valid-greek-amka.ts)
+[Source](../src/validators/is-valid-greek-amka/is-valid-greek-amka.validator.ts)
 
 ## isValidUsSsn
 
@@ -757,7 +762,7 @@ This checks local structure and exclusions only. No checksum or registry lookup 
 Passing does not confirm issuance, historical allocation, the holder's identity, or active
 status.
 
-[Source](../src/validators/is-valid-usssn/is-valid-usssn.ts)
+[Source](../src/validators/is-valid-usssn/is-valid-usssn.validator.ts)
 
 ## National ID validation
 
@@ -808,7 +813,7 @@ and AMKA are rejected by this API. Modern Korean RRNs and Denmark's CPR must not
 be rejected using their historical checksum rules. See the
 [country formats, exact check limits, source links and 249-code table](NATIONAL-IDS.md).
 
-[Source](../src/validators/is-valid-national-id/is-valid-national-id.ts)
+[Source](../src/validators/is-valid-national-id/is-valid-national-id.validator.ts)
 
 ## isValidDriverLicenseNumber
 
@@ -870,9 +875,9 @@ The internal `DriverLicenseRule` type records the name, static expression, optio
 check, scope and sources. `DRIVER_LICENSE_RULES` is internal; only the validator and jurisdiction
 type are public. Readonly TypeScript definitions do not freeze registry objects at runtime.
 
-[Validator](../src/validators/is-valid-driver-license-number/is-valid-driver-license-number.ts),
-[profile registry and jurisdiction type](../src/enums/driver-license-rules.type.ts),
-[rule type](../src/enums/driver-license-rule.type.ts).
+[Validator](../src/validators/is-valid-driver-license-number/is-valid-driver-license-number.validator.ts),
+[profile registry and jurisdiction type](../src/enums/driver-license-rules.enum.ts),
+[rule type](../src/types/driver-license-rule.type.ts).
 
 ## isValidPassportNumber
 
@@ -929,7 +934,7 @@ isValidPassportNumber('A12345678', 'ZZ'); // false: unknown code
 isValidPassportNumber('', 'US'); // false
 ```
 
-[Source](../src/validators/is-valid-passport-number/is-valid-passport-number.ts)
+[Source](../src/validators/is-valid-passport-number/is-valid-passport-number.validator.ts)
 
 ## Passport countries
 
@@ -951,7 +956,7 @@ const country: PassportCountry = 'CA';
 The type is erased at runtime. Treat the object as read-only; `as const` does not freeze it.
 The [coverage reference](PASSPORTS.md) lists all entries and records the inventory source.
 
-[Source](../src/enums/passport-countries.type.ts)
+[Inventory and country type](../src/enums/passport-countries.enum.ts).
 
 ## Passport number formats
 
@@ -975,7 +980,8 @@ the remaining profiles, their qualifications, and the date of review.
 Treat the mapping, entries, and RegExp objects as read-only. The declaration's readonly typing
 does not freeze them at runtime. The package does not fetch updates or perform remote checks.
 
-[Source](../src/enums/passport-number-formats.type.ts)
+[Profiles](../src/enums/passport-number-formats.enum.ts),
+[profile type](../src/types/passport-number-formats.type.ts).
 
 ## isValidIsin
 
@@ -1013,7 +1019,7 @@ format/checksum check. Published positive fixtures come from
 and [country-spanning regression data](https://github.com/arthurdejong/python-stdnum/blob/master/tests/test_isin.doctest).
 Synthetic boundary checks are identified explicitly in the colocated unit tests.
 
-[Source](../src/validators/is-valid-isin/is-valid-isin.ts)
+[Source](../src/validators/is-valid-isin/is-valid-isin.validator.ts)
 
 ## isValidCusip
 
@@ -1064,7 +1070,7 @@ are cross-checked against the original
 and [SIFMA's published identifiers](https://www.sifma.org/wp-content/uploads/2017/10/Reg-SCI-Playbook-2017.pdf.pdf).
 Colocated tests explicitly distinguish synthetic arithmetic boundaries from published codes.
 
-[Source](../src/validators/is-valid-cusip/is-valid-cusip.ts)
+[Source](../src/validators/is-valid-cusip/is-valid-cusip.validator.ts)
 
 ## isValidAbaRouting
 
@@ -1115,7 +1121,7 @@ assignment, institution existence, active status, or payment-network eligibility
 string and other synthetic checksum-valid values pass; a successful result does not establish
 that the routing number can be used for a payment.
 
-[Source](../src/validators/is-valid-aba-routing/is-valid-aba-routing.ts)
+[Source](../src/validators/is-valid-aba-routing/is-valid-aba-routing.validator.ts)
 
 ## isValidImei
 
@@ -1162,7 +1168,7 @@ isValidImei('000000000000000'); // true: synthetic checksum example
 isValidImei(''); // false
 ```
 
-[Source](../src/validators/is-valid-imei/is-valid-imei.ts)
+[Source](../src/validators/is-valid-imei/is-valid-imei.validator.ts)
 
 ## isValidVin
 
@@ -1220,7 +1226,7 @@ isValidVin('00000000000000000'); // true: synthetic checksum example
 isValidVin(''); // false
 ```
 
-[Source](../src/validators/is-valid-vin/is-valid-vin.ts)
+[Source](../src/validators/is-valid-vin/is-valid-vin.validator.ts)
 
 ## isValidLei
 
@@ -1271,7 +1277,7 @@ isValidLei('00000000000000000000'); // false: remainder is zero
 isValidLei(''); // false
 ```
 
-[Source](../src/validators/is-valid-lei/is-valid-lei.ts)
+[Source](../src/validators/is-valid-lei/is-valid-lei.validator.ts)
 
 ## isValidIPv4
 
@@ -1324,7 +1330,7 @@ isValidIPv4('１.2.3.4'); // false: full-width digit
 isValidIPv4(''); // false
 ```
 
-[Source](../src/validators/is-valid-ipv4/is-valid-ipv4.ts)
+[Source](../src/validators/is-valid-ipv4/is-valid-ipv4.validator.ts)
 
 ## isValidIPv6
 
@@ -1388,7 +1394,7 @@ isValidIPv6(' ::1 '); // false: no whitespace trimming
 isValidIPv6(''); // false
 ```
 
-[Source](../src/validators/is-valid-ipv6/is-valid-ipv6.ts)
+[Source](../src/validators/is-valid-ipv6/is-valid-ipv6.validator.ts)
 
 ## isValidPrivateIp
 
@@ -1465,7 +1471,7 @@ isValidPrivateIp('192.168.1.1/24'); // false: CIDR suffix
 isValidPrivateIp(''); // false
 ```
 
-[Source](../src/validators/is-valid-private-ip/is-valid-private-ip.ts)
+[Source](../src/validators/is-valid-private-ip/is-valid-private-ip.validator.ts)
 
 ## isValidPublicIp
 
@@ -1506,7 +1512,7 @@ The full exclusion set is:
 IPv6 must belong to one of the 34 bundled regional-registry allocations from the
 [IANA global-unicast allocation registry](https://www.iana.org/assignments/ipv6-unicast-address-assignments/).
 Their complete CIDRs and numeric profiles are in the
-[internal range data](../src/enums/public-ip-ranges.type.ts). Unlisted/reserved space is
+[internal range data](../src/enums/public-ip-ranges.enum.ts). Unlisted/reserved space is
 excluded, including holes within `2000::/3`, returned 6bone space and future-use blocks.
 Inside these allocations, `2001:db8::/32` and `2620:4f:8000::/48` are also excluded.
 All other entries in the
@@ -1565,7 +1571,7 @@ isValidPublicIp('2001:4860::1%eth0'); // false: zone identifier
 isValidPublicIp(''); // false
 ```
 
-[Source](../src/validators/is-valid-public-ip/is-valid-public-ip.ts)
+[Source](../src/validators/is-valid-public-ip/is-valid-public-ip.validator.ts)
 
 ## isValidMacAddress
 
@@ -1602,7 +1608,7 @@ isValidMacAddress('02:1a-2b:3c:4d:5e'); // false
 isValidMacAddress('02:1a:2b:ff:fe:3c:4d:5e'); // false
 ```
 
-[Source](../src/validators/is-valid-mac-address/is-valid-mac-address.ts)
+[Source](../src/validators/is-valid-mac-address/is-valid-mac-address.validator.ts)
 
 ## isValidCidr
 
@@ -1662,7 +1668,7 @@ isValidCidr('192.0.2.1'); // false: missing slash and prefix
 isValidCidr('192.0.2.1/24/1'); // false: repeated slash
 ```
 
-[Source](../src/validators/is-valid-cidr/is-valid-cidr.ts)
+[Source](../src/validators/is-valid-cidr/is-valid-cidr.validator.ts)
 
 ## isValidDomainName
 
@@ -1729,7 +1735,7 @@ isValidDomainName('localhost'); // false: single label
 isValidDomainName(''); // false
 ```
 
-[Source](../src/validators/is-valid-domain-name/is-valid-domain-name.ts)
+[Source](../src/validators/is-valid-domain-name/is-valid-domain-name.validator.ts)
 
 ## isValidDomainNameExtension
 
@@ -1773,7 +1779,7 @@ isValidDomainNameExtension('invalid'); // false: not in the bundled list
 isValidDomainNameExtension(''); // false
 ```
 
-[Source](../src/validators/is-valid-domain-name-extension/is-valid-domain-name-extension.ts)
+[Source](../src/validators/is-valid-domain-name-extension/is-valid-domain-name-extension.validator.ts)
 
 ## DOMAIN_NAMES_EXTENSIONS
 
@@ -1796,7 +1802,7 @@ DOMAIN_NAMES_EXTENSIONS.includes('.com'); // false: entries have no leading dot
 Its type is `string[]`; it is mutable and is not frozen at runtime. Treat it as read-only:
 changes to its contents affect subsequent validator lookups.
 
-[Source](../src/enums/domain-names-extensions.type.ts)
+[Source](../src/enums/domain-names-extensions.enum.ts)
 
 ## DomainNamesExtensions
 
@@ -1809,7 +1815,7 @@ alias is `string`, rather than a literal union of supported extensions. Assignin
 to this type does not establish membership in the bundled list; use `isValidDomainName`
 to check a complete domain name.
 
-[Source](../src/enums/domain-names-extensions.type.ts)
+[Source](../src/enums/domain-names-extensions.enum.ts)
 
 ## isValidUrl
 
@@ -1872,7 +1878,7 @@ isValidUrl('https://example.com:65536'); // false: port out of range
 isValidUrl(' https://example.com '); // false: whitespace is not trimmed
 ```
 
-[Source](../src/validators/is-valid-url/is-valid-url.ts)
+[Source](../src/validators/is-valid-url/is-valid-url.validator.ts)
 
 ## isValidCorsOrigin
 
@@ -1911,7 +1917,7 @@ isValidCorsOrigin('https://example.com:'); // false
 isValidCorsOrigin('https://example.com:65536'); // false
 ```
 
-[Source](../src/validators/is-valid-cors-origin/is-valid-cors-origin.ts)
+[Source](../src/validators/is-valid-cors-origin/is-valid-cors-origin.validator.ts)
 
 ## isValidPort
 
@@ -1969,7 +1975,7 @@ isValidPort(49152, 'dynamic'); // true
 isValidPort(80, 'dynamic'); // false: below the dynamic-port range
 ```
 
-[Source](../src/validators/is-valid-port/is-valid-port.ts)
+[Source](../src/validators/is-valid-port/is-valid-port.validator.ts)
 
 ## isValidUuid
 
@@ -2021,7 +2027,7 @@ isValidUuid(' 12345678-1234-4234-8234-123456789abc '); // false: no trimming
 isValidUuid(''); // false
 ```
 
-[Source](../src/validators/is-valid-uuid/is-valid-uuid.ts)
+[Source](../src/validators/is-valid-uuid/is-valid-uuid.validator.ts)
 
 ## isValidHostname
 
@@ -2081,7 +2087,7 @@ isValidHostname(' localhost '); // false: no whitespace trimming
 isValidHostname(''); // false
 ```
 
-[Source](../src/validators/is-valid-hostname/is-valid-hostname.ts)
+[Source](../src/validators/is-valid-hostname/is-valid-hostname.validator.ts)
 
 ## isValidSemver
 
@@ -2129,7 +2135,7 @@ isValidSemver('1.2.3 '); // false: no trimming
 isValidSemver(''); // false
 ```
 
-[Source](../src/validators/is-valid-semver/is-valid-semver.ts)
+[Source](../src/validators/is-valid-semver/is-valid-semver.validator.ts)
 
 ## isValidCoordinates
 
@@ -2179,7 +2185,7 @@ isValidCoordinates(NaN, 0); // false
 isValidCoordinates(0, Infinity); // false
 ```
 
-[Source](../src/validators/is-valid-coordinates/is-valid-coordinates.ts)
+[Source](../src/validators/is-valid-coordinates/is-valid-coordinates.validator.ts)
 
 ## isValidCurrencyCode
 
@@ -2232,7 +2238,7 @@ Uppercase the input explicitly when an uppercase value is needed.
 This checks the bundled list without querying a live registry. It does not establish current
 legal-tender status or acceptance by a payment service.
 
-[Source](../src/validators/is-valid-currency-code/is-valid-currency-code.ts)
+[Source](../src/validators/is-valid-currency-code/is-valid-currency-code.validator.ts)
 
 ## CURRENCY_CODES
 
@@ -2252,7 +2258,7 @@ The declaration uses `as const`, giving the array readonly tuple typing with lit
 Treat it as read-only; it is not frozen at runtime. The list is bundled with the package and
 is not refreshed from a registry during validation.
 
-The complete list is maintained in the [source](../src/enums/currency-codes.type.ts).
+The complete list is maintained in the [source](../src/enums/currency-codes.enum.ts).
 
 ## CurrencyCode
 
@@ -2274,7 +2280,7 @@ const specialCode: CurrencyCode = 'XAU';
 // const unlistedCode: CurrencyCode = 'ZZZ'; // TypeScript error
 ```
 
-[Source](../src/enums/currency-codes.type.ts)
+[Source](../src/enums/currency-codes.enum.ts)
 
 ## Internal utilities
 
@@ -2345,8 +2351,8 @@ ipAddressMatchesRanges(0n, []); // false
 ```
 
 The range type, matcher and public-IP policy data remain internal package implementation
-details. See the [range type](../src/enums/ip-address-range.type.ts),
-[policy data](../src/enums/public-ip-ranges.type.ts), and
+details. See the [range type](../src/types/ip-address-range.type.ts),
+[policy data](../src/enums/public-ip-ranges.enum.ts), and
 [matcher source](../src/utilities/ip-address-matches-ranges/ip-address-matches-ranges.utility.ts).
 
 ### ipAddressToInteger
@@ -2388,7 +2394,7 @@ ipAddressToInteger('fd00::1%eth0'); // undefined
 ```
 
 [Source](../src/utilities/ip-address-to-integer/ip-address-to-integer.utility.ts) ·
-[Internal type](../src/enums/parsed-ip-address.type.ts)
+[Internal type](../src/types/parsed-ip-address.type.ts)
 
 ### urlHostnameChecks
 
@@ -2565,7 +2571,8 @@ weightedModulus('99', [4, 2], 10, { digitSum: true }); // 8
 weightedModulus('', [], 11); // NaN
 ```
 
-[Source](../src/utilities/weighted-modulus/weighted-modulus.utility.ts)
+[Source](../src/utilities/weighted-modulus/weighted-modulus.utility.ts),
+[options type](../src/types/weighted-modulus-options.type.ts).
 
 ### luhnChecksum and luhnCheckDigit
 
@@ -2675,6 +2682,12 @@ registration. No normalization, current-clock lookup or network access is perfor
 | `russianInnChecksum`    | 10/12 digits; one company or two personal MOD 11 controls.                                                               |
 | `turkishVknChecksum`    | Ten digits; offset/power-of-two transformation with MOD 9/10.                                                            |
 | `koreanBrnChecksum`     | Ten digits; weighted MOD 10 with the ninth-position carry. Office/type restrictions belong to the caller.                |
+| `britishVatChecksum`    | Format-checked standard/branch VAT or extended GD/HA identifier; MOD 97 and scheme ranges. Short GD/HA identifiers fail. |
+| `belarusUnpChecksum`    | Nine-character numeric or Latin-transliterated personal UNP; weighted MOD 11 with the personal-letter mapping.           |
+| `mexicanRfcChecksum`    | Complete 12/13-character ASCII RFC; Gregorian date and final MOD 11 control.                                             |
+| `singaporeUenChecksum`  | Format-checked ROB, ROC, or other-entity UEN; the applicable weighted MOD 11 control letter.                             |
+| `salvadoranNitChecksum` | Fourteen digits starting with 0, 1, or 9; legacy/current weights selected by the serial.                                 |
+| `taiwanUbnChecksum`     | Eight digits; MOD 5 digit sum and the seventh-digit-seven carry variant.                                                 |
 
 ```ts
 brazilianCnpjChecksum('12ABC34501DE35'); // true
@@ -2683,6 +2696,41 @@ brazilianCnpjChecksum('12ABC34501DE36'); // false
 
 [Source and individual JSDoc](../src/utilities/vat-checksums/vat-checksums.utility.ts).
 See [VAT.md](VAT.md) for all scheme variants and algorithm references.
+
+### VAT rule factories
+
+```ts
+function weightedRule(
+    format: RegExp,
+    weights: readonly number[],
+    modulus: number,
+    expected?: number
+): VatCountryRule;
+function checkDigitRule(
+    format: RegExp,
+    weights: readonly number[],
+    modulus: number,
+    characters: string,
+    options?: WeightedModulusOptions
+): VatCountryRule;
+```
+
+These internal factories return a format expression and a pure checksum callback.
+`weightedRule` compares the weighted residue with `expected`, defaulting to zero.
+`checkDigitRule` compares the final character with the residue-indexed `characters` mapping;
+`options` defaults to an empty object. Neither factory normalizes or validates its parameters.
+Callers must supply anchored formats and enforce them before invoking the callbacks, following
+the preconditions of `weightedModulus`. Missing required runtime string operations can throw
+`TypeError` when a callback runs.
+
+```ts
+weightedRule(/^[0-9]{3}$/, [1, 1, 1], 10).checksum('127'); // true
+checkDigitRule(/^[0-9]{3}$/, [1, 1], 10, '0987654321').checksum('128'); // false
+```
+
+[Factories](../src/utilities/vat-checksums/vat-checksums.utility.ts),
+[rule and strategy types](../src/types/vat-country-rules.type.ts),
+[shared checksum parameters](../src/enums/vat-checksum-parameters.enum.ts).
 
 ### isValidDateParts
 
@@ -2787,8 +2835,8 @@ source URLs. `semantic` denotes encoded-field checks and may also include a chec
 the exact profile. `NATIONAL_ID_COUNTRY_RULES` holds these definitions and is not a public
 package export. Readonly TypeScript properties do not freeze the objects at runtime.
 
-[Rule type](../src/enums/national-id-rule.type.ts),
-[registry](../src/enums/national-id-country-rules.type.ts).
+[Rule type](../src/types/national-id-rule.type.ts),
+[registry](../src/enums/national-id-country-rules.enum.ts).
 
 ### verhoeffChecksum
 
@@ -2838,9 +2886,11 @@ schemes. It is not exported as a consumer country-argument API and does not add 
 Some selected national equivalents are different from VAT registration numbers; consult
 the [scheme matrix](VAT.md) before interpreting a result.
 
-The private `weightedRule` and `checkDigitRule` factories build static configurations for
+The internal `weightedRule` and `checkDigitRule` factories build static configurations for
 direct residues or mapped trailing control characters. Named country-specific callbacks
 handle the GB, BY, MX, SG, SV and TW exceptions. Input format checking precedes those callbacks;
 their JSDoc describes unchecked preconditions and examples.
 
-[Source](../src/enums/vat-country-rules.type.ts)
+[Strategy functions](../src/utilities/vat-country-rules/vat-country-rules.utility.ts),
+[rule registry](../src/enums/vat-country-rules.enum.ts),
+[rule and strategy types](../src/types/vat-country-rules.type.ts).
