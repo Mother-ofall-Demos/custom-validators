@@ -3,8 +3,9 @@
 This reference describes the functions and related exports implemented in
 `@mother-ofall-demos/custom-validators`. All functions are synchronous.
 
-Runtime constant objects and registries are defined in `src/enums/*.enum.ts`; type aliases
-and interfaces are defined separately in `src/types/*.type.ts`. Executable helpers live in
+Runtime constant objects, registries, and types derived from those objects are defined together
+in `src/enums/*.enum.ts`. Independent type aliases and interfaces are defined in
+`src/types/*.type.ts`. Executable helpers live in
 `src/utilities/`. Public imports continue to use the package entry point.
 
 ## Public exports
@@ -607,7 +608,7 @@ const expectedLength = IBAN_CODE_LENGTHS[code]; // 27
 // const unsupportedCode: IbanCode = 'ZZ'; // TypeScript error
 ```
 
-[Source](../src/types/iban-code-lengths.type.ts)
+[Source](../src/enums/iban-code-lengths.enum.ts)
 
 ## isValidGreekAfm
 
@@ -875,8 +876,7 @@ check, scope and sources. `DRIVER_LICENSE_RULES` is internal; only the validator
 type are public. Readonly TypeScript definitions do not freeze registry objects at runtime.
 
 [Validator](../src/validators/is-valid-driver-license-number/is-valid-driver-license-number.validator.ts),
-[profile registry](../src/enums/driver-license-rules.enum.ts),
-[jurisdiction type](../src/types/driver-license-rules.type.ts),
+[profile registry and jurisdiction type](../src/enums/driver-license-rules.enum.ts),
 [rule type](../src/types/driver-license-rule.type.ts).
 
 ## isValidPassportNumber
@@ -956,8 +956,7 @@ const country: PassportCountry = 'CA';
 The type is erased at runtime. Treat the object as read-only; `as const` does not freeze it.
 The [coverage reference](PASSPORTS.md) lists all entries and records the inventory source.
 
-[Inventory](../src/enums/passport-countries.enum.ts),
-[country type](../src/types/passport-countries.type.ts).
+[Inventory and country type](../src/enums/passport-countries.enum.ts).
 
 ## Passport number formats
 
@@ -1816,7 +1815,7 @@ alias is `string`, rather than a literal union of supported extensions. Assignin
 to this type does not establish membership in the bundled list; use `isValidDomainName`
 to check a complete domain name.
 
-[Source](../src/types/domain-names-extensions.type.ts)
+[Source](../src/enums/domain-names-extensions.enum.ts)
 
 ## isValidUrl
 
@@ -2281,7 +2280,7 @@ const specialCode: CurrencyCode = 'XAU';
 // const unlistedCode: CurrencyCode = 'ZZZ'; // TypeScript error
 ```
 
-[Source](../src/types/currency-codes.type.ts)
+[Source](../src/enums/currency-codes.enum.ts)
 
 ## Internal utilities
 
