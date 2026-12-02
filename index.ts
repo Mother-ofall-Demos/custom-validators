@@ -1,4 +1,5 @@
 export { isInteger } from './src/validators/is-integer/is-integer.validator.ts';
+export { isSafeInteger } from './src/validators/is-safe-integer/is-safe-integer.validator.ts';
 export { isValidPercentage } from './src/validators/is-valid-percent/is-valid-percent.validator.ts';
 export type { PercentOptions } from './src/types/percent-options.type.ts';
 export { isValidCreditCardNumber } from './src/validators/is-valid-credit-card-number/is-valid-credit-card-number.validator.ts';
