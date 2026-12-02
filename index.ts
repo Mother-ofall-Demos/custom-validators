@@ -39,6 +39,7 @@ export { isValidUuid } from './src/validators/is-valid-uuid/is-valid-uuid.valida
 export { isValidHostname } from './src/validators/is-valid-hostname/is-valid-hostname.validator.ts';
 export { isValidSemver } from './src/validators/is-valid-semver/is-valid-semver.validator.ts';
 export { isValidCoordinates } from './src/validators/is-valid-coordinates/is-valid-coordinates.validator.ts';
+export { isMultipleOf } from './src/validators/is-multiple-of/is-multiple-of.validator.ts';
 
 // export the IBAN code lengths here
 export { IBAN_CODE_LENGTHS } from './src/enums/iban-code-lengths.enum.ts';

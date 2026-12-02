@@ -79,6 +79,30 @@ isSafeInteger(42n); // false
 NaN, infinities, boxed numbers, and other non-number inputs return `false`. The check uses
 the represented value and cannot detect rounding that happened before the call.
 
+### `isMultipleOf(value: number, multiple: number): boolean`
+
+Checks exact decimal divisibility between finite numbers, including negative and fractional
+divisors. Uses each number's shortest decimal spelling and integer arithmetic without tolerance.
+Both `0` and `-0` are multiples of any finite nonzero divisor. A divisor of `0` or `-0`
+always returns `false`, including when the value is zero.
+
+```ts
+import { isMultipleOf } from '@mother-ofall-demos/custom-validators';
+
+isMultipleOf(6, -3); // true
+isMultipleOf(0.3, 0.1); // true
+isMultipleOf(0.1 + 0.2, 0.1); // false: the value is 0.30000000000000004
+isMultipleOf(7, 3); // false
+isMultipleOf(0, 3); // true
+isMultipleOf(0, 0); // false
+isMultipleOf(0, Infinity); // false
+```
+
+Non-number runtime inputs, NaN and infinities return `false` without coercion. Rounding
+before the call cannot be recovered; unsafe integers also use their shortest decimal
+spelling, which may differ from the exact stored binary integer. See the
+[API reference](docs/API.md#ismultipleof) for the full decimal and precision policy.
+
 ### `isValidPercentage(value: number, options?: PercentOptions): boolean`
 
 Checks a finite numeric percentage, defaulting to the inclusive range 0–100. Decimals are
