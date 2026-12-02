@@ -119,6 +119,13 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
 - `isSafeInteger(value: unknown): boolean` follows `Number.isSafeInteger` without coercion.
   It accepts integer number primitives in the inclusive safe range, including `0` and `-0`,
   and returns a plain boolean. It checks the represented value after any prior rounding.
+- `isMultipleOf(value: number, multiple: number): boolean` checks exact divisibility of the
+  shortest decimal `toString()` spellings of two finite numbers using BigInt arithmetic,
+  without tolerance. Negative and fractional divisors are supported. A divisor of `0` or
+  `-0` always fails, including `(0, 0)`; zero values pass for finite nonzero divisors.
+  Non-number runtime arguments, NaN and infinities return `false` without coercion. Prior
+  rounding is not repaired: `(0.3, 0.1)` passes but `(0.1 + 0.2, 0.1)` fails. Unsafe integers
+  also use their shortest decimal spellings, which can differ from their exact binary values.
 - `isValidCreditCardNumber` and `isValidIban` accept strings. They remove every ASCII space and hyphen;
   tabs, newlines, nonbreaking spaces, Unicode dashes, and non-ASCII digits are rejected.
   They do not provide runtime type validation for non-string arguments.
