@@ -16,6 +16,7 @@ Import public validators, constants, and types from the package entry point:
 import {
     isInteger,
     isSafeInteger,
+    isMultipleOf,
     isValidPercentage,
     type PercentOptions,
     isValidCreditCardNumber,
@@ -72,6 +73,7 @@ import {
 | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | [`isInteger`](#isinteger)                                                                     | Check whether a value is an integer number.                     |
 | [`isSafeInteger`](#issafeinteger)                                                             | Check whether a value is an integer in the safe range.          |
+| [`isMultipleOf`](#ismultipleof)                                                               | Check exact decimal divisibility with a nonzero divisor.        |
 | [`isValidPercentage`, `PercentOptions`](#isValidPercentage)                                   | Check a numeric percentage against configurable bounds.         |
 | [`isValidCreditCardNumber`](#isvalidcreditcardnumber)                                         | Check a 16-digit card number using Luhn.                        |
 | [`isValidCardExpiry`](#isvalidcardexpiry)                                                     | Check a card expiry against an inclusive reference month.       |
@@ -127,6 +129,8 @@ from the package entry point. The package's export map does not expose utility s
 for other runtime types. `isValidCardExpiry` accepts strings or Dates. `isValidPort` expects
 a number and rejects non-number port values without coercion for supported range selectors.
 `isValidPercentage` expects a finite number and rejects non-number values or malformed options
+without coercion.
+`isMultipleOf` expects two finite numbers, rejecting non-number arguments and zero divisors
 without coercion.
 `isValidCoordinates` expects numeric latitude and longitude arguments without runtime type checks.
 `isValidPassportNumber`, `isValidNationalId`, `getNationalIdCoverage`,
@@ -220,6 +224,62 @@ rounding that happened before the call; for example, `1 + Number.EPSILON / 2` ro
 and passes.
 
 [Source](../src/validators/is-safe-integer/is-safe-integer.validator.ts)
+
+## isMultipleOf
+
+```ts
+function isMultipleOf(value: number, multiple: number): boolean;
+```
+
+Checks whether a finite number is an exact integer multiple of a finite, nonzero divisor.
+Positive, negative and fractional arguments are supported. Each number is interpreted as the
+exact decimal value of its shortest `Number.prototype.toString()` spelling, including scientific
+notation. Coefficients are scaled to a common power of ten and compared with BigInt arithmetic;
+there is no floating-point remainder, quotient rounding, or tolerance.
+
+| Parameter  | Type     | Description                                             |
+| ---------- | -------- | ------------------------------------------------------- |
+| `value`    | `number` | Finite numeric value whose divisibility is checked.     |
+| `multiple` | `number` | Finite, nonzero divisor; may be negative or fractional. |
+
+**Returns:** a plain boolean: `true` when the exact decimal quotient is an integer; otherwise,
+`false`. Both `0` and `-0` values pass for every finite nonzero divisor. A divisor of `0` or `-0`
+always fails, including `(0, 0)`. NaN, infinities, and non-number runtime inputs in either
+position fail without coercion, including numeric strings, bigints, boxed numbers, symbols,
+and missing arguments. No exceptions are intentionally thrown for invalid inputs.
+
+This decimal policy makes `(0.3, 0.1)` and `(1, 0.1)` pass despite binary floating-point
+remainders. It does not repair earlier arithmetic: `0.1 + 0.2` arrives as
+`0.30000000000000004` and is not an exact multiple of `0.1`. Numbers just above or below a
+multiple are rejected. All finite magnitudes are supported, including scientific notation,
+subnormal values and ratios whose JavaScript quotient would overflow or underflow.
+
+There is no safe-integer restriction, but precision may already have been lost before the call.
+The shortest decimal spelling of an unsafe integer can differ from its exact stored binary
+integer. For example, `1000000000000000100` is spelled as written but its stored integer is
+`1000000000000000128n`. This validator uses decimal `1000000000000000100`, so it is a multiple
+of `100`, but not of `16`. It consistently checks the decimal spelling rather than the exact
+binary expansion, source literal, or intended value. Strings and BigInt inputs are unsupported.
+
+```ts
+isMultipleOf(6, -3); // true
+isMultipleOf(-6, -3); // true
+isMultipleOf(7, 3); // false
+isMultipleOf(0.3, 0.1); // true
+isMultipleOf(1, 0.1); // true
+isMultipleOf(0.1 + 0.2, 0.1); // false
+isMultipleOf(0, -3); // true
+isMultipleOf(-0, 0.1); // true
+isMultipleOf(0, 0); // false
+isMultipleOf(6, -0); // false
+isMultipleOf(0, Infinity); // false
+isMultipleOf(NaN, 1); // false
+isMultipleOf(1e-323, Number.MIN_VALUE); // true: 1e-323 / 5e-324 = 2
+isMultipleOf(1e-308, 1e308); // false: no quotient underflow to zero
+isMultipleOf(1e308, 1e-308); // true: no quotient overflow
+```
+
+[Source](../src/validators/is-multiple-of/is-multiple-of.validator.ts)
 
 ## isValidPercentage
 
@@ -2331,6 +2391,33 @@ const specialCode: CurrencyCode = 'XAU';
 
 These functions support the validators inside this repository. Import them directly from their
 source files when working on the library, as shown below. They are not public package APIs.
+
+### numberToDecimalParts
+
+```ts
+function numberToDecimalParts(value: number): [coefficient: bigint, exponent: number];
+```
+
+Decomposes the shortest decimal `toString()` spelling of a finite number into a signed BigInt
+coefficient and an integer base-ten exponent. The returned pair represents
+`coefficient * 10 ** exponent` as an exact decimal, including scientific notation. It supports
+the entire finite number range; both `0` and `-0` become `[0n, 0]`. Used internally by
+`isMultipleOf` to avoid floating-point remainder errors and intermediate overflow or underflow.
+
+**Preconditions:** `value` must be a finite number. This utility does not validate runtime types
+or coerce arbitrary inputs. NaN and infinities cause the BigInt conversion to throw `SyntaxError`.
+It uses the decimal spelling, without reconstructing the exact binary expansion or recovering
+rounding that happened before the call; unsafe-integer precision is not guaranteed.
+
+```ts
+numberToDecimalParts(0.125); // [125n, -3]
+numberToDecimalParts(-1.25e21); // [-125n, 19]
+numberToDecimalParts(Number.MIN_VALUE); // [5n, -324]
+numberToDecimalParts(-0); // [0n, 0]
+numberToDecimalParts(Infinity); // throws SyntaxError
+```
+
+[Source](../src/utilities/number-to-decimal-parts/number-to-decimal-parts.utility.ts)
 
 ### semverIdentifiersChecks
 
