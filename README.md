@@ -55,7 +55,29 @@ isInteger(Infinity); // false
 Non-number inputs, including bigints and boxed numbers, return `false`. This follows
 `Number.isInteger` semantics and does not guarantee safe-integer precision. Integers outside
 the safe range can pass, and floating-point rounding may already have occurred before the check.
-Use `Number.isSafeInteger` when safe-integer precision is required.
+Use `isSafeInteger` when the safe-integer range is required.
+
+### `isSafeInteger(value: unknown): boolean`
+
+Checks whether a value is a number primitive representing an integer in the inclusive range
+−9,007,199,254,740,991 to 9,007,199,254,740,991, following `Number.isSafeInteger` without coercion.
+Both `0` and `-0` pass. Returns a plain boolean without narrowing the input's type.
+
+```ts
+import { isSafeInteger } from '@mother-ofall-demos/custom-validators';
+
+isSafeInteger(42); // true
+isSafeInteger(-0); // true
+isSafeInteger(Number.MIN_SAFE_INTEGER); // true
+isSafeInteger(Number.MAX_SAFE_INTEGER); // true
+isSafeInteger(Number.MAX_SAFE_INTEGER + 1); // false
+isSafeInteger(3.14); // false
+isSafeInteger('42'); // false
+isSafeInteger(42n); // false
+```
+
+NaN, infinities, boxed numbers, and other non-number inputs return `false`. The check uses
+the represented value and cannot detect rounding that happened before the call.
 
 ### `isValidPercentage(value: number, options?: PercentOptions): boolean`
 

@@ -15,6 +15,7 @@ Import public validators, constants, and types from the package entry point:
 ```ts
 import {
     isInteger,
+    isSafeInteger,
     isValidPercentage,
     type PercentOptions,
     isValidCreditCardNumber,
@@ -70,6 +71,7 @@ import {
 | Export                                                                                        | Purpose                                                         |
 | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | [`isInteger`](#isinteger)                                                                     | Check whether a value is an integer number.                     |
+| [`isSafeInteger`](#issafeinteger)                                                             | Check whether a value is an integer in the safe range.          |
 | [`isValidPercentage`, `PercentOptions`](#isValidPercentage)                                   | Check a numeric percentage against configurable bounds.         |
 | [`isValidCreditCardNumber`](#isvalidcreditcardnumber)                                         | Check a 16-digit card number using Luhn.                        |
 | [`isValidCardExpiry`](#isvalidcardexpiry)                                                     | Check a card expiry against an inclusive reference month.       |
@@ -121,7 +123,7 @@ import {
 The [internal utilities](#internal-utilities) are implementation helpers and are not exported
 from the package entry point. The package's export map does not expose utility subpaths.
 
-Only `isInteger` accepts `unknown`. String validators expect strings, and some may throw
+`isInteger` and `isSafeInteger` accept `unknown`. String validators expect strings, and some may throw
 for other runtime types. `isValidCardExpiry` accepts strings or Dates. `isValidPort` expects
 a number and rejects non-number port values without coercion for supported range selectors.
 `isValidPercentage` expects a finite number and rejects non-number values or malformed options
@@ -172,9 +174,52 @@ the input's type. A rejected value can still be a number, such as `3.14`.
 
 The result does not guarantee safe-integer precision. Integers outside the safe range can
 return `true`, and floating-point rounding may already have occurred before the call. Use
-`Number.isSafeInteger` when safe-integer precision is required.
+[`isSafeInteger`](#issafeinteger) when the safe-integer range is required.
 
 [Source](../src/validators/is-integer/is-integer.validator.ts)
+
+## isSafeInteger
+
+```ts
+function isSafeInteger(value: unknown): boolean;
+```
+
+Checks whether a value is a safe integer number primitive, following `Number.isSafeInteger`
+semantics without coercion or normalization.
+
+| Parameter | Type      | Description         |
+| --------- | --------- | ------------------- |
+| `value`   | `unknown` | The value to check. |
+
+**Returns:** `true` for integer number primitives between `Number.MIN_SAFE_INTEGER`
+(−9,007,199,254,740,991) and `Number.MAX_SAFE_INTEGER` (9,007,199,254,740,991), inclusive,
+including `0` and `-0`; otherwise, `false`. Fractions, unsafe integers, `NaN`, infinities,
+strings, bigints, boxed numbers, and other non-number values return `false` without coercion.
+
+```ts
+isSafeInteger(42); // true
+isSafeInteger(-7); // true
+isSafeInteger(3.0); // true
+isSafeInteger(-0); // true
+isSafeInteger(Number.MIN_SAFE_INTEGER); // true
+isSafeInteger(Number.MAX_SAFE_INTEGER); // true
+isSafeInteger(Number.MIN_SAFE_INTEGER - 1); // false
+isSafeInteger(Number.MAX_SAFE_INTEGER + 1); // false
+isSafeInteger(3.14); // false
+isSafeInteger('42'); // false
+isSafeInteger(42n); // false
+isSafeInteger(new Number(42)); // false
+isSafeInteger(NaN); // false
+isSafeInteger(Infinity); // false
+isSafeInteger(null); // false
+```
+
+The result is a plain boolean rather than a TypeScript type predicate. Rejection does not
+prove that a value is not a number. The check uses the represented value and cannot detect
+rounding that happened before the call; for example, `1 + Number.EPSILON / 2` rounds to `1`
+and passes.
+
+[Source](../src/validators/is-safe-integer/is-safe-integer.validator.ts)
 
 ## isValidPercentage
 

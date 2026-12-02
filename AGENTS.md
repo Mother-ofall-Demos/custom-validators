@@ -116,6 +116,9 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
 - `isInteger(value: unknown): boolean` follows `Number.isInteger` without coercion. It
   accepts integers outside the safe range and returns a plain boolean, not a type predicate.
   Rejecting a value does not prove that it is not a number.
+- `isSafeInteger(value: unknown): boolean` follows `Number.isSafeInteger` without coercion.
+  It accepts integer number primitives in the inclusive safe range, including `0` and `-0`,
+  and returns a plain boolean. It checks the represented value after any prior rounding.
 - `isValidCreditCardNumber` and `isValidIban` accept strings. They remove every ASCII space and hyphen;
   tabs, newlines, nonbreaking spaces, Unicode dashes, and non-ASCII digits are rejected.
   They do not provide runtime type validation for non-string arguments.
