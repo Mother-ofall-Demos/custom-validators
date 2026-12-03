@@ -606,6 +606,24 @@ isValidSemver('v1.2.3'); // false
 Non-string runtime inputs return `false`. Passing checks syntax, without comparing versions
 or verifying releases. See the [API reference](docs/API.md#isvalidsemver) for the full contract.
 
+### `isValidCronExpression(expression: string): boolean`
+
+Checks five-field crontab syntax in minute, hour, day-of-month, month, and weekday order.
+It accepts wildcards, lists, ascending ranges, steps on wildcards and ranges, and three-letter
+English month and weekday names in either case.
+
+```ts
+import { isValidCronExpression } from '@mother-ofall-demos/custom-validators';
+
+isValidCronExpression('*/15 * * * *'); // true
+isValidCronExpression('0 9 * JAN-MAR MON-FRI'); // true
+isValidCronExpression('0 24 * * *'); // false (hour is out of range)
+isValidCronExpression('@daily'); // false (macro)
+```
+
+Non-string runtime inputs return `false`. The check covers syntax and individual field
+bounds. See the [API reference](docs/API.md#isvalidcronexpression) for the supported grammar.
+
 ## Development
 
 Use the Node.js version in `.nvmrc` (`nvm use`), then install dependencies with `npm ci`.

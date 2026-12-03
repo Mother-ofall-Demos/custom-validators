@@ -58,6 +58,7 @@ import {
     isValidUuid,
     isValidHostname,
     isValidSemver,
+    isValidCronExpression,
     isValidCoordinates,
     DOMAIN_NAMES_EXTENSIONS,
     type DomainNamesExtensions,
@@ -109,6 +110,7 @@ import {
 | [`isValidUuid`](#isvaliduuid)                                                                 | Check UUID format, version 1–5 and supported variant fields.    |
 | [`isValidHostname`](#isvalidhostname)                                                         | Check the implemented single-label ASCII hostname format.       |
 | [`isValidSemver`](#isvalidsemver)                                                             | Check SemVer syntax, including prerelease and build metadata.   |
+| [`isValidCronExpression`](#isvalidcronexpression)                                             | Check five-field crontab schedule syntax and field bounds.      |
 | [`isValidCoordinates`](#isvalidcoordinates)                                                   | Check inclusive latitude and longitude ranges in degrees.       |
 | [`DOMAIN_NAMES_EXTENSIONS`](#domain_names_extensions)                                         | Bundled lowercase top-level extensions, including xn-- forms.   |
 | [`DomainNamesExtensions`](#domainnamesextensions)                                             | Element type of the bundled extension array.                    |
@@ -135,8 +137,8 @@ without coercion.
 `isValidCoordinates` expects numeric latitude and longitude arguments without runtime type checks.
 `isValidPassportNumber`, `isValidNationalId`, `getNationalIdCoverage`,
 `isValidDriverLicenseNumber`, `isValidIPv6`, `isValidPrivateIp`, `isValidPublicIp`,
-`isValidMacAddress`, `isValidUrl`, `isValidCorsOrigin`, and `isValidSemver` also reject unsupported
-runtime types.
+`isValidMacAddress`, `isValidUrl`, `isValidCorsOrigin`, `isValidSemver`, and
+`isValidCronExpression` also reject unsupported runtime types.
 Check the type of unknown input before calling a string validator:
 
 ```ts
@@ -2242,6 +2244,55 @@ isValidSemver(''); // false
 
 [Source](../src/validators/is-valid-semver/is-valid-semver.validator.ts)
 
+## isValidCronExpression
+
+```ts
+function isValidCronExpression(expression: string): boolean;
+```
+
+Checks a five-field schedule using the following subset of crontab syntax.
+[Cronie crontab manual](https://github.com/cronie-crond/cronie/blob/master/man/crontab.5)
+
+| Field        | Inclusive values | Names                        |
+| ------------ | ---------------- | ---------------------------- |
+| Minute       | 0–59             |                              |
+| Hour         | 0–23             |                              |
+| Day of month | 1–31             |                              |
+| Month        | 1–12             | `JAN` through `DEC`          |
+| Day of week  | 0–7              | `SUN` through `SAT` in order |
+
+Both 0 and 7 represent Sunday. Month and weekday names are three-letter English
+abbreviations matched case-insensitively. A field accepts a comma-separated list of one
+or more items. Each item can be a single value, a wildcard (`*`), or an inclusive range
+(`start-end`). Range endpoints must be in bounds and in nondecreasing order. Names and
+numbers can be mixed where names are supported. A wildcard or range can add a step
+(`*/step` or `start-end/step`). A step is a positive safe integer and may exceed the span
+of its range. Values and steps use ASCII decimal digits and allow leading zeros.
+
+One or more ASCII spaces or tabs delimit fields. These characters may also surround
+the schedule. Newlines, other whitespace, seconds and year fields, macros such as
+`@daily`, commands, comments, and operators such as `L`, `W`, `#`, `?`, and `~` return
+`false`. Non-string runtime inputs return `false` without coercion.
+
+Each field is checked independently. A passing expression can have no matching date,
+for example when it selects February 31. The function does not calculate execution times.
+
+```ts
+import { isValidCronExpression } from '@mother-ofall-demos/custom-validators';
+
+isValidCronExpression('* * * * *'); // true
+isValidCronExpression('*/15 8-18/2 * * MON-FRI'); // true
+isValidCronExpression('0 9 * JAN,Mar SUN,7'); // true
+isValidCronExpression('0 0 31 FEB *'); // true (each field is in bounds)
+isValidCronExpression('60 9 * * MON'); // false (minute is out of range)
+isValidCronExpression('*/0 * * * *'); // false (step must be positive)
+isValidCronExpression('5/15 * * * *'); // false (step requires a wildcard or range)
+isValidCronExpression('0 0 * * FRI-MON'); // false (reversed range)
+isValidCronExpression('@daily'); // false (macro)
+```
+
+[Source](../src/validators/is-valid-cron-expression/is-valid-cron-expression.validator.ts)
+
 ## isValidCoordinates
 
 ```ts
@@ -2447,6 +2498,29 @@ semverIdentifiersChecks('alpha..1', false); // false
 ```
 
 [Source](../src/utilities/semver-identifiers-checks/semver-identifiers-checks.utility.ts)
+
+### isValidCronFieldItem
+
+```ts
+function isValidCronFieldItem(
+    item: string,
+    min: number,
+    max: number,
+    names?: readonly string[]
+): boolean;
+```
+
+Checks one cron field item after the caller has split the field on commas. The caller supplies
+inclusive bounds and may supply lowercase names ordered from the minimum value. The helper
+uses the same item grammar as [`isValidCronExpression`](#isvalidcronexpression).
+It expects a string and throws `TypeError` if a runtime input lacks a callable `indexOf` method.
+
+```ts
+isValidCronFieldItem('0-50/10', 0, 59); // true
+isValidCronFieldItem('*/0', 0, 59); // false
+```
+
+[Source](../src/utilities/is-valid-cron-field-item/is-valid-cron-field-item.utility.ts)
 
 ### ipAddressMatchesRanges
 
