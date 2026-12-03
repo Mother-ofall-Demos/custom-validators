@@ -224,6 +224,13 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   ASCII letters/digits/hyphens. There is no trimming, Unicode normalization, prefix/range
   support, numeric conversion or length cap. Non-string runtime inputs return `false`.
   Passing checks syntax only, not release existence, precedence or release-policy compliance.
+- `isValidCronExpression` checks five-field crontab syntax in minute, hour, day-of-month,
+  month and weekday order. ASCII spaces and tabs delimit fields and may surround the schedule.
+  It accepts values, wildcards, lists, ascending ranges, and positive safe-integer steps on
+  wildcards or ranges. Numeric items allow leading zeros. Month and weekday names accept
+  three-letter English abbreviations in either case, and 0 and 7 both represent Sunday.
+  Other cron dialects, macros, commands and non-string runtime inputs are unsupported.
+  Fields are checked independently without looking for matching dates.
 - `mod97` expects a decimal digit string and processes it in chunks to preserve precision.
   It returns `NaN` for an empty string and does not validate or normalize arbitrary input.
 - `removeCharacterFromStringUtility` treats entries as regex source patterns. It applies
