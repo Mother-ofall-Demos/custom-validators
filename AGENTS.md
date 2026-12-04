@@ -238,6 +238,13 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   three-letter English abbreviations in either case, and 0 and 7 both represent Sunday.
   Other cron dialects, macros, commands and non-string runtime inputs are unsupported.
   Fields are checked independently without looking for matching dates.
+- `isValidMod97(input: string): boolean` validates nonempty ASCII digits before delegating
+  to the existing `mod97` utility, requiring remainder `1` as in the IBAN and LEI checks.
+  Zero and multiples of 97 fail. Leading zeros, arbitrary digit counts and values beyond
+  safe-integer precision are supported without whole-number conversion. There is no trimming,
+  separator removal, letter conversion, rearrangement or Unicode normalization. Non-string
+  inputs return `false` without coercion. Callers prepare the sequence for their scheme;
+  the primitive checks mathematical consistency without identifier-specific structure.
 - `mod97` expects a decimal digit string and processes it in chunks to preserve precision.
   It returns `NaN` for an empty string and does not validate or normalize arbitrary input.
 - `removeCharacterFromStringUtility` treats entries as regex source patterns. It applies
