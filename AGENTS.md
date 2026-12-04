@@ -245,6 +245,12 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   separator removal, letter conversion, rearrangement or Unicode normalization. Non-string
   inputs return `false` without coercion. Callers prepare the sequence for their scheme;
   the primitive checks mathematical consistency without identifier-specific structure.
+- `isValidMod11(input: string): boolean` delegates to `decimalModulus(input, 11)` and
+  requires remainder `0`. It checks unweighted whole-number divisibility, with nonempty
+  ASCII digits only; zero and all-zero strings pass. Leading zeros and arbitrary lengths
+  are preserved without whole-number conversion. No trimming, separators, letter conversion,
+  Unicode normalization or runtime coercion is supported; non-string inputs return `false`.
+  Weighted checksum schemes, X check characters and hybrid MOD 11,10 rules remain separate.
 - `mod97` expects a decimal digit string and processes it in chunks to preserve precision.
   It returns `NaN` for an empty string and does not validate or normalize arbitrary input.
 - `removeCharacterFromStringUtility` treats entries as regex source patterns. It applies
