@@ -1,7 +1,7 @@
 export { isInteger } from './src/validators/is-integer/is-integer.validator.ts';
 export { isSafeInteger } from './src/validators/is-safe-integer/is-safe-integer.validator.ts';
 export { isValidPercentage } from './src/validators/is-valid-percent/is-valid-percent.validator.ts';
-export type { PercentOptions } from './src/types/percent-options.type.ts';
+
 export { isValidLuhn } from './src/validators/is-valid-luhn/is-valid-luhn.validator.ts';
 export { isValidMod97 } from './src/validators/is-valid-mod97/is-valid-mod97.validator.ts';
 export { isValidMod11 } from './src/validators/is-valid-mod11/is-valid-mod11.validator.ts';
@@ -45,6 +45,7 @@ export { isValidCronExpression } from './src/validators/is-valid-cron-expression
 export { isValidCoordinates } from './src/validators/is-valid-coordinates/is-valid-coordinates.validator.ts';
 export { isMultipleOf } from './src/validators/is-multiple-of/is-multiple-of.validator.ts';
 export { isValidIsbn10 } from './src/validators/is-valid-isbn10/is-valid-isbn10.validator.ts';
+export { isValidIsbn13 } from './src/validators/is-valid-isbn13/is-valid-isbn13.validator.ts';
 
 // export the IBAN code lengths here
 export { IBAN_CODE_LENGTHS } from './src/enums/iban-code-lengths.enum.ts';
@@ -76,3 +77,6 @@ export type { DriverLicenseJurisdiction } from './src/enums/driver-license-rules
 // export the domain names extensions
 export { DOMAIN_NAMES_EXTENSIONS } from './src/enums/domain-names-extensions.enum.ts';
 export type { DomainNamesExtensions } from './src/enums/domain-names-extensions.enum.ts';
+
+// export the percent options type
+export type { PercentOptions } from './src/types/percent-options.type.ts';
