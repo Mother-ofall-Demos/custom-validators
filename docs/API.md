@@ -40,6 +40,7 @@ import {
     type PassportNumberFormat,
     isValidIsin,
     isValidCusip,
+    isValidIsbn10,
     isValidAbaRouting,
     isValidImei,
     isValidVin,
@@ -92,6 +93,7 @@ import {
 | [`PASSPORT_NUMBER_FORMATS`, `PassportNumberFormat`](#passport-number-formats)                 | National profiles, evidence, scope, and sources.                |
 | [`isValidIsin`](#isvalidisin)                                                                 | Check an ISIN's format and expanded Luhn checksum.              |
 | [`isValidCusip`](#isvalidcusip)                                                               | Check a CUSIP's implemented format and checksum.                |
+| [`isValidIsbn10`](#isvalidisbn10)                                                             | Check ISBN-10 format and its modulo-11 checksum.                |
 | [`isValidAbaRouting`](#isvalidabarouting)                                                     | Check nine routing-number digits and a 3-7-1 checksum.          |
 | [`isValidImei`](#isvalidimei)                                                                 | Check 15 ASCII digits and a Luhn checksum.                      |
 | [`isValidVin`](#isvalidvin)                                                                   | Check a 17-character VIN and its modulo-11 checksum.            |
@@ -1178,6 +1180,62 @@ and [SIFMA's published identifiers](https://www.sifma.org/wp-content/uploads/201
 Colocated tests explicitly distinguish synthetic arithmetic boundaries from published codes.
 
 [Source](../src/validators/is-valid-cusip/is-valid-cusip.validator.ts)
+
+## isValidIsbn10
+
+```ts
+function isValidIsbn10(isbn: string): boolean;
+```
+
+Checks an ISBN-10's implemented format and modulo-11 checksum.
+
+| Parameter | Type     | Description                                                            |
+| --------- | -------- | ---------------------------------------------------------------------- |
+| `isbn`    | `string` | Complete ISBN-10 including its check character, with optional hyphens. |
+
+Removes every ASCII hyphen (`-`), wherever it appears, then requires exactly ten characters:
+nine ASCII digits followed by an ASCII digit or uppercase `X` representing ten. Separator
+positions and counts are not validated, so leading, trailing and repeated hyphens can pass.
+The first nine digits receive weights 10 through 2, and the final character receives weight 1.
+The weighted total must be divisible by 11.
+
+Whitespace is not trimmed, spaces are not removed, lowercase `x` is not converted, and Unicode
+is not normalized. Leading zeros and the original input are preserved. ISBN-13 values and
+label prefixes such as `ISBN:` are unsupported.
+
+**Returns:** a plain boolean: `true` when the normalized format and checksum pass; otherwise,
+`false` for string inputs, including an empty string. Registration groups, publisher ranges,
+assignment and publication existence are not checked. An all-zero value passes the checksum
+without establishing that it is an assigned identifier.
+
+Runtime type validation is not performed. Matching boxed strings or objects with suitable
+custom `split`/`join` operations can pass.
+
+**Throws:** `TypeError` when a runtime input or an intermediate result does not support a
+required operation, such as `null`, `undefined`, a missing/non-callable `split` method, or a
+split result without a callable `join` method. Errors from custom property access, methods
+or string conversion propagate unchanged.
+
+```ts
+import { isValidIsbn10 } from '@mother-ofall-demos/custom-validators';
+
+isValidIsbn10('0306406152'); // true
+isValidIsbn10('0-306-40615-2'); // true
+isValidIsbn10('0-8044-2957-X'); // true: uppercase X check character
+isValidIsbn10('--0306406152--'); // true: hyphen positions are not checked
+isValidIsbn10('0000000000'); // true: synthetic checksum example
+isValidIsbn10('0306406153'); // false: checksum
+isValidIsbn10('080442957x'); // false: no case conversion
+isValidIsbn10('0 306 40615 2'); // false: spaces are not removed
+isValidIsbn10('030640615'); // false: missing check character
+isValidIsbn10('0–306–40615–2'); // false: Unicode separators
+isValidIsbn10('０306406152'); // false: non-ASCII digit
+isValidIsbn10(' 0306406152 '); // false: no trimming
+isValidIsbn10('9780306406157'); // false: ISBN-13
+isValidIsbn10(''); // false
+```
+
+[Source](../src/validators/is-valid-isbn10/is-valid-isbn10.validator.ts)
 
 ## isValidAbaRouting
 

@@ -41,6 +41,7 @@ export { isValidSemver } from './src/validators/is-valid-semver/is-valid-semver.
 export { isValidCronExpression } from './src/validators/is-valid-cron-expression/is-valid-cron-expression.validator.ts';
 export { isValidCoordinates } from './src/validators/is-valid-coordinates/is-valid-coordinates.validator.ts';
 export { isMultipleOf } from './src/validators/is-multiple-of/is-multiple-of.validator.ts';
+export { isValidIsbn10 } from './src/validators/is-valid-isbn10/is-valid-isbn10.validator.ts';
 
 // export the IBAN code lengths here
 export { IBAN_CODE_LENGTHS } from './src/enums/iban-code-lengths.enum.ts';
