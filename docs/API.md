@@ -20,6 +20,7 @@ import {
     isValidPercentage,
     type PercentOptions,
     isValidLuhn,
+    isValidMod97,
     isValidCreditCardNumber,
     isValidCardExpiry,
     isValidIban,
@@ -79,6 +80,7 @@ import {
 | [`isMultipleOf`](#ismultipleof)                                                               | Check exact decimal divisibility with a nonzero divisor.        |
 | [`isValidPercentage`, `PercentOptions`](#isValidPercentage)                                   | Check a numeric percentage against configurable bounds.         |
 | [`isValidLuhn`](#isvalidluhn)                                                                 | Check a decimal Luhn checksum.                                  |
+| [`isValidMod97`](#isvalidmod97)                                                               | Check a decimal modulo-97 remainder of one.                     |
 | [`isValidCreditCardNumber`](#isvalidcreditcardnumber)                                         | Check a 16-digit card number using Luhn.                        |
 | [`isValidCardExpiry`](#isvalidcardexpiry)                                                     | Check a card expiry against an inclusive reference month.       |
 | [`isValidIban`](#isvalidiban)                                                                 | Check an IBAN's format, length, and mod-97 checksum.            |
@@ -139,7 +141,7 @@ without coercion.
 `isMultipleOf` expects two finite numbers, rejecting non-number arguments and zero divisors
 without coercion.
 `isValidCoordinates` expects numeric latitude and longitude arguments without runtime type checks.
-`isValidLuhn`, `isValidPassportNumber`, `isValidNationalId`, `getNationalIdCoverage`,
+`isValidLuhn`, `isValidMod97`, `isValidPassportNumber`, `isValidNationalId`, `getNationalIdCoverage`,
 `isValidDriverLicenseNumber`, `isValidIPv6`, `isValidPrivateIp`, `isValidPublicIp`,
 `isValidMacAddress`, `isValidUrl`, `isValidCorsOrigin`, `isValidSemver`, and
 `isValidCronExpression` also reject unsupported runtime types.
@@ -411,6 +413,57 @@ isValidLuhn(''); // false
 ```
 
 [Source](../src/validators/is-valid-luhn/is-valid-luhn.validator.ts)
+
+## isValidMod97
+
+```ts
+function isValidMod97(input: string): boolean;
+```
+
+A public checksum primitive that delegates to the existing [`mod97`](#mod97) utility after
+validating the input. The passing condition is **remainder 1**, matching the library's IBAN
+and LEI checks. Values divisible by 97, including zero, return `false`.
+
+| Parameter | Type     | Description                                                 |
+| --------- | -------- | ----------------------------------------------------------- |
+| `input`   | `string` | Complete, already-prepared nonempty ASCII decimal sequence. |
+
+There is no identifier length or check-digit width requirement. A single `1` passes, and
+leading zeros are preserved. The utility processes digit chunks without whole-number
+conversion, so the input has no safe-integer bound or imposed length cap.
+
+The caller supplies the decimal sequence in the order required by their scheme. No identifier
+rearrangement, letter conversion, whitespace trimming, separator removal or Unicode
+normalization is performed. Complete identifiers containing letters must be prepared by their
+scheme-specific validator. The original input is unchanged.
+
+**Returns:** a plain boolean: `true` for nonempty ASCII digits with remainder 1; otherwise,
+`false`, including malformed strings and non-string runtime inputs without coercion. Character
+validation runs before the utility to prevent `parseInt` from accepting partial fragments.
+No exceptions are intentionally thrown for invalid input. Passing checks mathematical
+consistency, without checking identifier structure, issuance, ownership or usability.
+The numeric `mod97` helper remains internal.
+
+```ts
+import { isValidMod97 } from '@mother-ofall-demos/custom-validators';
+
+isValidMod97('1'); // true
+isValidMod97('01'); // true: leading zero
+isValidMod97('98'); // true
+isValidMod97('00098'); // true: leading zeros
+isValidMod97('195'); // true
+isValidMod97('370400440532013000131489'); // true: prepared decimal sequence
+isValidMod97('0'); // false: remainder zero
+isValidMod97('97'); // false: remainder zero
+isValidMod97('9007199254740993'); // false: exact remainder is 33
+isValidMod97('1a'); // false: partial parsing is not allowed
+isValidMod97('1 '); // false: no trimming
+isValidMod97('DE89370400440532013000'); // false: no scheme conversion
+isValidMod97('000-98'); // false: hyphen is not removed
+isValidMod97(''); // false
+```
+
+[Source](../src/validators/is-valid-mod97/is-valid-mod97.validator.ts)
 
 ## isValidCreditCardNumber
 
@@ -2812,6 +2865,8 @@ The helper does not validate or normalize input. Letters, signs, separators, and
 nondigit characters are outside its input contract: `parseInt` can partially parse a fragment
 or produce `NaN`. Validate inputs before calling it. `isValidIban` and `isValidLei` perform
 their own checks and letter conversion before using this helper.
+For a public ASCII-digit checksum check with a remainder-one rule, use
+[`isValidMod97`](#isvalidmod97).
 
 [Source](../src/utilities/mod-97/mod-97.utility.ts)
 
