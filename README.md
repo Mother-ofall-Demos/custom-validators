@@ -127,6 +127,28 @@ Strings (including `'50%'`), NaN, infinities, malformed options and reversed bou
 `false` without coercion. Comparisons use represented JavaScript numbers without rounding
 or tolerance. See the [API reference](docs/API.md#isValidPercentage) for the full contract.
 
+### `isValidLuhn(input: string): boolean`
+
+Checks a nonempty ASCII digit string, including its final check digit, using the shared decimal
+Luhn utility. There is no fixed length or prefix requirement. Leading zeros are preserved;
+a single zero and all-zero strings pass. No trimming, separator removal or Unicode conversion
+is performed, and non-string runtime inputs return `false` without coercion.
+
+```ts
+import { isValidLuhn } from '@mother-ofall-demos/custom-validators';
+
+isValidLuhn('79927398713'); // true
+isValidLuhn('378282246310005'); // true: no fixed length
+isValidLuhn('0'); // true: synthetic checksum example
+isValidLuhn('79927398714'); // false: checksum
+isValidLuhn('7992 7398 713'); // false: spaces are not removed
+isValidLuhn('7992-7398-713'); // false: hyphens are not removed
+isValidLuhn(''); // false
+```
+
+Passing checks mathematical consistency, without verifying issuance or usability. See the
+[API reference](docs/API.md#isvalidluhn) for the full input contract.
+
 ### `isValidCreditCardNumber(cardNumber: string): boolean`
 
 Checks whether a card number contains exactly 16 ASCII digits and satisfies the Luhn checksum.
@@ -648,8 +670,8 @@ src/
 ```
 
 Import test APIs explicitly from `vitest`. Import the function from its neighboring source file;
-the TypeScript configuration supports `.ts` import extensions. For example, once
-`isValidLuhn` is implemented with a string input and boolean result:
+the TypeScript configuration supports `.ts` import extensions. For example, `isValidLuhn`
+accepts a string and returns a boolean:
 
 ```ts
 import { describe, expect, it } from 'vitest';

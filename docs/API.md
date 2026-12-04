@@ -19,6 +19,7 @@ import {
     isMultipleOf,
     isValidPercentage,
     type PercentOptions,
+    isValidLuhn,
     isValidCreditCardNumber,
     isValidCardExpiry,
     isValidIban,
@@ -77,6 +78,7 @@ import {
 | [`isSafeInteger`](#issafeinteger)                                                             | Check whether a value is an integer in the safe range.          |
 | [`isMultipleOf`](#ismultipleof)                                                               | Check exact decimal divisibility with a nonzero divisor.        |
 | [`isValidPercentage`, `PercentOptions`](#isValidPercentage)                                   | Check a numeric percentage against configurable bounds.         |
+| [`isValidLuhn`](#isvalidluhn)                                                                 | Check a decimal Luhn checksum.                                  |
 | [`isValidCreditCardNumber`](#isvalidcreditcardnumber)                                         | Check a 16-digit card number using Luhn.                        |
 | [`isValidCardExpiry`](#isvalidcardexpiry)                                                     | Check a card expiry against an inclusive reference month.       |
 | [`isValidIban`](#isvalidiban)                                                                 | Check an IBAN's format, length, and mod-97 checksum.            |
@@ -137,7 +139,7 @@ without coercion.
 `isMultipleOf` expects two finite numbers, rejecting non-number arguments and zero divisors
 without coercion.
 `isValidCoordinates` expects numeric latitude and longitude arguments without runtime type checks.
-`isValidPassportNumber`, `isValidNationalId`, `getNationalIdCoverage`,
+`isValidLuhn`, `isValidPassportNumber`, `isValidNationalId`, `getNationalIdCoverage`,
 `isValidDriverLicenseNumber`, `isValidIPv6`, `isValidPrivateIp`, `isValidPublicIp`,
 `isValidMacAddress`, `isValidUrl`, `isValidCorsOrigin`, `isValidSemver`, and
 `isValidCronExpression` also reject unsupported runtime types.
@@ -356,6 +358,59 @@ isValidPercentage(10, openRange); // false
 
 [Source](../src/validators/is-valid-percent/is-valid-percent.validator.ts),
 [options type](../src/types/percent-options.type.ts).
+
+## isValidLuhn
+
+```ts
+function isValidLuhn(input: string): boolean;
+```
+
+A public decimal Luhn checksum primitive that delegates to the existing
+[`luhnChecksum`](#luhnchecksum-and-luhncheckdigit) utility with its default decimal alphabet.
+
+| Parameter | Type     | Description                                                           |
+| --------- | -------- | --------------------------------------------------------------------- |
+| `input`   | `string` | Complete nonempty ASCII digit string including its final check digit. |
+
+The rightmost digit has weight one; weights then alternate two and one moving left. Decimal
+digits of doubled products are summed, and the complete total must be divisible by ten.
+Only a zero utility remainder passes; nonzero remainders and `NaN` return `false`.
+
+There is no fixed digit count, minimum payload size or prefix requirement. A single `0`
+and all-zero strings pass the mathematical check. Leading zeros and the original input are
+preserved. The algorithm works per digit without whole-number conversion, so the input is
+not limited to safe-integer precision and has no imposed length cap.
+
+**Returns:** a plain boolean: `true` for a nonempty ASCII digit string with a valid decimal
+Luhn checksum; otherwise, `false`, including empty strings, unsupported characters and
+non-string runtime inputs. No whitespace is trimmed, separators removed, Unicode digits
+converted or runtime inputs coerced. Generalized alphabet parameters are not exposed by this
+function. No exceptions are intentionally thrown for invalid input.
+
+This primitive checks mathematical consistency only. Identifier-specific structure, issuance,
+ownership and usability are outside its scope. The underlying numeric utilities remain internal
+package helpers.
+
+```ts
+import { isValidLuhn } from '@mother-ofall-demos/custom-validators';
+
+isValidLuhn('79927398713'); // true
+isValidLuhn('039337423'); // true
+isValidLuhn('4111111111111111'); // true
+isValidLuhn('378282246310005'); // true: no fixed digit count
+isValidLuhn('00079927398713'); // true: leading zeros
+isValidLuhn('0'); // true: single zero
+isValidLuhn('0000'); // true: synthetic checksum example
+isValidLuhn('79927398714'); // false: checksum
+isValidLuhn('1'); // false: checksum
+isValidLuhn('7992739871a'); // false: nondecimal character
+isValidLuhn('7992 7398 713'); // false: spaces are not removed
+isValidLuhn('7992-7398-713'); // false: hyphens are not removed
+isValidLuhn('７9927398713'); // false: non-ASCII digit
+isValidLuhn(''); // false
+```
+
+[Source](../src/validators/is-valid-luhn/is-valid-luhn.validator.ts)
 
 ## isValidCreditCardNumber
 
@@ -2854,6 +2909,7 @@ alternate two and one moving left, and products are reduced in the alphabet's ba
 nonzero fails, and malformed input/alphabet returns `NaN`. `luhnCheckDigit` expects a nonempty
 payload without a check character and returns the character to append, or `''` for invalid input.
 Neither function normalizes input, checks national structure, or establishes issuance.
+For a public decimal boolean check, use [`isValidLuhn`](#isvalidluhn).
 
 ```ts
 luhnChecksum('79927398713'); // 0

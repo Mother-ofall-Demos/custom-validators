@@ -131,6 +131,13 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   They do not provide runtime type validation for non-string arguments.
 - `isValidCreditCardNumber` requires exactly 16 ASCII digits after normalization and a
   valid Luhn checksum. Other lengths fail even with a valid checksum; 16 zeros pass.
+- `isValidLuhn(input: string): boolean` delegates to the shared decimal `luhnChecksum`
+  utility. It accepts nonempty ASCII digit strings of any length, including `0` and all-zero
+  strings, with the final check digit included. No trimming, separator removal, Unicode
+  conversion or runtime coercion is performed; non-string inputs return `false`. Leading
+  zeros are preserved without whole-number conversion. This checks only mathematical
+  consistency, without identifier-specific structure or issuance checks. Numeric Luhn
+  utilities and their generalized alphabet support remain internal.
 - `isValidCardExpiry` accepts exact ASCII `MM/YY`, `MM/YYYY`, `YYYY-MM`, or `YYYY-MM-DD`
   strings and valid Dates. It rejects invalid calendar dates without rollover, interprets
   two-digit years as 2000–2099, and includes the entire expiry month. Date inputs use the
