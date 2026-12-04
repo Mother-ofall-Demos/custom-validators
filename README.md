@@ -149,6 +149,29 @@ isValidLuhn(''); // false
 Passing checks mathematical consistency, without verifying issuance or usability. See the
 [API reference](docs/API.md#isvalidluhn) for the full input contract.
 
+### `isValidMod97(input: string): boolean`
+
+Checks a nonempty ASCII digit string using the existing `mod97` utility. A remainder of **1**
+passes, matching the library's IBAN and LEI checks. Zero and multiples of 97 return `false`.
+Leading zeros and arbitrarily long digit strings are supported without whole-number conversion.
+
+```ts
+import { isValidMod97 } from '@mother-ofall-demos/custom-validators';
+
+isValidMod97('98'); // true: remainder one
+isValidMod97('00098'); // true: leading zeros
+isValidMod97('370400440532013000131489'); // true: prepared decimal sequence
+isValidMod97('97'); // false: remainder zero
+isValidMod97('0'); // false
+isValidMod97('1a'); // false: invalid character
+isValidMod97(''); // false
+```
+
+Supply the complete decimal sequence in the order required by your scheme. The primitive does
+not rearrange identifiers, convert letters, trim whitespace or remove separators. Non-string
+runtime inputs return `false` without coercion. Passing checks only mathematical consistency;
+see the [API reference](docs/API.md#isvalidmod97) for the full input contract.
+
 ### `isValidCreditCardNumber(cardNumber: string): boolean`
 
 Checks whether a card number contains exactly 16 ASCII digits and satisfies the Luhn checksum.
