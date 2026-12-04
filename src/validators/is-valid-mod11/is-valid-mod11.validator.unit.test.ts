@@ -7,7 +7,7 @@ import { isValidMod11 } from './is-valid-mod11.validator.ts';
 type RuntimeMod11Case = { name: string; value: unknown };
 
 describe('isValidMod11', () => {
-    it.each(['0', '00', '0000', '11', '00022', '99', '110', '121', '12345678901234567890'])(
+    it.each(['0', '00', '0000', '11', '00022', '99', '110', '121', '12345678900987654321'])(
         'accepts decimal input %s with remainder zero',
         (input) => {
             expect(BigInt(input) % 11n).toBe(0n);
@@ -15,13 +15,22 @@ describe('isValidMod11', () => {
         }
     );
 
-    it.each(['1', '9', '10', '12', '21', '23', '98', '100', '122', '9007199254740993'])(
-        'rejects decimal input %s with a nonzero remainder',
-        (input) => {
-            expect(BigInt(input) % 11n).not.toBe(0n);
-            expect(isValidMod11(input)).toBe(false);
-        }
-    );
+    it.each([
+        '1',
+        '9',
+        '10',
+        '12',
+        '21',
+        '23',
+        '98',
+        '100',
+        '122',
+        '9007199254740993',
+        '12345678901234567890',
+    ])('rejects decimal input %s with a nonzero remainder', (input) => {
+        expect(BigInt(input) % 11n).not.toBe(0n);
+        expect(isValidMod11(input)).toBe(false);
+    });
 
     it.each([
         { name: 'small integers', multiplier: 0n },
@@ -123,7 +132,7 @@ describe('isValidMod11', () => {
         { name: 'a lone surrogate', character: '\ud800' },
         { name: 'an emoji', character: '💻' },
     ])('rejects $name in every position without normalization', ({ character }) => {
-        const input = '12345678901234567890';
+        const input = '12345678900987654321';
         for (let position = 0; position < input.length; position++) {
             const candidate = input.slice(0, position) + character + input.slice(position + 1);
             expect(isValidMod11(candidate), JSON.stringify(candidate)).toBe(false);
