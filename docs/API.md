@@ -21,6 +21,7 @@ import {
     type PercentOptions,
     isValidLuhn,
     isValidMod97,
+    isValidMod11,
     isValidCreditCardNumber,
     isValidCardExpiry,
     isValidIban,
@@ -81,6 +82,7 @@ import {
 | [`isValidPercentage`, `PercentOptions`](#isValidPercentage)                                   | Check a numeric percentage against configurable bounds.         |
 | [`isValidLuhn`](#isvalidluhn)                                                                 | Check a decimal Luhn checksum.                                  |
 | [`isValidMod97`](#isvalidmod97)                                                               | Check a decimal modulo-97 remainder of one.                     |
+| [`isValidMod11`](#isvalidmod11)                                                               | Check decimal whole-number divisibility by 11.                  |
 | [`isValidCreditCardNumber`](#isvalidcreditcardnumber)                                         | Check a 16-digit card number using Luhn.                        |
 | [`isValidCardExpiry`](#isvalidcardexpiry)                                                     | Check a card expiry against an inclusive reference month.       |
 | [`isValidIban`](#isvalidiban)                                                                 | Check an IBAN's format, length, and mod-97 checksum.            |
@@ -141,9 +143,9 @@ without coercion.
 `isMultipleOf` expects two finite numbers, rejecting non-number arguments and zero divisors
 without coercion.
 `isValidCoordinates` expects numeric latitude and longitude arguments without runtime type checks.
-`isValidLuhn`, `isValidMod97`, `isValidPassportNumber`, `isValidNationalId`, `getNationalIdCoverage`,
-`isValidDriverLicenseNumber`, `isValidIPv6`, `isValidPrivateIp`, `isValidPublicIp`,
-`isValidMacAddress`, `isValidUrl`, `isValidCorsOrigin`, `isValidSemver`, and
+`isValidLuhn`, `isValidMod97`, `isValidMod11`, `isValidPassportNumber`, `isValidNationalId`,
+`getNationalIdCoverage`, `isValidDriverLicenseNumber`, `isValidIPv6`, `isValidPrivateIp`,
+`isValidPublicIp`, `isValidMacAddress`, `isValidUrl`, `isValidCorsOrigin`, `isValidSemver`, and
 `isValidCronExpression` also reject unsupported runtime types.
 Check the type of unknown input before calling a string validator:
 
@@ -464,6 +466,55 @@ isValidMod97(''); // false
 ```
 
 [Source](../src/validators/is-valid-mod97/is-valid-mod97.validator.ts)
+
+## isValidMod11
+
+```ts
+function isValidMod11(input: string): boolean;
+```
+
+A public whole-number divisibility primitive that delegates to
+[`decimalModulus`](#decimalmodulus) with divisor `11`. The passing condition is
+**remainder 0**, including zero and all-zero strings.
+
+| Parameter | Type     | Description                                              |
+| --------- | -------- | -------------------------------------------------------- |
+| `input`   | `string` | Complete nonempty ASCII decimal integer string to check. |
+
+There is no identifier length or check-digit width requirement. Leading zeros and the
+original input are preserved. The utility processes digits individually without whole-number
+conversion, so the input has no safe-integer bound or imposed length cap.
+
+This rule is unweighted decimal divisibility. Positional weights, complements, letter-valued
+check characters and hybrid MOD 11,10 algorithms are not applied. Identifier-specific checks
+such as [`isValidIsbn10`](#isvalidisbn10) retain their own rules. Passing establishes only
+mathematical divisibility, without checking identifier structure, issuance or usability.
+
+**Returns:** a plain boolean: `true` for nonempty ASCII digits with remainder zero modulo 11;
+otherwise, `false`, including malformed strings and non-string runtime inputs. No whitespace
+is trimmed, separators removed, letters or Unicode digits converted, or runtime inputs coerced.
+Invalid strings produce `NaN` in the utility and return `false`. No exceptions are intentionally
+thrown for invalid input. The numeric modulus helper remains internal.
+
+```ts
+import { isValidMod11 } from '@mother-ofall-demos/custom-validators';
+
+isValidMod11('11'); // true
+isValidMod11('00022'); // true: leading zeros
+isValidMod11('121'); // true
+isValidMod11('0'); // true
+isValidMod11('0000'); // true: all-zero string
+isValidMod11('12345678900987654321'); // true: exact large integer
+isValidMod11('1'); // false
+isValidMod11('12'); // false: nonzero remainder
+isValidMod11('0306406152'); // false: ISBN checksum rules are different
+isValidMod11('123456789X'); // false: X is not supported
+isValidMod11('00-22'); // false: hyphen is not removed
+isValidMod11('22 '); // false: no trimming
+isValidMod11(''); // false
+```
+
+[Source](../src/validators/is-valid-mod11/is-valid-mod11.validator.ts)
 
 ## isValidCreditCardNumber
 
@@ -3006,6 +3057,7 @@ conversion or normalization. Supports arbitrary string lengths and leading zeros
 `modulus` must be an integer from 2 to 97. **Returns:** the remainder, or `NaN` for malformed
 input or invalid parameters. Supports MOD 89 and whole-number divisibility by 11; existing
 `mod97` is reused for country MOD 97 calculations and retains its original contract.
+For a public boolean divisibility-by-11 check, use [`isValidMod11`](#isvalidmod11).
 
 ```ts
 decimalModulus('123456', 89); // 13

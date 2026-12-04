@@ -172,6 +172,30 @@ not rearrange identifiers, convert letters, trim whitespace or remove separators
 runtime inputs return `false` without coercion. Passing checks only mathematical consistency;
 see the [API reference](docs/API.md#isvalidmod97) for the full input contract.
 
+### `isValidMod11(input: string): boolean`
+
+Checks whether a nonempty ASCII decimal string is divisible by 11, using the existing
+`decimalModulus` utility. A remainder of **0** passes, including a single zero and all-zero
+strings. Leading zeros and arbitrarily long digit strings are supported without whole-number
+conversion.
+
+```ts
+import { isValidMod11 } from '@mother-ofall-demos/custom-validators';
+
+isValidMod11('11'); // true
+isValidMod11('00022'); // true: leading zeros
+isValidMod11('121'); // true
+isValidMod11('0'); // true
+isValidMod11('12'); // false: nonzero remainder
+isValidMod11('22X'); // false: decimal digits only
+isValidMod11(''); // false
+```
+
+This is unweighted whole-number divisibility. Weighted identifier checks, X check characters
+and hybrid MOD 11,10 rules require their scheme-specific validators. There is no trimming,
+separator removal, Unicode conversion or coercion; non-string runtime inputs return `false`.
+See the [API reference](docs/API.md#isvalidmod11) for the full input contract.
+
 ### `isValidCreditCardNumber(cardNumber: string): boolean`
 
 Checks whether a card number contains exactly 16 ASCII digits and satisfies the Luhn checksum.
