@@ -65,6 +65,7 @@ import {
     isValidUuid,
     isValidHostname,
     isValidEmail,
+    isValidPhone,
     isValidSemver,
     isValidCronExpression,
     isValidCoordinates,
@@ -125,6 +126,7 @@ import {
 | [`isValidUuid`](#isvaliduuid)                                                                 | Check UUID format, version 1–5 and supported variant fields.    |
 | [`isValidHostname`](#isvalidhostname)                                                         | Check the implemented single-label ASCII hostname format.       |
 | [`isValidEmail`](#isvalidemail)                                                               | Search for the implemented ASCII email pattern.                 |
+| [`isValidPhone`](#isvalidphone)                                                               | Check 2–15 ASCII digits with an optional leading plus.          |
 | [`isValidSemver`](#isvalidsemver)                                                             | Check SemVer syntax, including prerelease and build metadata.   |
 | [`isValidCronExpression`](#isvalidcronexpression)                                             | Check five-field crontab schedule syntax and field bounds.      |
 | [`isValidCoordinates`](#isvalidcoordinates)                                                   | Check inclusive latitude and longitude ranges in degrees.       |
@@ -2640,6 +2642,61 @@ isValidEmail(''); // false
 ```
 
 [Source](../src/validators/is-valid-email/is-valid-email.validator.ts)
+
+## isValidPhone
+
+```ts
+function isValidPhone(phone: string): boolean;
+```
+
+Checks the implemented phone-number string format.
+
+| Parameter | Type     | Description                                                            |
+| --------- | -------- | ---------------------------------------------------------------------- |
+| `phone`   | `string` | Phone-number text with an optional leading plus and 2–15 ASCII digits. |
+
+Requires 2–15 ASCII digits, optionally preceded by a single ASCII plus sign (`+`). The first
+digit must be `1`–`9`, including after a plus sign; later digits may be zero. The plus sign
+does not count toward the digit limit. The complete string must match.
+
+Whitespace is not trimmed, separators are not removed, Unicode is not normalized, and
+international dialing prefixes are not converted. Spaces, hyphens, parentheses, extension
+syntax and line breaks are rejected. Leading zeros are rejected, including after a plus
+sign. The original string is unchanged.
+
+**Returns:** a plain boolean: `true` when the complete string after runtime conversion matches
+the supported format; otherwise, `false`, including for an empty string. Country calling
+codes, national numbering plans, allocation, ownership and reachability are not checked.
+Passing does not establish that the number is dialable.
+
+Runtime type validation is not performed. `RegExp.test` implicitly converts runtime inputs
+to strings, so matching numbers, bigints, boxed strings, single-element arrays and custom
+objects can pass. Nullish values and other inputs whose converted strings do not match
+return `false`.
+
+**Throws:** `TypeError` if a runtime input is a Symbol or cannot be converted to a string.
+Errors from custom string-conversion hooks, including property access, propagate unchanged.
+
+```ts
+import { isValidPhone } from '@mother-ofall-demos/custom-validators';
+
+isValidPhone('+12025550123'); // true: format only
+isValidPhone('12025550123'); // true: plus is optional
+isValidPhone('10'); // true: minimum digit count; no country rules
+isValidPhone('+123456789012345'); // true: maximum of 15 digits
+isValidPhone('1'); // false: only one digit
+isValidPhone('+1'); // false: only one digit
+isValidPhone('0123456789'); // false: leading zero
+isValidPhone('+0123456789'); // false: leading zero after plus
+isValidPhone('+1234567890123456'); // false: 16 digits
+isValidPhone('+1 202 555 0123'); // false: spaces are not removed
+isValidPhone('+1-202-555-0123'); // false: hyphens are not removed
+isValidPhone(' +12025550123 '); // false: no trimming
+isValidPhone('+１２０２５５５０１２３'); // false: non-ASCII digits
+isValidPhone(''); // false
+```
+
+[Source](../src/validators/is-valid-phone/is-valid-phone.validator.ts)
 
 ## isValidSemver
 
