@@ -131,6 +131,12 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   They do not provide runtime type validation for non-string arguments.
 - `isValidCreditCardNumber` requires exactly 16 ASCII digits after normalization and a
   valid Luhn checksum. Other lengths fail even with a valid checksum; 16 zeros pass.
+- `isValidEan8(ean: string): boolean` requires exactly eight ASCII digits, including the
+  final check digit. It uses `weightedModulus` with weights 3, 1, 3, 1, 3, 1, 3, 1 and
+  requires remainder zero modulo ten. Leading zeros are preserved; an all-zero value passes.
+  No trimming, separator removal, Unicode conversion or runtime coercion is performed.
+  Non-string runtime inputs return `false`. GS1 prefix allocation, registration, assignment
+  and product existence are not checked; other barcode formats are not expanded or inferred.
 - `isValidLuhn(input: string): boolean` delegates to the shared decimal `luhnChecksum`
   utility. It accepts nonempty ASCII digit strings of any length, including `0` and all-zero
   strings, with the final check digit included. No trimming, separator removal, Unicode

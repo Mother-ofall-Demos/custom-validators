@@ -1,7 +1,6 @@
 export { isInteger } from './src/validators/is-integer/is-integer.validator.ts';
 export { isSafeInteger } from './src/validators/is-safe-integer/is-safe-integer.validator.ts';
 export { isValidPercentage } from './src/validators/is-valid-percent/is-valid-percent.validator.ts';
-
 export { isValidLuhn } from './src/validators/is-valid-luhn/is-valid-luhn.validator.ts';
 export { isValidMod97 } from './src/validators/is-valid-mod97/is-valid-mod97.validator.ts';
 export { isValidMod11 } from './src/validators/is-valid-mod11/is-valid-mod11.validator.ts';
@@ -46,6 +45,7 @@ export { isValidCoordinates } from './src/validators/is-valid-coordinates/is-val
 export { isMultipleOf } from './src/validators/is-multiple-of/is-multiple-of.validator.ts';
 export { isValidIsbn10 } from './src/validators/is-valid-isbn10/is-valid-isbn10.validator.ts';
 export { isValidIsbn13 } from './src/validators/is-valid-isbn13/is-valid-isbn13.validator.ts';
+export { isValidEan8 } from './src/validators/is-valid-ean8/is-valid-ean8.validator.ts';
 
 // export the IBAN code lengths here
 export { IBAN_CODE_LENGTHS } from './src/enums/iban-code-lengths.enum.ts';
