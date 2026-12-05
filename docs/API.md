@@ -46,6 +46,7 @@ import {
     isValidIsbn10,
     isValidIsbn13,
     isValidEan8,
+    isValidEan13,
     isValidAbaRouting,
     isValidImei,
     isValidVin,
@@ -104,6 +105,7 @@ import {
 | [`isValidIsbn10`](#isvalidisbn10)                                                             | Check ISBN-10 format and its modulo-11 checksum.                |
 | [`isValidIsbn13`](#isvalidisbn13)                                                             | Check ISBN-13 format and its modulo-10 checksum.                |
 | [`isValidEan8`](#isvalidean8)                                                                 | Check eight ASCII digits and the GS1 modulo-10 checksum.        |
+| [`isValidEan13`](#isvalidean13)                                                               | Check thirteen ASCII digits and the GS1 modulo-10 checksum.     |
 | [`isValidAbaRouting`](#isvalidabarouting)                                                     | Check nine routing-number digits and a 3-7-1 checksum.          |
 | [`isValidImei`](#isvalidimei)                                                                 | Check 15 ASCII digits and a Luhn checksum.                      |
 | [`isValidVin`](#isvalidvin)                                                                   | Check a 17-character VIN and its modulo-11 checksum.            |
@@ -1502,6 +1504,64 @@ isValidEan8(''); // false
 ```
 
 [Source](../src/validators/is-valid-ean8/is-valid-ean8.validator.ts)
+
+## isValidEan13
+
+```ts
+function isValidEan13(ean13: string): boolean;
+```
+
+Checks an EAN-13 / GTIN-13 string's exact format and GS1 modulo-10 checksum.
+
+| Parameter | Type     | Description                                                            |
+| --------- | -------- | ---------------------------------------------------------------------- |
+| `ean13`   | `string` | Complete thirteen-digit ASCII EAN-13 string including its check digit. |
+
+Requires exactly thirteen ASCII digits. The first twelve digits receive alternating weights
+`1` and `3` from the left. The final digit must equal `(10 - (weightedSum % 10)) % 10`,
+following the [GS1 check digit calculation](https://www.gs1kenya.org/check-digit).
+Equivalently, the weighted total including the final digit with weight `1` must be divisible
+by ten.
+
+Whitespace is not trimmed, separators are not removed, and Unicode digits are not normalized.
+Leading zeros and the original string are preserved. Only individual digits are converted to
+numbers; the complete identifier is not converted to a number. Other lengths and label
+prefixes are rejected; the function does not convert other barcode formats.
+
+**Returns:** a plain boolean: `true` when the exact format and checksum pass; otherwise,
+`false` for string inputs, including an empty string. GS1 prefix allocation, registration,
+assignment and product existence are not checked. An all-zero value passes the checksum
+without establishing that it is an assigned identifier.
+
+Runtime type validation is not performed. Matching boxed strings or objects with suitable
+`length`, string conversion and `split`/`map` operations can pass. Other non-string runtime
+inputs may return `false` or throw.
+
+**Throws:** `TypeError` when a runtime input is `null` or `undefined`, or when an input or
+intermediate result does not support a required operation, such as a callable `split` or
+`map` method. Errors from custom property access, methods or string conversion propagate
+unchanged.
+
+```ts
+import { isValidEan13 } from '@mother-ofall-demos/custom-validators';
+
+isValidEan13('6291041500213'); // true
+isValidEan13('4006381333931'); // true
+isValidEan13('0000000000017'); // true: leading zeros; synthetic checksum example
+isValidEan13('0000000000000'); // true: synthetic checksum example
+isValidEan13('6291041500214'); // false: checksum
+isValidEan13('629104150021'); // false: missing check digit
+isValidEan13('62910415002130'); // false: too long
+isValidEan13('96385074'); // false: EAN-8
+isValidEan13('629104-1500213'); // false: hyphens are not removed
+isValidEan13('629104 1500213'); // false: spaces are not removed
+isValidEan13(' 6291041500213 '); // false: no trimming
+isValidEan13('６291041500213'); // false: non-ASCII digit
+isValidEan13('629104150021X'); // false: alphabetic check character
+isValidEan13(''); // false
+```
+
+[Source](../src/validators/is-valid-ean13/is-valid-ean13.validator.ts)
 
 ## isValidAbaRouting
 
