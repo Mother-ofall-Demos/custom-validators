@@ -64,6 +64,7 @@ import {
     isValidCorsOrigin,
     isValidUuid,
     isValidHostname,
+    isValidEmail,
     isValidSemver,
     isValidCronExpression,
     isValidCoordinates,
@@ -123,6 +124,7 @@ import {
 | [`isValidCorsOrigin`](#isvalidcorsorigin)                                                     | Check an HTTP(S) origin with a host and optional port.          |
 | [`isValidUuid`](#isvaliduuid)                                                                 | Check UUID format, version 1–5 and supported variant fields.    |
 | [`isValidHostname`](#isvalidhostname)                                                         | Check the implemented single-label ASCII hostname format.       |
+| [`isValidEmail`](#isvalidemail)                                                               | Search for the implemented ASCII email pattern.                 |
 | [`isValidSemver`](#isvalidsemver)                                                             | Check SemVer syntax, including prerelease and build metadata.   |
 | [`isValidCronExpression`](#isvalidcronexpression)                                             | Check five-field crontab schedule syntax and field bounds.      |
 | [`isValidCoordinates`](#isvalidcoordinates)                                                   | Check inclusive latitude and longitude ranges in degrees.       |
@@ -2579,6 +2581,65 @@ isValidHostname(''); // false
 ```
 
 [Source](../src/validators/is-valid-hostname/is-valid-hostname.validator.ts)
+
+## isValidEmail
+
+```ts
+function isValidEmail(email: string): boolean;
+```
+
+Searches text for a match to the implemented ASCII email pattern.
+
+| Parameter | Type     | Description                                               |
+| --------- | -------- | --------------------------------------------------------- |
+| `email`   | `string` | Text to search using the implemented ASCII email pattern. |
+
+A match has a nonempty local part containing ASCII letters, digits, dots, underscores or
+hyphens, followed by `@` and a nonempty domain portion containing ASCII letters, digits,
+dots or hyphens. It ends with a dot and 2–50 ASCII letters. Letters are accepted in either
+case.
+
+The expression has no start anchor and uses multiline mode. A matching substring at the end
+of any line is sufficient; earlier text, unsupported local-part prefixes and unrelated lines
+can be ignored. For example, `name+tag@example.com` passes by matching `tag@example.com`.
+
+Whitespace is not trimmed, Unicode is not normalized, and internationalized domains are not
+converted to ASCII. Leading unsupported characters can still be skipped by the substring
+search. Dot/hyphen placement and local-part, domain-label and overall lengths receive no
+additional checks beyond the pattern. Complete email-address syntax, domain registration,
+mailbox existence and deliverability are not verified.
+
+**Returns:** a plain boolean: `true` when a matching substring ends at the end of any line or
+the converted input; otherwise, `false`, including for an empty string. Each call creates a
+fresh regular expression, so global search state is not shared across calls.
+
+Runtime type validation is not performed. `RegExp.test` implicitly converts runtime inputs
+to strings, so matching boxed strings, arrays and custom objects can pass. Nullish values
+and other inputs whose converted strings have no match return `false`.
+
+**Throws:** `TypeError` if a runtime input is a Symbol or cannot be converted to a string.
+Errors from custom string-conversion hooks, including property access, propagate unchanged.
+
+```ts
+import { isValidEmail } from '@mother-ofall-demos/custom-validators';
+
+isValidEmail('user@example.com'); // true
+isValidEmail('first.last_01@example-domain.co'); // true
+isValidEmail('prefix: user@example.com'); // true: no start anchor
+isValidEmail('name+tag@example.com'); // true: matches tag@example.com
+isValidEmail('user@example.com\nnot-an-email'); // true: a matching line is sufficient
+isValidEmail('user..name@-example..com'); // true: dot/hyphen positions are unchecked
+isValidEmail('user@example.' + 'a'.repeat(50)); // true: maximum suffix length
+isValidEmail('user@example.' + 'a'.repeat(51)); // false: suffix is too long
+isValidEmail('user@example.c'); // false: suffix requires at least two letters
+isValidEmail('user@example.123'); // false: suffix requires ASCII letters
+isValidEmail('user@localhost'); // false: dot and suffix required
+isValidEmail('user@example.com '); // false: trailing space is not removed
+isValidEmail('user@bücher.de'); // false: Unicode domain is not converted
+isValidEmail(''); // false
+```
+
+[Source](../src/validators/is-valid-email/is-valid-email.validator.ts)
 
 ## isValidSemver
 
