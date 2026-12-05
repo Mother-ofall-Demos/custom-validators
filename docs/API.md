@@ -45,6 +45,7 @@ import {
     isValidCusip,
     isValidIsbn10,
     isValidIsbn13,
+    isValidEan8,
     isValidAbaRouting,
     isValidImei,
     isValidVin,
@@ -102,6 +103,7 @@ import {
 | [`isValidCusip`](#isvalidcusip)                                                               | Check a CUSIP's implemented format and checksum.                |
 | [`isValidIsbn10`](#isvalidisbn10)                                                             | Check ISBN-10 format and its modulo-11 checksum.                |
 | [`isValidIsbn13`](#isvalidisbn13)                                                             | Check ISBN-13 format and its modulo-10 checksum.                |
+| [`isValidEan8`](#isvalidean8)                                                                 | Check eight ASCII digits and the GS1 modulo-10 checksum.        |
 | [`isValidAbaRouting`](#isvalidabarouting)                                                     | Check nine routing-number digits and a 3-7-1 checksum.          |
 | [`isValidImei`](#isvalidimei)                                                                 | Check 15 ASCII digits and a Luhn checksum.                      |
 | [`isValidVin`](#isvalidvin)                                                                   | Check a 17-character VIN and its modulo-11 checksum.            |
@@ -1453,6 +1455,53 @@ isValidIsbn13(''); // false
 ```
 
 [Source](../src/validators/is-valid-isbn13/is-valid-isbn13.validator.ts)
+
+## isValidEan8
+
+```ts
+function isValidEan8(ean: string): boolean;
+```
+
+Checks an EAN-8 / GTIN-8 string's exact format and GS1 modulo-10 checksum.
+
+| Parameter | Type     | Description                                                        |
+| --------- | -------- | ------------------------------------------------------------------ |
+| `ean`     | `string` | Complete eight-digit ASCII EAN-8 string including its check digit. |
+
+Requires exactly eight ASCII digits. The first seven digits receive weights
+`3, 1, 3, 1, 3, 1, 3` from the left, and the final check digit receives weight `1`.
+The shared `weightedModulus` utility checks that the weighted total is divisible by ten,
+following the [GS1 check digit calculation](https://www.gs1kenya.org/check-digit).
+
+Whitespace is not trimmed, separators are not removed, and Unicode digits are not normalized.
+Leading zeros and the original input are preserved without whole-number conversion.
+Other lengths and label prefixes are rejected; the function does not convert other barcode
+formats.
+
+**Returns:** a plain boolean: `true` when the exact format and checksum pass; otherwise,
+`false`, including for empty strings and non-string runtime inputs. No runtime coercion is
+performed, and boxed strings are rejected. GS1 prefix allocation, registration, assignment
+and product existence are not checked. An all-zero value passes the checksum without
+establishing that it is an assigned identifier.
+
+```ts
+import { isValidEan8 } from '@mother-ofall-demos/custom-validators';
+
+isValidEan8('96385074'); // true
+isValidEan8('12345670'); // true: synthetic checksum example
+isValidEan8('00000017'); // true: leading zeros
+isValidEan8('00000000'); // true: synthetic checksum example
+isValidEan8('96385075'); // false: checksum
+isValidEan8('12345678'); // false: checksum calculated with reversed weights
+isValidEan8('9638507'); // false: missing check digit
+isValidEan8('963850740'); // false: too long
+isValidEan8('9638-5074'); // false: separators are not removed
+isValidEan8(' 96385074 '); // false: no trimming
+isValidEan8('９6385074'); // false: non-ASCII digit
+isValidEan8(''); // false
+```
+
+[Source](../src/validators/is-valid-ean8/is-valid-ean8.validator.ts)
 
 ## isValidAbaRouting
 
