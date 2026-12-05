@@ -46,6 +46,7 @@ export { isMultipleOf } from './src/validators/is-multiple-of/is-multiple-of.val
 export { isValidIsbn10 } from './src/validators/is-valid-isbn10/is-valid-isbn10.validator.ts';
 export { isValidIsbn13 } from './src/validators/is-valid-isbn13/is-valid-isbn13.validator.ts';
 export { isValidEan8 } from './src/validators/is-valid-ean8/is-valid-ean8.validator.ts';
+export { isValidEan13 } from './src/validators/is-valid-ean13/is-valid-ean13.validator.ts';
 
 // export the IBAN code lengths here
 export { IBAN_CODE_LENGTHS } from './src/enums/iban-code-lengths.enum.ts';
