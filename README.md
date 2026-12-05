@@ -467,6 +467,26 @@ This checks the implemented format and checksum, not security issuance or issuer
 assignment. For example, `000000000` passes the checksum. See the
 [API reference](docs/API.md#isvalidcusip) for the full contract and limitations.
 
+### `isValidEan8(ean: string): boolean`
+
+Checks exactly eight ASCII digits, including the final GS1 modulo-10 check digit. Payload
+weights alternate 3 and 1 from the left. Leading zeros are preserved; whitespace, separators,
+Unicode digits and non-string runtime inputs are rejected without normalization or coercion.
+
+```ts
+import { isValidEan8 } from '@mother-ofall-demos/custom-validators';
+
+isValidEan8('96385074'); // true
+isValidEan8('00000017'); // true: leading zeros
+isValidEan8('96385075'); // false: checksum
+isValidEan8('12345678'); // false: incorrect checksum weights
+isValidEan8('9638-5074'); // false: separators are not removed
+isValidEan8(''); // false
+```
+
+This checks format and checksum only. GS1 prefix allocation, registration and product existence
+are not checked; `00000000` passes. See the [API reference](docs/API.md#isvalidean8).
+
 ### `isValidIPv6(ip: string): boolean`
 
 Accepts full and compressed hexadecimal addresses in either case, mixed IPv4/IPv6 notation,
