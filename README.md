@@ -240,6 +240,29 @@ results. Date inputs and the default reference use the host's local calendar mon
 input is mutated. Day.js supplies the current date and reads Date inputs. This does not check
 whether a card was issued, remains active, or can be used for payment.
 
+### `isValidIsoDate(value: string): boolean`
+
+Checks exact `YYYY-MM-DD` dates and timestamps with seconds, optional fractional seconds,
+and `Z` or a numeric `±HH:mm` offset. Gregorian calendar checks reject date rollover and
+invalid leap days. Years `0000`–`9999` are supported; lowercase `t` and `z` are accepted.
+Whitespace and non-string runtime inputs are rejected without normalization or coercion.
+
+```ts
+import { isValidIsoDate } from '@mother-ofall-demos/custom-validators';
+
+isValidIsoDate('2024-02-29'); // true
+isValidIsoDate('2024-02-29T12:30:45.123Z'); // true
+isValidIsoDate('2024-02-29T12:30:45+05:30'); // true
+isValidIsoDate('2023-02-29'); // false: invalid leap day
+isValidIsoDate('2024-02-29T12:30:45'); // false: timezone required
+isValidIsoDate('2024-02-29T24:00:00Z'); // false: hour out of range
+isValidIsoDate(''); // false
+```
+
+This checks written fields without time-zone lookup or conversion to an instant. Other ISO
+representations, minute-only timestamps, leap seconds and `24:00` are unsupported. See the
+[API reference](docs/API.md#isvalidisodate) for the complete profile and offset ranges.
+
 ### `isValidIbanCountryCode(countryCode: string): boolean`
 
 Looks up a two-letter uppercase ASCII IBAN country code in `IBAN_CODE_LENGTHS`. Matching is
