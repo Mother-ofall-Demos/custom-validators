@@ -66,6 +66,7 @@ import {
     isValidHostname,
     isValidEmail,
     isValidPhone,
+    isValidHexColor,
     isValidSemver,
     isValidCronExpression,
     isValidCoordinates,
@@ -127,6 +128,7 @@ import {
 | [`isValidHostname`](#isvalidhostname)                                                         | Check the implemented single-label ASCII hostname format.       |
 | [`isValidEmail`](#isvalidemail)                                                               | Search for the implemented ASCII email pattern.                 |
 | [`isValidPhone`](#isvalidphone)                                                               | Check 2–15 ASCII digits with an optional leading plus.          |
+| [`isValidHexColor`](#isvalidhexcolor)                                                         | Check #RGB or #RRGGBB hexadecimal color syntax.                 |
 | [`isValidSemver`](#isvalidsemver)                                                             | Check SemVer syntax, including prerelease and build metadata.   |
 | [`isValidCronExpression`](#isvalidcronexpression)                                             | Check five-field crontab schedule syntax and field bounds.      |
 | [`isValidCoordinates`](#isvalidcoordinates)                                                   | Check inclusive latitude and longitude ranges in degrees.       |
@@ -2697,6 +2699,59 @@ isValidPhone(''); // false
 ```
 
 [Source](../src/validators/is-valid-phone/is-valid-phone.validator.ts)
+
+## isValidHexColor
+
+```ts
+function isValidHexColor(hexColor: string): boolean;
+```
+
+Checks a hexadecimal color string in `#RGB` or `#RRGGBB` format.
+
+| Parameter  | Type     | Description                                                                 |
+| ---------- | -------- | --------------------------------------------------------------------------- |
+| `hexColor` | `string` | Color text with a mandatory hash and three or six ASCII hexadecimal digits. |
+
+Requires a literal ASCII hash (`#`) followed by exactly three or six ASCII hexadecimal
+digits: `0`–`9`, `a`–`f` or `A`–`F`. Mixed letter case, leading zeros and all-zero values
+are accepted. The complete string must match.
+
+Whitespace is not trimmed, Unicode is not normalized, and shorthand is not expanded.
+Four- and eight-digit alpha forms (`#RGBA` and `#RRGGBBAA`), bare hexadecimal digits,
+`0x` prefixes, named colors and functional color notation are unsupported. The original
+string is unchanged.
+
+**Returns:** a plain boolean: `true` when the complete string after runtime conversion
+matches a supported format; otherwise, `false`, including for an empty string. This checks
+only the supported syntax; it does not parse or convert the color.
+
+Runtime type validation is not performed. `RegExp.test` implicitly converts runtime inputs
+to strings, so matching boxed strings, single-element arrays and custom objects can pass.
+Nullish values and other inputs whose converted strings do not match return `false`.
+
+**Throws:** `TypeError` if a runtime input is a Symbol or cannot be converted to a string.
+Errors from custom string-conversion hooks, including property access, propagate unchanged.
+
+```ts
+import { isValidHexColor } from '@mother-ofall-demos/custom-validators';
+
+isValidHexColor('#f00'); // true: three digits
+isValidHexColor('#FF0000'); // true: six digits
+isValidHexColor('#aBc123'); // true: mixed case
+isValidHexColor('#000'); // true: leading zeros are preserved
+isValidHexColor('#000000'); // true
+isValidHexColor('ff0000'); // false: hash required
+isValidHexColor('#abcd'); // false: four-digit alpha form unsupported
+isValidHexColor('#11223344'); // false: eight-digit alpha form unsupported
+isValidHexColor('#12'); // false: too few digits
+isValidHexColor('#12345'); // false: five digits are unsupported
+isValidHexColor('#ggg'); // false: non-hexadecimal characters
+isValidHexColor(' #fff '); // false: no trimming
+isValidHexColor('#ＦＦＦ'); // false: non-ASCII letters
+isValidHexColor(''); // false
+```
+
+[Source](../src/validators/is-valid-hex-color/is-valid-hex-color.validator.ts)
 
 ## isValidSemver
 
