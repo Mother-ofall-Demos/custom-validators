@@ -6,6 +6,7 @@ export { isValidMod97 } from './src/validators/is-valid-mod97/is-valid-mod97.val
 export { isValidMod11 } from './src/validators/is-valid-mod11/is-valid-mod11.validator.ts';
 export { isValidCreditCardNumber } from './src/validators/is-valid-credit-card-number/is-valid-credit-card-number.validator.ts';
 export { isValidCardExpiry } from './src/validators/is-valid-card-expiry/is-valid-card-expiry.validator.ts';
+export { isValidIsoDate } from './src/validators/is-valid-iso-date/is-valid-iso-date.validator.ts';
 export { isValidIban } from './src/validators/is-valid-iban/is-valid-iban.validator.ts';
 export { isValidIbanCountryCode } from './src/validators/is-valid-iban-country-code/is-valid-iban-country-code.validator.ts';
 export { isValidBic } from './src/validators/is-valid-bic/is-valid-bic.validator.ts';
