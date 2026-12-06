@@ -24,6 +24,7 @@ import {
     isValidMod11,
     isValidCreditCardNumber,
     isValidCardExpiry,
+    isValidIsoDate,
     isValidIban,
     isValidIbanCountryCode,
     isValidBic,
@@ -91,6 +92,7 @@ import {
 | [`isValidMod11`](#isvalidmod11)                                                               | Check decimal whole-number divisibility by 11.                  |
 | [`isValidCreditCardNumber`](#isvalidcreditcardnumber)                                         | Check a 16-digit card number using Luhn.                        |
 | [`isValidCardExpiry`](#isvalidcardexpiry)                                                     | Check a card expiry against an inclusive reference month.       |
+| [`isValidIsoDate`](#isvalidisodate)                                                           | Check calendar dates and timezone-qualified ISO timestamps.     |
 | [`isValidIban`](#isvalidiban)                                                                 | Check an IBAN's format, length, and mod-97 checksum.            |
 | [`isValidIbanCountryCode`](#isvalidibancountrycode)                                           | Look up an uppercase IBAN country code.                         |
 | [`isValidBic`](#isvalidbic)                                                                   | Check a BIC's structure using supported IBAN codes.             |
@@ -157,7 +159,8 @@ without coercion.
 `isValidCoordinates` expects numeric latitude and longitude arguments without runtime type checks.
 `isValidLuhn`, `isValidMod97`, `isValidMod11`, `isValidPassportNumber`, `isValidNationalId`,
 `getNationalIdCoverage`, `isValidDriverLicenseNumber`, `isValidIPv6`, `isValidPrivateIp`,
-`isValidPublicIp`, `isValidMacAddress`, `isValidUrl`, `isValidCorsOrigin`, `isValidSemver`, and
+`isValidPublicIp`, `isValidMacAddress`, `isValidUrl`, `isValidCorsOrigin`, `isValidIsoDate`,
+`isValidSemver`, and
 `isValidCronExpression` also reject unsupported runtime types.
 Check the type of unknown input before calling a string validator:
 
@@ -635,6 +638,68 @@ Calendar-date validation reuses the internal `isValidDateParts` helper described
 [national checksum utilities and date parts](#national-checksum-utilities-and-date-parts).
 
 [Source](../src/validators/is-valid-card-expiry/is-valid-card-expiry.validator.ts)
+
+## isValidIsoDate
+
+```ts
+function isValidIsoDate(value: string): boolean;
+```
+
+Checks a strict ISO calendar-date or timezone-qualified timestamp profile.
+
+| Parameter | Type     | Description                                                      |
+| --------- | -------- | ---------------------------------------------------------------- |
+| `value`   | `string` | Complete calendar date or supported timestamp with a UTC offset. |
+
+Accepts exact ASCII `YYYY-MM-DD` dates and timestamps in
+`YYYY-MM-DDTHH:mm:ss[.digits](Z|+HH:mm|-HH:mm)` form. Fractional seconds are optional;
+when present, the decimal point must be followed by one or more digits. The `T` and `Z`
+markers may also be lowercase. Seconds and a timezone designator are required for timestamps.
+The timestamp layout follows [RFC 3339's date/time grammar](https://www.rfc-editor.org/rfc/rfc3339.html#section-5.6),
+with leap seconds excluded.
+
+Years must have four digits, from `0000` through `9999`. Gregorian month lengths and leap-year
+rules apply throughout that range, including year zero. The shared `isValidDateParts` utility
+checks calendar dates without rollover; year zero uses the equivalent year-400 leap pattern.
+Hours and offset hours must be `00`–`23`; minutes, seconds and offset minutes must be `00`–`59`.
+Both `+00:00` and `-00:00` are accepted.
+
+Checks written fields without converting to UTC, consulting the clock, resolving time zones or
+verifying an offset's real-world use. Dates and local times skipped by a particular time zone
+can pass when their written fields are valid. Fractional digits are not converted to numbers,
+rounded or subject to a length cap. The original input is unchanged.
+
+**Returns:** a plain boolean: `true` when the exact format, calendar date, time and offset ranges
+pass; otherwise, `false`. Non-string runtime inputs, including valid `Date` objects and boxed
+strings, return `false` without coercion or calls to their conversion hooks. Whitespace is not
+trimmed and Unicode is not normalized.
+
+Partial, basic, week and ordinal dates, signed or expanded years, timezone-free and minute-only
+timestamps, comma fractions, leap seconds, `24:00`, named time zones, durations and intervals are
+unsupported.
+
+```ts
+import { isValidIsoDate } from '@mother-ofall-demos/custom-validators';
+
+isValidIsoDate('2024-02-29'); // true
+isValidIsoDate('0000-02-29'); // true: Gregorian leap rules include year zero
+isValidIsoDate('2024-02-29T23:59:59Z'); // true
+isValidIsoDate('2024-02-29t12:30:45.123456z'); // true: lowercase markers and fractions
+isValidIsoDate('2024-02-29T12:30:45+05:30'); // true
+isValidIsoDate('2024-02-29T12:30:45-00:00'); // true: offset syntax is accepted
+isValidIsoDate('2023-02-29'); // false: not a leap year
+isValidIsoDate('2024-04-31'); // false: no date rollover
+isValidIsoDate('2024-02-29T24:00:00Z'); // false: hour out of range
+isValidIsoDate('2016-12-31T23:59:60Z'); // false: leap seconds unsupported
+isValidIsoDate('2024-02-29T12:30:45'); // false: timezone required
+isValidIsoDate('2024-02-29T12:30Z'); // false: seconds required
+isValidIsoDate('20240229'); // false: basic format unsupported
+isValidIsoDate('2024-060'); // false: ordinal format unsupported
+isValidIsoDate(' 2024-02-29 '); // false: no trimming
+isValidIsoDate(''); // false
+```
+
+[Source](../src/validators/is-valid-iso-date/is-valid-iso-date.validator.ts)
 
 ## isValidIban
 
