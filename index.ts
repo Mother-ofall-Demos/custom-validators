@@ -52,6 +52,7 @@ export { isValidEmail } from './src/validators/is-valid-email/is-valid-email.val
 export { isValidPhone } from './src/validators/is-valid-phone/is-valid-phone.validator.ts';
 export { isValidHexColor } from './src/validators/is-valid-hex-color/is-valid-hex-color.validator.ts';
 export { isLeapYear } from './src/validators/is-leap-year/is-leap-year.validator.ts';
+export { isValidUpcA } from './src/validators/is-valid-upca/is-valid-upca.validator.ts';
 
 // export the IBAN code lengths here
 export { IBAN_CODE_LENGTHS } from './src/enums/iban-code-lengths.enum.ts';

@@ -49,6 +49,7 @@ import {
     isValidIsbn13,
     isValidEan8,
     isValidEan13,
+    isValidUpcA,
     isValidAbaRouting,
     isValidImei,
     isValidVin,
@@ -113,6 +114,7 @@ import {
 | [`isValidIsbn13`](#isvalidisbn13)                                                             | Check ISBN-13 format and its modulo-10 checksum.                |
 | [`isValidEan8`](#isvalidean8)                                                                 | Check eight ASCII digits and the GS1 modulo-10 checksum.        |
 | [`isValidEan13`](#isvalidean13)                                                               | Check thirteen ASCII digits and the GS1 modulo-10 checksum.     |
+| [`isValidUpcA`](#isvalidupca)                                                                 | Check twelve ASCII digits and the GS1 modulo-10 checksum.       |
 | [`isValidAbaRouting`](#isvalidabarouting)                                                     | Check nine routing-number digits and a 3-7-1 checksum.          |
 | [`isValidImei`](#isvalidimei)                                                                 | Check 15 ASCII digits and a Luhn checksum.                      |
 | [`isValidVin`](#isvalidvin)                                                                   | Check a 17-character VIN and its modulo-11 checksum.            |
@@ -1690,6 +1692,62 @@ isValidEan13(''); // false
 ```
 
 [Source](../src/validators/is-valid-ean13/is-valid-ean13.validator.ts)
+
+## isValidUpcA
+
+```ts
+function isValidUpcA(upca: string): boolean;
+```
+
+Checks a UPC-A / GTIN-12 string's exact format and GS1 modulo-10 checksum.
+
+| Parameter | Type     | Description                                                         |
+| --------- | -------- | ------------------------------------------------------------------- |
+| `upca`    | `string` | Complete twelve-digit ASCII UPC-A string including its check digit. |
+
+Requires exactly twelve ASCII digits. The first eleven digits receive alternating weights
+`3` and `1` from the left. The final digit must equal `(10 - (weightedSum % 10)) % 10`.
+Equivalently, the weighted total including the final digit with weight `1` must be divisible
+by ten.
+
+Whitespace is not trimmed, separators are not removed, and Unicode digits are not normalized.
+Leading zeros and the original string are preserved. Only individual digits are converted to
+numbers. Other barcode representations and GTIN lengths are not converted.
+
+**Returns:** a plain boolean: `true` when the exact format and checksum pass; otherwise,
+`false` for string inputs, including an empty string. GS1 prefix allocation, registration,
+assignment and product existence are not checked. An all-zero value passes the checksum
+without establishing that it is an assigned identifier.
+
+Runtime type validation is not performed. Matching boxed strings or custom objects with
+length `12`, indexed digit values and suitable string conversion can pass. Numeric and Symbol
+primitives return `false` at the length guard. Other non-string runtime inputs may return
+`false` or throw.
+
+**Throws:** `TypeError` for `null` or `undefined`, or when a runtime input or indexed value
+cannot be converted to a string and that operation is reached. Errors from custom property
+access or string-conversion hooks propagate unchanged.
+
+```ts
+import { isValidUpcA } from '@mother-ofall-demos/custom-validators';
+
+isValidUpcA('036000291452'); // true
+isValidUpcA('042100005264'); // true
+isValidUpcA('000000000017'); // true: leading zeros; synthetic checksum example
+isValidUpcA('000000000000'); // true: synthetic checksum example
+isValidUpcA('123456789012'); // true: synthetic checksum example
+isValidUpcA('036000291453'); // false: checksum
+isValidUpcA('03600029145'); // false: missing check digit
+isValidUpcA('0360002914520'); // false: too long
+isValidUpcA('036000-291452'); // false: hyphens are not removed
+isValidUpcA('036000 291452'); // false: spaces are not removed
+isValidUpcA(' 036000291452 '); // false: no trimming
+isValidUpcA('03600029145X'); // false: alphabetic check character
+isValidUpcA('０36000291452'); // false: non-ASCII digit
+isValidUpcA(''); // false
+```
+
+[Source](../src/validators/is-valid-upca/is-valid-upca.validator.ts)
 
 ## isValidAbaRouting
 
