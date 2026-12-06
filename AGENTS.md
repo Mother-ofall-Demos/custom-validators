@@ -149,6 +149,15 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   two-digit years as 2000–2099, and includes the entire expiry month. Date inputs use the
   host's local calendar month. Its optional reference defaults to the current date on each
   call; supply it explicitly for reproducible results. Unsupported runtime types return `false`.
+- `isValidIsoDate(value: string): boolean` accepts exact ASCII `YYYY-MM-DD` calendar dates
+  and `YYYY-MM-DDTHH:mm:ss[.digits](Z|+HH:mm|-HH:mm)` timestamps, with lowercase `t`/`z`
+  also accepted. Years are 0000–9999; year zero uses year 400 with `isValidDateParts` to
+  preserve Gregorian leap rules without changing that utility's positive-year contract.
+  Hours and offset hours are 00–23; minutes, seconds and offset minutes are 00–59.
+  Fractions have one or more digits without conversion, rounding or a length cap. No UTC
+  conversion, clock lookup, zone resolution, trimming or coercion is performed. Non-string
+  runtime inputs return `false`. Other ISO representations, leap seconds and 24:00 are
+  unsupported; keep this profile, examples and tests aligned when extending it.
 - `isValidIban` accepts ASCII letters in either case, requires a supported code, the
   configured country length, two numeric check digits, and a mod-97 remainder of one.
   It does not enforce country-specific account patterns or domestic checksums.
