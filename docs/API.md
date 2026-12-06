@@ -25,6 +25,7 @@ import {
     isValidCreditCardNumber,
     isValidCardExpiry,
     isValidIsoDate,
+    isLeapYear,
     isValidIban,
     isValidIbanCountryCode,
     isValidBic,
@@ -93,6 +94,7 @@ import {
 | [`isValidCreditCardNumber`](#isvalidcreditcardnumber)                                         | Check a 16-digit card number using Luhn.                        |
 | [`isValidCardExpiry`](#isvalidcardexpiry)                                                     | Check a card expiry against an inclusive reference month.       |
 | [`isValidIsoDate`](#isvalidisodate)                                                           | Check calendar dates and timezone-qualified ISO timestamps.     |
+| [`isLeapYear`](#isleapyear)                                                                   | Check Gregorian leap-year rules for a four-digit year string.   |
 | [`isValidIban`](#isvalidiban)                                                                 | Check an IBAN's format, length, and mod-97 checksum.            |
 | [`isValidIbanCountryCode`](#isvalidibancountrycode)                                           | Look up an uppercase IBAN country code.                         |
 | [`isValidBic`](#isvalidbic)                                                                   | Check a BIC's structure using supported IBAN codes.             |
@@ -700,6 +702,61 @@ isValidIsoDate(''); // false
 ```
 
 [Source](../src/validators/is-valid-iso-date/is-valid-iso-date.validator.ts)
+
+## isLeapYear
+
+```ts
+function isLeapYear(year: string): boolean;
+```
+
+Checks whether a four-digit year satisfies the Gregorian leap-year rule.
+
+| Parameter | Type     | Description                                               |
+| --------- | -------- | --------------------------------------------------------- |
+| `year`    | `string` | Exactly four ASCII decimal digits representing 0000–9999. |
+
+Requires exactly four ASCII digits. Leading zeros are accepted and interpreted in base ten,
+without century inference. A year is leap when divisible by four, except century years must
+also be divisible by 400. These arithmetic rules apply throughout the supported range, so
+`0000` returns `true`. Historical calendar adoption and the current date do not affect the result.
+
+Whitespace is not trimmed, Unicode is not normalized, and the original string is unchanged.
+Short, signed or expanded years, complete dates, fractions, hexadecimal notation and scientific
+notation are unsupported.
+
+**Returns:** a plain boolean: `true` for a supported year string satisfying the leap-year rule;
+otherwise, `false` for string inputs, including an empty string. A correctly formatted
+non-leap year also returns `false`.
+
+Runtime type validation is not performed. Matching boxed strings and custom objects with
+`length: 4` and suitable string conversion can pass. Numeric and Symbol primitives return
+`false` at the length guard. Other non-string runtime results depend on their properties and
+conversion behavior.
+
+**Throws:** `TypeError` for `null` or `undefined`, or when a runtime input cannot be converted
+to a string and the regular-expression or decimal parsing step is reached. Errors from custom
+length-property access or string-conversion hooks propagate unchanged.
+
+```ts
+import { isLeapYear } from '@mother-ofall-demos/custom-validators';
+
+isLeapYear('2024'); // true
+isLeapYear('2000'); // true: century divisible by 400
+isLeapYear('1900'); // false: century not divisible by 400
+isLeapYear('2023'); // false: not divisible by four
+isLeapYear('0096'); // true: leading zeros are decimal
+isLeapYear('0100'); // false: year 100, without century inference
+isLeapYear('0400'); // true
+isLeapYear('0000'); // true: arithmetic rule includes year zero
+isLeapYear('9999'); // false
+isLeapYear('24'); // false: four digits required
+isLeapYear('10000'); // false: expanded year unsupported
+isLeapYear(' 2024 '); // false: no trimming
+isLeapYear('２０２４'); // false: non-ASCII digits
+isLeapYear(''); // false
+```
+
+[Source](../src/validators/is-leap-year/is-leap-year.validator.ts)
 
 ## isValidIban
 
