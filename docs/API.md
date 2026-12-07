@@ -50,6 +50,7 @@ import {
     isValidEan8,
     isValidEan13,
     isValidUpcA,
+    isValidGtin,
     isValidAbaRouting,
     isValidImei,
     isValidVin,
@@ -115,6 +116,7 @@ import {
 | [`isValidEan8`](#isvalidean8)                                                                 | Check eight ASCII digits and the GS1 modulo-10 checksum.        |
 | [`isValidEan13`](#isvalidean13)                                                               | Check thirteen ASCII digits and the GS1 modulo-10 checksum.     |
 | [`isValidUpcA`](#isvalidupca)                                                                 | Check twelve ASCII digits and the GS1 modulo-10 checksum.       |
+| [`isValidGtin`](#isvalidgtin)                                                                 | Strip non-ASCII-digit characters and check a GTIN checksum.     |
 | [`isValidAbaRouting`](#isvalidabarouting)                                                     | Check nine routing-number digits and a 3-7-1 checksum.          |
 | [`isValidImei`](#isvalidimei)                                                                 | Check 15 ASCII digits and a Luhn checksum.                      |
 | [`isValidVin`](#isvalidvin)                                                                   | Check a 17-character VIN and its modulo-11 checksum.            |
@@ -1748,6 +1750,66 @@ isValidUpcA(''); // false
 ```
 
 [Source](../src/validators/is-valid-upca/is-valid-upca.validator.ts)
+
+## isValidGtin
+
+```ts
+function isValidGtin(gtin: string): boolean;
+```
+
+Checks a normalized GTIN-8, GTIN-12, GTIN-13 or GTIN-14 checksum.
+
+| Parameter | Type     | Description                                                 |
+| --------- | -------- | ----------------------------------------------------------- |
+| `gtin`    | `string` | Candidate text; every non-ASCII-digit character is removed. |
+
+Removes every character outside ASCII `0`–`9`, wherever it occurs, including whitespace,
+punctuation, letters and non-ASCII digits. Unicode digits are removed without conversion
+to ASCII. Separator and label positions are not validated; ASCII digits within labels remain
+part of the candidate. The remaining digit count must be exactly 8, 12, 13 or 14, including
+the final check digit.
+
+Payload weights alternate `3` and `1`, starting at the rightmost payload digit. The final
+digit must equal `(10 - (weightedSum % 10)) % 10`. Only individual digits are converted to
+numbers, preserving leading zeros. The original string is unchanged.
+
+**Returns:** a plain boolean: `true` when the remaining digits have a supported length and
+valid GS1 modulo-10 checksum; otherwise, `false` for string inputs, including empty input
+or input containing no ASCII digits. GS1 prefix allocation, registration, assignment and
+product existence are not checked. All-zero strings of supported lengths pass the checksum
+without establishing that they are assigned identifiers.
+
+Runtime type validation is not performed. Matching boxed strings and objects whose custom
+`replace` method returns a valid GTIN string can pass. Other non-string inputs may return
+`false` or throw, depending on their operations.
+
+**Throws:** `TypeError` if input is `null`, `undefined` or lacks a callable `replace` method,
+an intermediate result lacks a required string/array operation, or numeric conversion
+encounters a Symbol or an unconvertible runtime value. Errors from custom property access,
+methods or conversion hooks propagate unchanged.
+
+```ts
+import { isValidGtin } from '@mother-ofall-demos/custom-validators';
+
+isValidGtin('96385074'); // true: GTIN-8
+isValidGtin('036000291452'); // true: GTIN-12
+isValidGtin('4006381333931'); // true: GTIN-13
+isValidGtin('10012345678902'); // true: GTIN-14
+isValidGtin('00000000000000'); // true: synthetic checksum example
+isValidGtin('GTIN: 9638-5074'); // true: letters and separators are removed
+isValidGtin('9638\n5074'); // true: line breaks are removed
+isValidGtin('abc96385074xyz'); // true: letters are removed
+isValidGtin('９96385074'); // true: the extra fullwidth digit is discarded
+isValidGtin(' 036000291452 '); // true: spaces are removed
+isValidGtin('GTIN-8: 96385074'); // false: the label's ASCII 8 is retained
+isValidGtin('96385075'); // false: checksum
+isValidGtin('123456789'); // false: unsupported digit count
+isValidGtin('９６３８５０７４'); // false: no ASCII digits remain
+isValidGtin('letters-only'); // false: no ASCII digits remain
+isValidGtin(''); // false
+```
+
+[Source](../src/validators/is-valid-gtin/is-valid-gtin.validator.ts)
 
 ## isValidAbaRouting
 
