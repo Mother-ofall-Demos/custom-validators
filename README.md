@@ -490,6 +490,29 @@ This checks the implemented format and checksum, not security issuance or issuer
 assignment. For example, `000000000` passes the checksum. See the
 [API reference](docs/API.md#isvalidcusip) for the full contract and limitations.
 
+### `isValidIssn(issn: string): boolean`
+
+Checks the exact hyphenated ISSN format: seven ASCII digits and a final digit or uppercase
+`X`, with an ASCII hyphen after the first four digits. Uses the modulo-11 checksum with
+payload weights 8 through 2 and a complementary check value. Leading zeros are preserved;
+whitespace, prefixes, compact input and lowercase `x` are not normalized.
+
+```ts
+import { isValidIssn } from '@mother-ofall-demos/custom-validators';
+
+isValidIssn('0317-8471'); // true
+isValidIssn('0268-540X'); // true: X check character
+isValidIssn('2049-3630'); // true: zero check digit
+isValidIssn('0317-847X'); // false: checksum
+isValidIssn('0268-5401'); // false: checksum
+isValidIssn('03178471'); // false: hyphen required
+isValidIssn(''); // false
+```
+
+This checks format and checksum without checking assignment, registration or publication
+existence; `0000-0000` passes. See the [API reference](docs/API.md#isvalidissn) for the full
+contract, including runtime conversion and exception behavior.
+
 ### `isValidEan8(ean: string): boolean`
 
 Checks exactly eight ASCII digits, including the final GS1 modulo-10 check digit. Payload

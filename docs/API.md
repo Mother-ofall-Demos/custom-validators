@@ -47,6 +47,7 @@ import {
     isValidCusip,
     isValidIsbn10,
     isValidIsbn13,
+    isValidIssn,
     isValidEan8,
     isValidEan13,
     isValidUpcA,
@@ -113,6 +114,7 @@ import {
 | [`isValidCusip`](#isvalidcusip)                                                               | Check a CUSIP's implemented format and checksum.                |
 | [`isValidIsbn10`](#isvalidisbn10)                                                             | Check ISBN-10 format and its modulo-11 checksum.                |
 | [`isValidIsbn13`](#isvalidisbn13)                                                             | Check ISBN-13 format and its modulo-10 checksum.                |
+| [`isValidIssn`](#isvalidissn)                                                                 | Check a hyphenated ISSN's format and modulo-11 checksum.        |
 | [`isValidEan8`](#isvalidean8)                                                                 | Check eight ASCII digits and the GS1 modulo-10 checksum.        |
 | [`isValidEan13`](#isvalidean13)                                                               | Check thirteen ASCII digits and the GS1 modulo-10 checksum.     |
 | [`isValidUpcA`](#isvalidupca)                                                                 | Check twelve ASCII digits and the GS1 modulo-10 checksum.       |
@@ -1589,6 +1591,65 @@ isValidIsbn13(''); // false
 ```
 
 [Source](../src/validators/is-valid-isbn13/is-valid-isbn13.validator.ts)
+
+## isValidIssn
+
+```ts
+function isValidIssn(issn: string): boolean;
+```
+
+Checks a hyphenated ISSN's ASCII format and modulo-11 checksum.
+
+| Parameter | Type     | Description                                                               |
+| --------- | -------- | ------------------------------------------------------------------------- |
+| `issn`    | `string` | Complete hyphenated ISSN with seven ASCII digits and its check character. |
+
+Requires four ASCII digits, one ASCII hyphen, three ASCII digits and a final ASCII digit or
+uppercase `X` representing ten. The first seven digits receive weights `8, 7, 6, 5, 4, 3, 2`.
+The check value is `(11 - (weightedSum % 11)) % 11`, with ten encoded as `X` and zero as `0`.
+Equivalently, the weighted total including the final check value with weight `1` must be
+divisible by eleven. This follows the [U.S. ISSN Center procedure](https://www.loc.gov/issn/basics/basics-checkdigit.html).
+
+Whitespace is not trimmed, prefixes are not removed, lowercase `x` is not converted, and
+Unicode is not normalized. Compact eight-character input and Unicode hyphens are unsupported.
+Leading zeros and the original string are preserved; only payload digits are converted to
+numbers.
+
+**Returns:** a plain boolean: `true` when the exact format and checksum pass; otherwise,
+`false` for string inputs, including an empty string. Assignment, registration and publication
+existence are not checked. An all-zero value passes the checksum without establishing that
+it is an assigned ISSN.
+
+Runtime type validation is not performed. `RegExp.test` applies string conversion for the
+format check. Matching boxed strings or objects with suitable conversion and `replace`
+operations can pass. Other non-string inputs may return `false` or throw; nullish values
+return `false` because their converted strings do not match the format.
+
+**Throws:** `TypeError` if runtime string conversion fails, a matching input lacks a callable
+`replace` method, or normalized values cannot support the required property access or
+payload-digit conversion. Errors from custom property access, methods or conversion hooks
+propagate unchanged.
+
+```ts
+import { isValidIssn } from '@mother-ofall-demos/custom-validators';
+
+isValidIssn('0317-8471'); // true
+isValidIssn('0268-540X'); // true: uppercase X represents ten
+isValidIssn('2049-3630'); // true: zero check digit
+isValidIssn('1234-5679'); // true: synthetic checksum example
+isValidIssn('0000-0000'); // true: synthetic checksum example
+isValidIssn('0317-847X'); // false: checksum
+isValidIssn('0268-5401'); // false: checksum
+isValidIssn('0268-540x'); // false: uppercase X required
+isValidIssn('03178471'); // false: hyphen required
+isValidIssn('ISSN 0317-8471'); // false: prefix is not removed
+isValidIssn(' 0317-8471 '); // false: no trimming
+isValidIssn('0317–8471'); // false: Unicode separator
+isValidIssn('０317-8471'); // false: non-ASCII digit
+isValidIssn(''); // false
+```
+
+[Source](../src/validators/is-valid-issn/is-valid-issn.validator.ts)
 
 ## isValidEan8
 
