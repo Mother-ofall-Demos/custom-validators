@@ -45,6 +45,7 @@ import {
     type PassportNumberFormat,
     isValidIsin,
     isValidCusip,
+    isValidSedol,
     isValidIsbn10,
     isValidIsbn13,
     isValidIssn,
@@ -112,6 +113,7 @@ import {
 | [`PASSPORT_NUMBER_FORMATS`, `PassportNumberFormat`](#passport-number-formats)                 | National profiles, evidence, scope, and sources.                |
 | [`isValidIsin`](#isvalidisin)                                                                 | Check an ISIN's format and expanded Luhn checksum.              |
 | [`isValidCusip`](#isvalidcusip)                                                               | Check a CUSIP's implemented format and checksum.                |
+| [`isValidSedol`](#isvalidsedol)                                                               | Check the implemented SEDOL format and checksum.                |
 | [`isValidIsbn10`](#isvalidisbn10)                                                             | Check ISBN-10 format and its modulo-11 checksum.                |
 | [`isValidIsbn13`](#isvalidisbn13)                                                             | Check ISBN-13 format and its modulo-10 checksum.                |
 | [`isValidIssn`](#isvalidissn)                                                                 | Check a hyphenated ISSN's format and modulo-11 checksum.        |
@@ -1479,6 +1481,67 @@ and [SIFMA's published identifiers](https://www.sifma.org/wp-content/uploads/201
 Colocated tests explicitly distinguish synthetic arithmetic boundaries from published codes.
 
 [Source](../src/validators/is-valid-cusip/is-valid-cusip.validator.ts)
+
+## isValidSedol
+
+```ts
+function isValidSedol(sedol: string): boolean;
+```
+
+Checks a SEDOL security identifier's implemented format and checksum.
+
+| Parameter | Type     | Description                                                             |
+| --------- | -------- | ----------------------------------------------------------------------- |
+| `sedol`   | `string` | Complete seven-character ASCII SEDOL including its numeric check digit. |
+
+Requires exactly seven ASCII characters. Accepts either seven digits, or an uppercase
+consonant followed by five digits/consonants and a final numeric check digit. Letters
+`A`, `E`, `I`, `O` and `U` are excluded; `Y` is allowed. A numeric first character requires
+an entirely numeric payload.
+
+Digits have values `0`–`9`; allowed letters use their base-36 values, such as `B=11`, `Y=34`
+and `Z=35`. The complete string receives weights `1, 3, 1, 7, 3, 9, 1`. Weighted products
+are summed directly, and the total must be divisible by ten.
+
+Whitespace is not trimmed, separators are not removed, lowercase is not converted, and
+Unicode is not normalized. Leading zeros and the original string are preserved; only
+individual characters are converted to numeric values.
+
+**Returns:** a plain boolean: `true` when the implemented format and checksum pass;
+otherwise, `false` for string inputs, including an empty string. Allocation, registration
+and security existence are not checked. An all-zero identifier passes the checksum without
+establishing that it is assigned.
+
+Runtime type validation is not performed. Matching boxed strings and custom objects with
+length `7`, suitable string conversion and iterable character values can pass. Other
+non-string runtime inputs may return `false` or throw.
+
+**Throws:** `TypeError` if input is `null` or `undefined`, runtime input or character conversion
+fails when required, or a matching runtime input cannot be iterated. Errors from custom
+property access, string conversion or iteration hooks propagate unchanged.
+
+```ts
+import { isValidSedol } from '@mother-ofall-demos/custom-validators';
+
+isValidSedol('0263494'); // true: numeric format; leading zero preserved
+isValidSedol('2046251'); // true
+isValidSedol('B0WNLY7'); // true: uppercase consonants and digits
+isValidSedol('Y000006'); // true: Y is allowed; synthetic checksum example
+isValidSedol('0000000'); // true: synthetic checksum example
+isValidSedol('0263495'); // false: checksum
+isValidSedol('B0WNLY8'); // false: checksum
+isValidSedol('0B00007'); // false: numeric first character with a later letter
+isValidSedol('A000000'); // false: vowel
+isValidSedol('b0wnly7'); // false: no case conversion
+isValidSedol('B0WNLYX'); // false: numeric check digit required
+isValidSedol('026349'); // false: too short
+isValidSedol('026-3494'); // false: separators are not removed
+isValidSedol(' 0263494 '); // false: no trimming
+isValidSedol('０263494'); // false: non-ASCII digit
+isValidSedol(''); // false
+```
+
+[Source](../src/validators/is-valid-sedol/is-valid-sedol.validator.ts)
 
 ## isValidIsbn10
 
