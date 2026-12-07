@@ -55,6 +55,7 @@ export { isLeapYear } from './src/validators/is-leap-year/is-leap-year.validator
 export { isValidUpcA } from './src/validators/is-valid-upca/is-valid-upca.validator.ts';
 export { isValidGtin } from './src/validators/is-valid-gtin/is-valid-gtin.validator.ts';
 export { isValidIssn } from './src/validators/is-valid-issn/is-valid-issn.validator.ts';
+export { isValidSedol } from './src/validators/is-valid-sedol/is-valid-sedol.validator.ts';
 
 // export the IBAN code lengths here
 export { IBAN_CODE_LENGTHS } from './src/enums/iban-code-lengths.enum.ts';
