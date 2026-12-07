@@ -72,6 +72,7 @@ import {
     isValidHostname,
     isValidEmail,
     isValidPhone,
+    isValidE164,
     isValidHexColor,
     isValidSemver,
     isValidCronExpression,
@@ -140,6 +141,7 @@ import {
 | [`isValidHostname`](#isvalidhostname)                                                         | Check the implemented single-label ASCII hostname format.       |
 | [`isValidEmail`](#isvalidemail)                                                               | Search for the implemented ASCII email pattern.                 |
 | [`isValidPhone`](#isvalidphone)                                                               | Check 2–15 ASCII digits with an optional leading plus.          |
+| [`isValidE164`](#isvalide164)                                                                 | Check E.164-style phone number syntax with an optional `+`.     |
 | [`isValidHexColor`](#isvalidhexcolor)                                                         | Check #RGB or #RRGGBB hexadecimal color syntax.                 |
 | [`isValidSemver`](#isvalidsemver)                                                             | Check SemVer syntax, including prerelease and build metadata.   |
 | [`isValidCronExpression`](#isvalidcronexpression)                                             | Check five-field crontab schedule syntax and field bounds.      |
@@ -3065,6 +3067,48 @@ isValidPhone(''); // false
 ```
 
 [Source](../src/validators/is-valid-phone/is-valid-phone.validator.ts)
+
+## isValidE164
+
+```ts
+function isValidE164(value: string): boolean;
+```
+
+Checks whether a phone number matches the supported E.164-style format.
+
+| Parameter | Type     | Description                                                      |
+| --------- | -------- | ---------------------------------------------------------------- |
+| `value`   | `string` | Phone number with 2–15 ASCII digits and an optional leading `+`. |
+
+The first digit must be `1`–`9`. Later digits may be zero. A single leading ASCII `+` is
+optional and excluded from the digit count. The entire string must match as supplied.
+Whitespace, separators, extensions, and non-ASCII digits cause the check to fail.
+
+The function returns `true` for a full match and `false` for a mismatch, including an empty
+string. The check covers syntax only. Country calling code assignment, national numbering
+rules, number allocation, and reachability are outside its scope.
+
+At runtime, `RegExp.test` converts non-string arguments to strings. A number or string-like
+object can pass if the converted string matches. A Symbol or an argument that cannot be
+converted to a string throws a `TypeError`. Errors from custom string conversion hooks
+propagate unchanged.
+
+```ts
+import { isValidE164 } from '@mother-ofall-demos/custom-validators';
+
+isValidE164('+12025550123'); // true
+isValidE164('12025550123'); // true (plus is optional)
+isValidE164('10'); // true (minimum digit count)
+isValidE164('+123456789012345'); // true (maximum digit count)
+isValidE164('+1'); // false (only one digit)
+isValidE164('+0123456789'); // false (leading zero)
+isValidE164('+1234567890123456'); // false (16 digits)
+isValidE164('+1 202 555 0123'); // false (spaces)
+isValidE164('+１２０２５５５０１２３'); // false (non-ASCII digits)
+isValidE164(''); // false
+```
+
+[Source](../src/validators/is-valid-e164/is-valid-e164.validator.ts)
 
 ## isValidHexColor
 
