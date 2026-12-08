@@ -72,6 +72,7 @@ import {
     isValidPort,
     isValidUrl,
     isValidCorsOrigin,
+    isValidSlug,
     isValidUuid,
     isValidHostname,
     isValidEmail,
@@ -145,6 +146,7 @@ import {
 | [`isValidPort`](#isvalidport)                                                                 | Check an integer port number against an inclusive range.        |
 | [`isValidUrl`](#isvalidurl)                                                                   | Check an absolute HTTP(S) URL and its hostname syntax.          |
 | [`isValidCorsOrigin`](#isvalidcorsorigin)                                                     | Check an HTTP(S) origin with a host and optional port.          |
+| [`isValidSlug`](#isvalidslug)                                                                 | Check a slug of ASCII letters, digits and hyphens.              |
 | [`isValidUuid`](#isvaliduuid)                                                                 | Check UUID format, version 1–5 and supported variant fields.    |
 | [`isValidHostname`](#isvalidhostname)                                                         | Check the implemented single-label ASCII hostname format.       |
 | [`isValidEmail`](#isvalidemail)                                                               | Search for the implemented ASCII email pattern.                 |
@@ -2953,6 +2955,66 @@ isValidCorsOrigin('https://example.com:65536'); // false
 ```
 
 [Source](../src/validators/is-valid-cors-origin/is-valid-cors-origin.validator.ts)
+
+## isValidSlug
+
+```ts
+function isValidSlug(slug: string): boolean;
+```
+
+Checks whether a string contains only URL slug characters.
+
+| Parameter | Type     | Description                                                       |
+| --------- | -------- | ----------------------------------------------------------------- |
+| `slug`    | `string` | Candidate slug, without surrounding slashes or the rest of a URL. |
+
+Accepts nonempty strings made solely of ASCII letters `a`–`z` and `A`–`Z`, ASCII digits `0`–`9`
+and hyphen-minus (`-`, U+002D). Every character is checked; the order is not.
+
+| Property         | Behavior                                                                 |
+| ---------------- | ------------------------------------------------------------------------ |
+| Letter case      | Uppercase and mixed case are accepted; no lowercase requirement.         |
+| Hyphen placement | Not checked: leading, trailing, consecutive and hyphen-only values pass. |
+| Length           | At least one character; no maximum.                                      |
+| Digits           | Digit-only values and leading zeros are accepted.                        |
+
+Underscores, dots, slashes, whitespace, percent-encoded octets such as `%20`, query and fragment
+characters, non-ASCII letters and digits (including accented, fullwidth and lookalike characters),
+Unicode dashes such as the en dash, soft hyphens, zero-width characters, emoji and lone surrogates
+fail. No trimming, case folding, transliteration, Unicode normalization or percent decoding is
+performed. The original string is unchanged.
+
+**Returns:** a plain boolean: `true` when the slug is nonempty and every character is an ASCII
+letter, digit or hyphen-minus; otherwise, `false`. Empty strings and non-string runtime inputs,
+including boxed strings, single-element arrays, numbers and symbols, return `false` without
+coercion or calls to conversion hooks. No exceptions are thrown.
+
+This checks the character set only. It does not generate a slug from a title or check uniqueness,
+reserved words, or whether a matching route or resource exists. Callers that require lowercase
+or well-placed hyphens should apply those rules separately, for example with
+`/^[a-z0-9]+(?:-[a-z0-9]+)*$/`.
+
+```ts
+import { isValidSlug } from '@mother-ofall-demos/custom-validators';
+
+isValidSlug('hello-world'); // true
+isValidSlug('post-123'); // true
+isValidSlug('2024'); // true: digits only
+isValidSlug('Hello-World-2024'); // true: uppercase is allowed
+isValidSlug('-leading--and-trailing-'); // true: hyphen placement is not checked
+isValidSlug('-'); // true: hyphen-only values pass
+isValidSlug('hello_world'); // false: underscore
+isValidSlug('hello.world'); // false: dot
+isValidSlug('blog/hello'); // false: slash
+isValidSlug('hello world'); // false: space
+isValidSlug(' hello'); // false: no trimming
+isValidSlug('hello%20world'); // false: no percent decoding
+isValidSlug('café'); // false: non-ASCII letter
+isValidSlug('hello–world'); // false: en dash
+isValidSlug(''); // false
+```
+
+[Source](../src/validators/is-valid-slug/is-valid-slug.validator.ts)
 
 ## isValidPort
 

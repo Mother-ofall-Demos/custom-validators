@@ -748,6 +748,27 @@ isValidCorsOrigin('https://example.com:'); // false
 Passing checks syntax only. See the [API reference](docs/API.md#isvalidcorsorigin) for
 the host and port rules.
 
+### `isValidSlug(slug: string): boolean`
+
+Checks that a nonempty string contains only ASCII letters in either case, ASCII digits and
+hyphen-minus (`-`). Hyphen placement and letter case are not checked, and there is no length limit.
+
+```ts
+import { isValidSlug } from '@mother-ofall-demos/custom-validators';
+
+isValidSlug('hello-world'); // true
+isValidSlug('Hello-World-2024'); // true: uppercase is allowed
+isValidSlug('-leading--and-trailing-'); // true: hyphen placement is not checked
+isValidSlug('hello_world'); // false: underscore
+isValidSlug('hello world'); // false: space
+isValidSlug('café'); // false: non-ASCII letter
+isValidSlug(''); // false
+```
+
+Whitespace is not trimmed, and Unicode, percent-encoded text and non-string runtime inputs return
+`false` without normalization or coercion. This checks the character set only, not uniqueness or
+route existence. See the [API reference](docs/API.md#isvalidslug) for details.
+
 ### `isValidPort(port: number, type?: 'well_known' | 'registered' | 'dynamic' | 'all'): boolean`
 
 Checks an integer port against an inclusive range: `all` (0–65535, the default),
