@@ -27,6 +27,8 @@ import {
     isValidIsoDate,
     isValidDateRange,
     type DateRangeOptions,
+    isValidUnixTimestamp,
+    type UnixTimestampUnit,
     isLeapYear,
     isValidIban,
     isValidIbanCountryCode,
@@ -102,6 +104,7 @@ import {
 | [`isValidCardExpiry`](#isvalidcardexpiry)                                                     | Check a card expiry against an inclusive reference month.       |
 | [`isValidIsoDate`](#isvalidisodate)                                                           | Check calendar dates and timezone-qualified ISO timestamps.     |
 | [`isValidDateRange`, `DateRangeOptions`](#isvaliddaterange)                                   | Check a date against inclusive or exclusive bounds.             |
+| [`isValidUnixTimestamp`, `UnixTimestampUnit`](#isvalidunixtimestamp)                          | Check a whole Unix timestamp in seconds or milliseconds.        |
 | [`isLeapYear`](#isleapyear)                                                                   | Check Gregorian leap-year rules for a four-digit year string.   |
 | [`isValidIban`](#isvalidiban)                                                                 | Check an IBAN's format, length, and mod-97 checksum.            |
 | [`isValidIbanCountryCode`](#isvalidibancountrycode)                                           | Look up an uppercase IBAN country code.                         |
@@ -808,6 +811,74 @@ Parsing and exact comparison use the internal
 
 [Source](../src/validators/is-valid-date-range/is-valid-date-range.validator.ts),
 [options type](../src/types/date-range-options.type.ts).
+
+## isValidUnixTimestamp
+
+```ts
+type UnixTimestampUnit = 'seconds' | 'milliseconds';
+function isValidUnixTimestamp(timestamp: number, unit?: UnixTimestampUnit): boolean;
+```
+
+Checks whether a number is a whole Unix timestamp in seconds or milliseconds whose instant a
+JavaScript `Date` can represent.
+
+| Parameter   | Type                | Description                                               |
+| ----------- | ------------------- | --------------------------------------------------------- |
+| `timestamp` | `number`            | Whole number of units since 1970-01-01T00:00:00Z.         |
+| `unit`      | `UnixTimestampUnit` | `'seconds'` or `'milliseconds'`; defaults to `'seconds'`. |
+
+| Unit             | Accepted inclusive range     | Earliest and latest instants                                |
+| ---------------- | ---------------------------- | ----------------------------------------------------------- |
+| `'seconds'`      | `-8.64e12` through `8.64e12` | `-271821-04-20T00:00:00Z` through `+275760-09-13T00:00:00Z` |
+| `'milliseconds'` | `-8.64e15` through `8.64e15` | The same instants, at millisecond resolution.               |
+
+The limits are ECMAScript's time-value range of ±100,000,000 days around the epoch. Both are
+safe integers, so every accepted timestamp converts to a `Date` exactly, for example with
+`new Date(timestamp * 1000)` for seconds. Negative timestamps before 1970, `0` and `-0` pass;
+there is no 32-bit (2038) limit. Like Unix time and `Date`, this ignores leap seconds. An
+omitted or explicitly `undefined` unit means seconds.
+
+**Returns:** a plain boolean: `true` when the timestamp is an integer number primitive within
+the range for its unit; otherwise, `false`. Fractions fail in both units, so fractional seconds
+such as `1709251200.5` must be converted to whole milliseconds or truncated by the caller.
+NaN, infinities and out-of-range integers fail. Numeric strings, bigints, boxed numbers, `Date`
+objects and other runtime types fail without coercion or calls to conversion hooks. Unsupported
+runtime units, including abbreviations such as `'s'` and `'ms'`, other casing, whitespace and
+inherited property names such as `'toString'`, return `false` without throwing.
+
+The range cannot detect a unit mix-up. A current millisecond timestamp read as seconds still
+passes, as a date in year 56134. Combine this check with
+[`isValidDateRange`](#isvaliddaterange) when a plausibility window matters. Passing does not
+establish when, or whether, an event occurred.
+
+```ts
+import {
+    isValidDateRange,
+    isValidUnixTimestamp,
+    type UnixTimestampUnit,
+} from '@mother-ofall-demos/custom-validators';
+
+isValidUnixTimestamp(1709251200); // true: 2024-03-01T00:00:00Z in seconds
+isValidUnixTimestamp(1709251200123, 'milliseconds'); // true
+isValidUnixTimestamp(Date.now(), 'milliseconds'); // true
+isValidUnixTimestamp(-86400); // true: 1969-12-31
+isValidUnixTimestamp(2147483648); // true: no 2038 limit
+isValidUnixTimestamp(8.64e12); // true: latest second
+isValidUnixTimestamp(8.64e12 + 1); // false
+isValidUnixTimestamp(8.64e15, 'milliseconds'); // true: latest millisecond
+isValidUnixTimestamp(8.64e15, 'seconds'); // false
+isValidUnixTimestamp(1709251200.5); // false: integer required
+isValidUnixTimestamp(NaN); // false
+isValidUnixTimestamp('1709251200' as unknown as number); // false: no coercion
+isValidUnixTimestamp(0, 'ms' as UnixTimestampUnit); // false: unsupported unit
+
+const timestamp = 1709251200;
+isValidUnixTimestamp(timestamp) &&
+    isValidDateRange(new Date(timestamp * 1000), { min: '2000-01-01', max: '2100-01-01' }); // true
+```
+
+[Source](../src/validators/is-valid-unix-timestamp/is-valid-unix-timestamp.validator.ts),
+[unit type](../src/types/unix-timestamp-unit.type.ts).
 
 ## isLeapYear
 
