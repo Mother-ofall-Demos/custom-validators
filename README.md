@@ -808,6 +808,34 @@ isValidCronExpression('@daily'); // false (macro)
 Non-string runtime inputs return `false`. The check covers syntax and individual field
 bounds. See the [API reference](docs/API.md#isvalidcronexpression) for the supported grammar.
 
+### `meetsPasswordPolicy(password: string, policy?: PasswordPolicy): boolean`
+
+Checks a password against configurable length and pattern requirements. By default it requires
+8–64 Unicode code points and nothing else, following
+[NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver). Optional
+`minLowercase`, `minUppercase`, `minDigits` and `minSymbols` count ASCII characters, and every
+`RegExp` in `patterns` must match.
+
+```ts
+import { meetsPasswordPolicy, type PasswordPolicy } from '@mother-ofall-demos/custom-validators';
+
+meetsPasswordPolicy('correct horse battery staple'); // true
+meetsPasswordPolicy('short'); // false: fewer than 8 code points
+meetsPasswordPolicy('long passphrase', { minLength: 15 }); // true
+meetsPasswordPolicy('a'.repeat(100), { maxLength: Infinity }); // true
+meetsPasswordPolicy('pass word', { patterns: [/^\S*$/] }); // false: whitespace
+
+const policy: PasswordPolicy = { minLength: 12, minUppercase: 1, minDigits: 1, minSymbols: 1 };
+meetsPasswordPolicy('Tr0ub4dor&3x', policy); // true
+meetsPasswordPolicy('troubadour&x', policy); // false: no uppercase letter or digit
+```
+
+Use `minLength: 15` for single-factor passwords, as NIST requires. NIST advises against
+composition rules, so the class minimums and patterns apply only when set. Lone surrogates,
+malformed policies and non-string runtime inputs return `false`. Inputs are not trimmed or
+normalized, and breached-password blocklists are not checked. See the
+[API reference](docs/API.md#meetspasswordpolicy) for the full contract.
+
 ## Development
 
 Use the Node.js version in `.nvmrc` (`nvm use`), then install dependencies with `npm ci`.

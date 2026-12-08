@@ -75,6 +75,8 @@ import {
     isValidUuid,
     isValidHostname,
     isValidEmail,
+    meetsPasswordPolicy,
+    type PasswordPolicy,
     isValidPhone,
     isValidE164,
     isValidHexColor,
@@ -146,6 +148,7 @@ import {
 | [`isValidUuid`](#isvaliduuid)                                                                 | Check UUID format, version 1–5 and supported variant fields.    |
 | [`isValidHostname`](#isvalidhostname)                                                         | Check the implemented single-label ASCII hostname format.       |
 | [`isValidEmail`](#isvalidemail)                                                               | Search for the implemented ASCII email pattern.                 |
+| [`meetsPasswordPolicy`, `PasswordPolicy`](#meetspasswordpolicy)                               | Check configurable password length and pattern requirements.    |
 | [`isValidPhone`](#isvalidphone)                                                               | Check 2–15 ASCII digits with an optional leading plus.          |
 | [`isValidE164`](#isvalide164)                                                                 | Check E.164-style phone number syntax with an optional `+`.     |
 | [`isValidHexColor`](#isvalidhexcolor)                                                         | Check #RGB or #RRGGBB hexadecimal color syntax.                 |
@@ -3179,6 +3182,118 @@ isValidEmail(''); // false
 ```
 
 [Source](../src/validators/is-valid-email/is-valid-email.validator.ts)
+
+## meetsPasswordPolicy
+
+```ts
+type PasswordPolicy = {
+    readonly minLength?: number;
+    readonly maxLength?: number;
+    readonly minLowercase?: number;
+    readonly minUppercase?: number;
+    readonly minDigits?: number;
+    readonly minSymbols?: number;
+    readonly patterns?: readonly RegExp[];
+};
+function meetsPasswordPolicy(password: string, policy?: PasswordPolicy): boolean;
+```
+
+Checks a password against configurable length and pattern requirements.
+
+| Parameter             | Type                | Description                                                      |
+| --------------------- | ------------------- | ---------------------------------------------------------------- |
+| `password`            | `string`            | Candidate password, as entered.                                  |
+| `policy`              | `PasswordPolicy`    | Optional requirements; defaults to `{}`.                         |
+| `policy.minLength`    | `number`            | Minimum code points; defaults to `8`.                            |
+| `policy.maxLength`    | `number`            | Maximum code points; defaults to `64`. `Infinity` removes it.    |
+| `policy.minLowercase` | `number`            | Minimum ASCII `a`–`z`; defaults to `0`.                          |
+| `policy.minUppercase` | `number`            | Minimum ASCII `A`–`Z`; defaults to `0`.                          |
+| `policy.minDigits`    | `number`            | Minimum ASCII `0`–`9`; defaults to `0`.                          |
+| `policy.minSymbols`   | `number`            | Minimum printable ASCII punctuation characters; defaults to `0`. |
+| `policy.patterns`     | `readonly RegExp[]` | Expressions that must each match; defaults to `[]`.              |
+
+The defaults follow the password verifier requirements in
+[NIST SP 800-63B-4, section 3.1.1.2](https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver):
+at least 8 characters, a maximum of at least 64 permitted, and no composition rules. Eight is
+NIST's minimum when the password is used only as part of multi-factor authentication. NIST
+requires at least 15 for single-factor passwords, so set `minLength: 15` for that use. NIST also
+says verifiers SHALL NOT require mixtures of character types; the class minimums and patterns
+exist for policies that still mandate them and apply only when configured.
+
+Length counts Unicode code points, as NIST requires, rather than UTF-16 code units or
+user-perceived characters. An emoji such as `😀` counts once; `e` followed by a combining acute
+accent counts twice. Passwords must be well-formed UTF-16, so lone surrogates fail. Spaces,
+control characters and all other Unicode characters are accepted and count toward length.
+
+| Class     | Characters counted                                                              |
+| --------- | ------------------------------------------------------------------------------- |
+| Lowercase | ASCII `a`–`z`.                                                                  |
+| Uppercase | ASCII `A`–`Z`.                                                                  |
+| Digits    | ASCII `0`–`9`.                                                                  |
+| Symbols   | The 32 characters ``!"#$%&'()*+,-./:;<=>?@[\]^_`{\|}~``; space is not included. |
+
+Accented, non-Latin, fullwidth and other non-ASCII characters count toward no class. To require
+them, add a pattern such as `/\p{Lu}/u`. Each pattern may match anywhere in the password unless it
+is anchored. A fresh copy of every `RegExp` is tested on each call, so global and sticky flags
+give repeatable results and the caller's `lastIndex` is never read or written; a sticky pattern
+must match at the start. Express forbidden content with a negative lookahead, for example
+`/^(?!.*password)/i`. Patterns are trusted: an expression with catastrophic backtracking can be
+slow on long input.
+
+Each missing or explicitly `undefined` field uses its default independently. Length and class
+minimums must be non-negative safe integers; `-0` is accepted as zero. `maxLength` must be a safe
+integer or `Infinity`. `patterns` must be an array of `RegExp` objects. Unsatisfiable policies,
+such as a `maxLength` below `minLength` or class minimums totalling more than `maxLength`, fail
+every password. Other policy properties are ignored. The password, policy, pattern array and
+patterns are not mutated, including frozen objects.
+
+**Returns:** a plain boolean: `true` when the password satisfies every configured requirement;
+otherwise, `false`. Malformed fields fail rather than being coerced or defaulted, including
+numeric strings, `null`, fractions, `NaN`, negative numbers and pattern strings. Runtime policies
+must be non-null objects other than arrays. Non-string passwords, including boxed strings, fail
+without coercion or calls to conversion hooks. No exceptions are intentionally thrown for invalid
+inputs.
+
+**Throws:** errors from getters or proxies invoked while reading policy properties propagate.
+
+There is no trimming, Unicode normalization or truncation. NIST recommends NFC normalization
+before hashing; if your verifier normalizes, normalize before calling so lengths agree. This
+checks the configured policy only. It does not compare passwords against breached, common or
+context-specific blocklists, which NIST requires separately, and it does not estimate strength.
+
+```ts
+import { meetsPasswordPolicy, type PasswordPolicy } from '@mother-ofall-demos/custom-validators';
+
+meetsPasswordPolicy('correct horse battery staple'); // true
+meetsPasswordPolicy('aaaaaaaa'); // true: no composition rules by default
+meetsPasswordPolicy('short'); // false: fewer than 8 code points
+meetsPasswordPolicy('a'.repeat(65)); // false: more than 64 code points
+meetsPasswordPolicy('a'.repeat(65), { maxLength: Infinity }); // true
+meetsPasswordPolicy('😀😀😀😀😀😀😀😀'); // true: 8 code points
+meetsPasswordPolicy('password\ud800'); // false: lone surrogate
+meetsPasswordPolicy('long passphrase', { minLength: 15 }); // true: single-factor minimum
+meetsPasswordPolicy('passw0rd!', { minUppercase: 1 }); // false
+meetsPasswordPolicy('ÉCOLE-2024', { minUppercase: 1 }); // true: C, O, L and E are ASCII
+meetsPasswordPolicy('ÉÉÉÉÉÉÉÉ', { minUppercase: 1 }); // false: É is not ASCII
+meetsPasswordPolicy('ÉÉÉÉÉÉÉÉ', { patterns: [/\p{Lu}/u] }); // true
+meetsPasswordPolicy('pass word', { patterns: [/^\S*$/] }); // false: whitespace
+meetsPasswordPolicy('MyPassword123', { patterns: [/^(?!.*password)/i] }); // false
+meetsPasswordPolicy('password', { minLength: 10, maxLength: 5 }); // false: unsatisfiable
+meetsPasswordPolicy('password', { minLength: '8' } as unknown as PasswordPolicy); // false
+
+const legacyPolicy: PasswordPolicy = {
+    minLength: 12,
+    minLowercase: 1,
+    minUppercase: 1,
+    minDigits: 1,
+    minSymbols: 1,
+};
+meetsPasswordPolicy('Tr0ub4dor&3x', legacyPolicy); // true
+meetsPasswordPolicy('Tr0ub4dor 3x', legacyPolicy); // false: space is not a symbol
+```
+
+[Source](../src/validators/meets-password-policy/meets-password-policy.validator.ts),
+[policy type](../src/types/password-policy.type.ts).
 
 ## isValidPhone
 
