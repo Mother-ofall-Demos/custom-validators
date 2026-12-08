@@ -51,6 +51,7 @@ export { isValidIsbn13 } from './src/validators/is-valid-isbn13/is-valid-isbn13.
 export { isValidEan8 } from './src/validators/is-valid-ean8/is-valid-ean8.validator.ts';
 export { isValidEan13 } from './src/validators/is-valid-ean13/is-valid-ean13.validator.ts';
 export { isValidEmail } from './src/validators/is-valid-email/is-valid-email.validator.ts';
+export { meetsPasswordPolicy } from './src/validators/meets-password-policy/meets-password-policy.validator.ts';
 export { isValidPhone } from './src/validators/is-valid-phone/is-valid-phone.validator.ts';
 export { isValidHexColor } from './src/validators/is-valid-hex-color/is-valid-hex-color.validator.ts';
 export { isLeapYear } from './src/validators/is-leap-year/is-leap-year.validator.ts';
@@ -99,3 +100,6 @@ export type { DateRangeOptions } from './src/types/date-range-options.type.ts';
 
 // export the unix timestamp unit type
 export type { UnixTimestampUnit } from './src/types/unix-timestamp-unit.type.ts';
+
+// export the password policy type
+export type { PasswordPolicy } from './src/types/password-policy.type.ts';
