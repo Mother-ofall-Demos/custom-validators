@@ -158,6 +158,16 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   conversion, clock lookup, zone resolution, trimming or coercion is performed. Non-string
   runtime inputs return `false`. Other ISO representations, leap seconds and 24:00 are
   unsupported; keep this profile, examples and tests aligned when extending it.
+- `isValidDateRange(value: string | Date, options?: DateRangeOptions): boolean` accepts valid
+  Dates and `isValidIsoDate` strings for the value and the optional `min`/`max` bounds.
+  `minInclusive` and `maxInclusive` default to `true`; an omitted or undefined bound leaves
+  that side open. Date-only strings mean midnight UTC, not a whole day; timestamps apply their
+  written offsets; Dates use their millisecond time value. Comparison uses exact instants via
+  the internal `dateToInstant`/`compareDateInstants` utilities, keeping every fractional digit
+  without rounding. Equal bounds pass only when both are inclusive; reversed bounds fail.
+  There is no clock or host time-zone dependency, trimming or coercion. Invalid dates, malformed
+  bounds or flags, null/array/non-object options and other runtime types return `false`.
+  Errors from option getters propagate. This checks range membership only.
 - `isValidIban` accepts ASCII letters in either case, requires a supported code, the
   configured country length, two numeric check digits, and a mod-97 remainder of one.
   It does not enforce country-specific account patterns or domestic checksums.
