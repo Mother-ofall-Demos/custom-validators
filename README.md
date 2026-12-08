@@ -290,6 +290,28 @@ instants after applying their offsets, without rounding fractional seconds. Inva
 malformed bounds or flags, and non-string, non-Date runtime inputs return `false` without
 coercion. See the [API reference](docs/API.md#isvaliddaterange) for the full contract.
 
+### `isValidUnixTimestamp(timestamp: number, unit?: UnixTimestampUnit): boolean`
+
+Checks a whole Unix timestamp in `'seconds'` (the default) or `'milliseconds'`. The integer
+must lie within the range a JavaScript `Date` can represent: ±8.64e12 seconds or ±8.64e15
+milliseconds, inclusive. Negative timestamps before 1970 are accepted.
+
+```ts
+import { isValidUnixTimestamp } from '@mother-ofall-demos/custom-validators';
+
+isValidUnixTimestamp(1709251200); // true: seconds
+isValidUnixTimestamp(Date.now(), 'milliseconds'); // true
+isValidUnixTimestamp(-86400); // true: 1969-12-31
+isValidUnixTimestamp(8.64e15, 'milliseconds'); // true: latest Date-representable instant
+isValidUnixTimestamp(8.64e15, 'seconds'); // false: out of range
+isValidUnixTimestamp(1709251200.5); // false: integer required
+```
+
+Fractions, NaN, infinities, numeric strings, bigints and other non-number runtime inputs return
+`false` without coercion, as do unsupported units such as `'ms'`. The range cannot detect a
+millisecond value mistakenly read as seconds; combine it with `isValidDateRange` for a
+plausibility window. See the [API reference](docs/API.md#isvalidunixtimestamp) for details.
+
 ### `isValidIbanCountryCode(countryCode: string): boolean`
 
 Looks up a two-letter uppercase ASCII IBAN country code in `IBAN_CODE_LENGTHS`. Matching is

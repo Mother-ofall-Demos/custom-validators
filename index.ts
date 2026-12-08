@@ -8,6 +8,7 @@ export { isValidCreditCardNumber } from './src/validators/is-valid-credit-card-n
 export { isValidCardExpiry } from './src/validators/is-valid-card-expiry/is-valid-card-expiry.validator.ts';
 export { isValidIsoDate } from './src/validators/is-valid-iso-date/is-valid-iso-date.validator.ts';
 export { isValidDateRange } from './src/validators/is-valid-date-range/is-valid-date-range.validator.ts';
+export { isValidUnixTimestamp } from './src/validators/is-valid-unix-timestamp/is-valid-unix-timestamp.validator.ts';
 export { isValidIban } from './src/validators/is-valid-iban/is-valid-iban.validator.ts';
 export { isValidIbanCountryCode } from './src/validators/is-valid-iban-country-code/is-valid-iban-country-code.validator.ts';
 export { isValidBic } from './src/validators/is-valid-bic/is-valid-bic.validator.ts';
@@ -95,3 +96,6 @@ export type { PercentOptions } from './src/types/percent-options.type.ts';
 
 // export the date range options type
 export type { DateRangeOptions } from './src/types/date-range-options.type.ts';
+
+// export the unix timestamp unit type
+export type { UnixTimestampUnit } from './src/types/unix-timestamp-unit.type.ts';
