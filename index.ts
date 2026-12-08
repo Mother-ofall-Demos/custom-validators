@@ -7,6 +7,7 @@ export { isValidMod11 } from './src/validators/is-valid-mod11/is-valid-mod11.val
 export { isValidCreditCardNumber } from './src/validators/is-valid-credit-card-number/is-valid-credit-card-number.validator.ts';
 export { isValidCardExpiry } from './src/validators/is-valid-card-expiry/is-valid-card-expiry.validator.ts';
 export { isValidIsoDate } from './src/validators/is-valid-iso-date/is-valid-iso-date.validator.ts';
+export { isValidDateRange } from './src/validators/is-valid-date-range/is-valid-date-range.validator.ts';
 export { isValidIban } from './src/validators/is-valid-iban/is-valid-iban.validator.ts';
 export { isValidIbanCountryCode } from './src/validators/is-valid-iban-country-code/is-valid-iban-country-code.validator.ts';
 export { isValidBic } from './src/validators/is-valid-bic/is-valid-bic.validator.ts';
@@ -91,3 +92,6 @@ export type { DomainNamesExtensions } from './src/enums/domain-names-extensions.
 
 // export the percent options type
 export type { PercentOptions } from './src/types/percent-options.type.ts';
+
+// export the date range options type
+export type { DateRangeOptions } from './src/types/date-range-options.type.ts';
