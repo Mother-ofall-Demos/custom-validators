@@ -270,6 +270,16 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   three-letter English abbreviations in either case, and 0 and 7 both represent Sunday.
   Other cron dialects, macros, commands and non-string runtime inputs are unsupported.
   Fields are checked independently without looking for matching dates.
+- `meetsPasswordPolicy(password: string, policy?: PasswordPolicy): boolean` defaults to
+  8–64 Unicode code points with no composition rules, following NIST SP 800-63B-4 section
+  3.1.1.2; `maxLength: Infinity` removes the upper limit. Optional `minLowercase`,
+  `minUppercase`, `minDigits` and `minSymbols` count ASCII `a`–`z`, `A`–`Z`, `0`–`9` and the 32
+  printable ASCII punctuation characters only; space and non-ASCII characters count toward no
+  class. Each `patterns` RegExp is tested as a fresh copy, so flags and the caller's `lastIndex`
+  cannot make results vary. Lone surrogates fail; there is no trimming, normalization or
+  truncation. Malformed fields, null/array/non-object policies and non-string passwords return
+  `false` without coercion; unsatisfiable policies fail every password. Errors from policy
+  getters propagate. This does not check blocklists or estimate strength.
 - `isValidMod97(input: string): boolean` validates nonempty ASCII digits before delegating
   to the existing `mod97` utility, requiring remainder `1` as in the IBAN and LEI checks.
   Zero and multiples of 97 fail. Leading zeros, arbitrary digit counts and values beyond
