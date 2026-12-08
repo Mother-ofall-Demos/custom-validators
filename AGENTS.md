@@ -239,6 +239,12 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   Relative URLs, other schemes and IPv6 zone identifiers are unsupported; non-string inputs
   and parse failures return `false`. Passing establishes the implemented syntax only, without
   registration, reachability, ownership, content-safety or canonical-spelling checks.
+- `isValidSlug(slug: string): boolean` accepts nonempty strings containing only ASCII letters
+  in either case, ASCII digits and hyphen-minus. Hyphen placement is not checked, so leading,
+  trailing, consecutive and hyphen-only values pass; there is no lowercase requirement or
+  length limit. There is no trimming, case folding, transliteration, Unicode normalization or
+  percent decoding. Empty strings and non-string runtime inputs return `false` without
+  coercion. This checks the character set only, not uniqueness, reserved words or routes.
 - `isValidPrivateIp` matches RFC 1918 IPv4 ranges and RFC 4193 `fc00::/7`, including both
   `fc00::/8` and `fd00::/8`, without checking ULA allocation or Global ID generation.
   IPv4-mapped IPv6 addresses follow their embedded IPv4 value; other transition formats

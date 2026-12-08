@@ -40,6 +40,7 @@ export { isValidDomainNameExtension } from './src/validators/is-valid-domain-nam
 export { isValidPort } from './src/validators/is-valid-port/is-valid-port.validator.ts';
 export { isValidUrl } from './src/validators/is-valid-url/is-valid-url.validator.ts';
 export { isValidCorsOrigin } from './src/validators/is-valid-cors-origin/is-valid-cors-origin.validator.ts';
+export { isValidSlug } from './src/validators/is-valid-slug/is-valid-slug.validator.ts';
 export { isValidUuid } from './src/validators/is-valid-uuid/is-valid-uuid.validator.ts';
 export { isValidHostname } from './src/validators/is-valid-hostname/is-valid-hostname.validator.ts';
 export { isValidSemver } from './src/validators/is-valid-semver/is-valid-semver.validator.ts';
