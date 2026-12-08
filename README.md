@@ -263,6 +263,33 @@ This checks written fields without time-zone lookup or conversion to an instant.
 representations, minute-only timestamps, leap seconds and `24:00` are unsupported. See the
 [API reference](docs/API.md#isvalidisodate) for the complete profile and offset ranges.
 
+### `isValidDateRange(value: string | Date, options?: DateRangeOptions): boolean`
+
+Checks whether a date falls within optional `min` and `max` bounds. Both endpoints are
+included by default; set `minInclusive` or `maxInclusive` to `false` to exclude one. The value
+and bounds accept a valid `Date` or an `isValidIsoDate` string. An omitted bound leaves that
+side open.
+
+```ts
+import { isValidDateRange, type DateRangeOptions } from '@mother-ofall-demos/custom-validators';
+
+isValidDateRange('2024-03-15', { min: '2024-03-01', max: '2024-03-31' }); // true
+isValidDateRange('2024-03-01', { min: '2024-03-01' }); // true: inclusive by default
+isValidDateRange('2024-03-01', { min: '2024-03-01', minInclusive: false }); // false
+isValidDateRange(new Date(Date.UTC(2024, 2, 15)), { max: '2024-03-31' }); // true
+isValidDateRange('2024-03-15', { min: '2024-03-31', max: '2024-03-01' }); // false: reversed
+
+const march: DateRangeOptions = { min: '2024-03-01', max: '2024-04-01', maxInclusive: false };
+isValidDateRange('2024-03-31T23:59:59.999Z', march); // true
+isValidDateRange('2024-04-01', march); // false: exclusive maximum
+```
+
+A date-only string means midnight UTC at the start of that day, so use the next day as an
+exclusive maximum to include every timestamp on a final day. Timestamps are compared as exact
+instants after applying their offsets, without rounding fractional seconds. Invalid dates,
+malformed bounds or flags, and non-string, non-Date runtime inputs return `false` without
+coercion. See the [API reference](docs/API.md#isvaliddaterange) for the full contract.
+
 ### `isValidIbanCountryCode(countryCode: string): boolean`
 
 Looks up a two-letter uppercase ASCII IBAN country code in `IBAN_CODE_LENGTHS`. Matching is

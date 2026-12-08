@@ -25,6 +25,8 @@ import {
     isValidCreditCardNumber,
     isValidCardExpiry,
     isValidIsoDate,
+    isValidDateRange,
+    type DateRangeOptions,
     isLeapYear,
     isValidIban,
     isValidIbanCountryCode,
@@ -99,6 +101,7 @@ import {
 | [`isValidCreditCardNumber`](#isvalidcreditcardnumber)                                         | Check a 16-digit card number using Luhn.                        |
 | [`isValidCardExpiry`](#isvalidcardexpiry)                                                     | Check a card expiry against an inclusive reference month.       |
 | [`isValidIsoDate`](#isvalidisodate)                                                           | Check calendar dates and timezone-qualified ISO timestamps.     |
+| [`isValidDateRange`, `DateRangeOptions`](#isvaliddaterange)                                   | Check a date against inclusive or exclusive bounds.             |
 | [`isLeapYear`](#isleapyear)                                                                   | Check Gregorian leap-year rules for a four-digit year string.   |
 | [`isValidIban`](#isvalidiban)                                                                 | Check an IBAN's format, length, and mod-97 checksum.            |
 | [`isValidIbanCountryCode`](#isvalidibancountrycode)                                           | Look up an uppercase IBAN country code.                         |
@@ -712,6 +715,99 @@ isValidIsoDate(''); // false
 ```
 
 [Source](../src/validators/is-valid-iso-date/is-valid-iso-date.validator.ts)
+
+## isValidDateRange
+
+```ts
+type DateRangeOptions = {
+    readonly min?: string | Date;
+    readonly max?: string | Date;
+    readonly minInclusive?: boolean;
+    readonly maxInclusive?: boolean;
+};
+function isValidDateRange(value: string | Date, options?: DateRangeOptions): boolean;
+```
+
+Checks whether a date falls within configurable lower and upper bounds, each of which may be
+inclusive or exclusive. Both endpoints are included by default.
+
+| Parameter              | Type               | Description                                            |
+| ---------------------- | ------------------ | ------------------------------------------------------ |
+| `value`                | `string \| Date`   | Date or ISO date/timestamp string to check.            |
+| `options`              | `DateRangeOptions` | Optional range configuration; defaults to `{}`.        |
+| `options.min`          | `string \| Date`   | Lower bound; omitted leaves the range open below.      |
+| `options.max`          | `string \| Date`   | Upper bound; omitted leaves the range open above.      |
+| `options.minInclusive` | `boolean`          | Whether to accept the lower bound; defaults to `true`. |
+| `options.maxInclusive` | `boolean`          | Whether to accept the upper bound; defaults to `true`. |
+
+The value and both bounds accept a valid `Date` or a string accepted by
+[`isValidIsoDate`](#isvalidisodate): exact ASCII `YYYY-MM-DD` dates and
+`YYYY-MM-DDTHH:mm:ss[.digits](Z|+HH:mm|-HH:mm)` timestamps, with years `0000`–`9999`.
+Each argument is interpreted as an instant:
+
+| Input        | Instant                                                                  |
+| ------------ | ------------------------------------------------------------------------ |
+| `YYYY-MM-DD` | Midnight UTC at the start of that day, as in ECMAScript's `Date.parse`.  |
+| Timestamp    | The written local time minus its UTC offset; `Z` and `±00:00` are equal. |
+| Valid `Date` | Its millisecond time value, including years outside `0000`–`9999`.       |
+
+A date-only bound is therefore an instant, not a whole day. A later timestamp on an inclusive
+maximum's day falls outside the range; to cover every instant of a day or month, use the next
+day as an exclusive maximum, for example `{ min: '2024-03-01', max: '2024-04-01', maxInclusive: false }`.
+
+Each missing or explicitly `undefined` field uses its default independently. With neither
+bound, any supported date passes. Equal bounds accept only that instant when both endpoints
+are inclusive; otherwise the range is empty. Reversed bounds always fail. Other option
+properties are ignored. The function does not mutate the value, bound Dates or options,
+including frozen objects; readonly TypeScript properties do not freeze an object at runtime.
+
+Comparisons are exact. Fractional seconds keep every digit without rounding, conversion or a
+length cap, so `.0000001` is later than `.000` and `.5000` equals `.5`. `Date` instances have
+millisecond precision. Results do not depend on the clock or the host time zone.
+
+**Returns:** a plain boolean: `true` when the value is a supported date satisfying every
+configured bound; otherwise, `false`. Strings rejected by `isValidIsoDate` (including
+impossible dates, zone-free timestamps, whitespace and Unicode digits), invalid Dates, epoch
+numbers, boxed strings and other runtime types fail without coercion or calls to conversion
+hooks. Malformed bounds, including `null`, fail rather than being ignored. Inclusion flags
+must be booleans when present, even if their bound is omitted. Runtime options must be a
+non-null object other than an array. No exceptions are intentionally thrown for invalid inputs.
+
+**Throws:** errors from getters or proxies invoked while reading option properties propagate.
+
+This checks range membership only. Time zones named by region, daylight-saving rules,
+business calendars, durations and interval strings are unsupported.
+
+```ts
+import { isValidDateRange, type DateRangeOptions } from '@mother-ofall-demos/custom-validators';
+
+isValidDateRange('2024-03-15', { min: '2024-03-01', max: '2024-03-31' }); // true
+isValidDateRange('2024-03-01', { min: '2024-03-01' }); // true: inclusive by default
+isValidDateRange('2024-03-01', { min: '2024-03-01', minInclusive: false }); // false
+isValidDateRange('2024-03-31', { max: '2024-03-31', maxInclusive: false }); // false
+isValidDateRange('2024-03-31T12:00:00Z', { max: '2024-03-31' }); // false: bound is midnight UTC
+isValidDateRange('2024-03-01T05:30:00+05:30', { max: '2024-03-01' }); // true: same instant
+isValidDateRange('2024-03-01T00:00:00.0000001Z', {
+    min: '2024-03-01',
+    minInclusive: false,
+}); // true: no rounding
+isValidDateRange(new Date(Date.UTC(2024, 2, 15)), { min: '2024-03-01' }); // true
+isValidDateRange('2024-03-01', { min: '2024-03-01', max: '2024-03-01' }); // true: singleton
+isValidDateRange('2024-03-15', { min: '2024-03-31', max: '2024-03-01' }); // false: reversed
+isValidDateRange('2024-02-30', { min: '2024-01-01' }); // false: invalid date
+isValidDateRange('2024-03-15', { min: '2024-02-30' }); // false: invalid bound
+isValidDateRange('2024-03-15T12:00:00', {}); // false: timezone required
+
+const march: DateRangeOptions = { min: '2024-03-01', max: '2024-04-01', maxInclusive: false };
+isValidDateRange('2024-03-31T23:59:59.999Z', march); // true
+isValidDateRange('2024-04-01', march); // false: exclusive maximum
+```
+
+Parsing and exact comparison use the internal
+[`dateToInstant` and `compareDateInstants`](#datetoinstant-and-comparedateinstants) utilities.
+
+[Source](../src/validators/is-valid-date-range/is-valid-date-range.validator.ts),
+[options type](../src/types/date-range-options.type.ts).
 
 ## isLeapYear
 
@@ -3923,6 +4019,37 @@ isValidDateParts(1900, 2, 29); // false
 
 [Source](../src/utilities/is-valid-date-parts/is-valid-date-parts.utility.ts). The VAT
 checksum module also re-exports this helper for existing internal imports.
+
+### dateToInstant and compareDateInstants
+
+```ts
+type DateInstant = readonly [milliseconds: number, subMilliseconds: string];
+function dateToInstant(value: unknown): DateInstant | null;
+function compareDateInstants(left: DateInstant, right: DateInstant): -1 | 0 | 1;
+```
+
+`dateToInstant` converts a valid `Date` or a string accepted by `isValidIsoDate` into Unix
+epoch milliseconds plus any fractional-second digits beyond the millisecond. Date-only strings
+mean midnight UTC; timestamps subtract their written offset. Years `0000`–`0099` stay literal
+rather than mapping to the 1900s. Extra fractional digits are kept as an ASCII string without
+rounding, conversion or trailing-zero removal. Invalid Dates, strings rejected by
+`isValidIsoDate` and other runtime types return `null` without coercion.
+
+`compareDateInstants` compares milliseconds, then the remaining digits after right-padding the
+shorter string with zeros, so `'5'` equals `'500'`. Its inputs are unchecked preconditions and
+must come from `dateToInstant`. Used internally by `isValidDateRange`.
+
+```ts
+dateToInstant('2024-03-01'); // [1709251200000, '']
+dateToInstant('2024-02-29T12:30:45.1234567+05:30'); // [1709190045123, '4567']
+dateToInstant(new Date(Date.UTC(2024, 2, 1))); // [1709251200000, '']
+dateToInstant('2024-02-30'); // null
+compareDateInstants([1000, '5'], [1000, '500']); // 0
+compareDateInstants([1000, '1'], [1000, '09']); // 1
+```
+
+[Source](../src/utilities/date-instant/date-instant.utility.ts),
+[instant type](../src/types/date-instant.type.ts).
 
 ### Driver licence field checks
 
