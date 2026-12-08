@@ -168,6 +168,13 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   There is no clock or host time-zone dependency, trimming or coercion. Invalid dates, malformed
   bounds or flags, null/array/non-object options and other runtime types return `false`.
   Errors from option getters propagate. This checks range membership only.
+- `isValidUnixTimestamp(timestamp: number, unit?: UnixTimestampUnit): boolean` requires an
+  integer number primitive counting whole `seconds` (default) or `milliseconds` since the
+  epoch, within ECMAScript's Date range: ±8.64e12 seconds or ±8.64e15 milliseconds inclusive.
+  Negative timestamps, `0` and `-0` pass. Fractions fail in both units without scaling or
+  truncation. Non-number runtime inputs fail without coercion. Unsupported runtime units,
+  including `s`, `ms` and inherited property names, return `false` rather than throwing.
+  The range cannot detect a unit mix-up or establish that an event occurred.
 - `isValidIban` accepts ASCII letters in either case, requires a supported code, the
   configured country length, two numeric check digits, and a mod-97 remainder of one.
   It does not enforce country-specific account patterns or domestic checksums.
