@@ -126,6 +126,17 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   Non-number runtime arguments, NaN and infinities return `false` without coercion. Prior
   rounding is not repaired: `(0.3, 0.1)` passes but `(0.1 + 0.2, 0.1)` fails. Unsafe integers
   also use their shortest decimal spellings, which can differ from their exact binary values.
+- `hasValidDecimalPrecision(value: number, options: DecimalPrecisionOptions): boolean` counts
+  digits in the shortest decimal `toString()` spelling of a finite number through
+  `numberToDecimalParts`, without scaling, remainders, `toFixed`, logarithms or tolerance.
+  `maxIntegerDigits` and `maxFractionDigits` are independent; omitted, undefined or `Infinity`
+  limits are unlimited, and others must be non-negative safe integers. The sign and leading
+  zeros are not counted: `0.5` has no integer digits and both zeros pass every limit.
+  Scientific spellings count correctly (`1e-7` has seven fraction digits, `1e21` 22 integer
+  digits). Prior rounding is not repaired: `0.1 + 0.2` has 17 fraction digits. Large numbers
+  use their decimal spelling, so `1e23` counts 24 integer digits. Non-number values, NaN,
+  infinities, malformed limits and null/array/non-object options return `false` without
+  coercion; errors from option getters propagate. Strings are unsupported.
 - `isValidCreditCardNumber` and `isValidIban` accept strings. They remove every ASCII space and hyphen;
   tabs, newlines, nonbreaking spaces, Unicode dashes, and non-ASCII digits are rejected.
   They do not provide runtime type validation for non-string arguments.
