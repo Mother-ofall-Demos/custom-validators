@@ -103,6 +103,35 @@ before the call cannot be recovered; unsafe integers also use their shortest dec
 spelling, which may differ from the exact stored binary integer. See the
 [API reference](docs/API.md#ismultipleof) for the full decimal and precision policy.
 
+### `hasValidDecimalPrecision(value: number, options: DecimalPrecisionOptions): boolean`
+
+Checks that a finite number has at most `maxIntegerDigits` digits before the decimal point and
+`maxFractionDigits` after it. Omitted limits are unlimited. Digits are counted from the
+number's shortest decimal spelling, without scaling or tolerance, so binary floating-point
+artifacts and scientific notation do not distort the count. The sign and leading zeros are not
+counted: `0.5` has no integer digits.
+
+```ts
+import {
+    hasValidDecimalPrecision,
+    type DecimalPrecisionOptions,
+} from '@mother-ofall-demos/custom-validators';
+
+// Matches a SQL NUMERIC(5, 2) column: 5 - 2 integer digits and 2 fraction digits.
+const amount: DecimalPrecisionOptions = { maxIntegerDigits: 3, maxFractionDigits: 2 };
+hasValidDecimalPrecision(999.99, amount); // true
+hasValidDecimalPrecision(1000, amount); // false
+hasValidDecimalPrecision(0.001, amount); // false
+
+hasValidDecimalPrecision(1.005, { maxFractionDigits: 3 }); // true: 1.005 * 1000 is not an integer
+hasValidDecimalPrecision(1e-7, { maxFractionDigits: 6 }); // false: String(1e-7) is '1e-7'
+hasValidDecimalPrecision(0.1 + 0.2, { maxFractionDigits: 2 }); // false: 0.30000000000000004
+```
+
+Limits must be non-negative safe integers or `Infinity`. Non-number values, NaN, infinities and
+malformed options return `false` without coercion. Rounding before the call is not repaired.
+See the [API reference](docs/API.md#hasvaliddecimalprecision) for the full counting policy.
+
 ### `isValidPercentage(value: number, options?: PercentOptions): boolean`
 
 Checks a finite numeric percentage, defaulting to the inclusive range 0–100. Decimals are
