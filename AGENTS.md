@@ -302,6 +302,14 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   non-string runtime inputs return `false`. Nonzero padding bits pass and nothing is decoded.
   Keep the length check outside the regular expression: repeating 4-character groups in the
   pattern throws a RangeError from about 3.7 million characters. Passing checks syntax only.
+- `isValidHex(value: string, options?: HexOptions): boolean` checks nonempty ASCII hexadecimal
+  digits in either case. `prefix` defaults to `'forbidden'` and can be `'optional'` or `'required'`
+  for one leading `0x` or `0X`. Inclusive `minLength` and `maxLength` count digits including
+  leading zeros and excluding the prefix. They default to 1 and `Infinity`, and finite bounds
+  must be positive safe integers. Both odd and even digit counts are supported. Whitespace,
+  signs, separators, `#`, non-ASCII characters and bare prefixes fail. Non-string inputs and
+  malformed options return `false` without coercion. Option getter errors propagate. The value
+  is checked as text without trimming, normalization or decoding.
 - `isValidUsername(username: string, options?: UsernameOptions): boolean` always permits ASCII
   letters in either case and ASCII digits. `allowedSymbols` lists the only other permitted
   characters, compared literally, and replaces the `'_'` default rather than extending it;
