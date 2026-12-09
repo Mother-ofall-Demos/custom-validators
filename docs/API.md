@@ -89,6 +89,8 @@ import {
     isValidCronExpression,
     isValidJson,
     isValidBase64,
+    isValidHex,
+    type HexOptions,
     isValidCoordinates,
     DOMAIN_NAMES_EXTENSIONS,
     type DomainNamesExtensions,
@@ -166,6 +168,7 @@ import {
 | [`isValidCronExpression`](#isvalidcronexpression)                                             | Check five-field crontab schedule syntax and field bounds.      |
 | [`isValidJson`](#isvalidjson)                                                                 | Check that a string is one complete, valid JSON text.           |
 | [`isValidBase64`](#isvalidbase64)                                                             | Check padded base64 text in the standard RFC 4648 alphabet.     |
+| [`isValidHex`, `HexOptions`](#isvalidhex)                                                     | Check hexadecimal digits, length and prefix policy.             |
 | [`isValidCoordinates`](#isvalidcoordinates)                                                   | Check inclusive latitude and longitude ranges in degrees.       |
 | [`DOMAIN_NAMES_EXTENSIONS`](#domain_names_extensions)                                         | Bundled lowercase top-level extensions, including xn-- forms.   |
 | [`DomainNamesExtensions`](#domainnamesextensions)                                             | Element type of the bundled extension array.                    |
@@ -191,8 +194,8 @@ without coercion.
 without coercion.
 `hasValidDecimalPrecision` expects a finite number and rejects non-number values or malformed
 options without coercion.
-`isValidUsername` expects a string and rejects non-string usernames or malformed options without
-coercion.
+`isValidUsername` and `isValidHex` expect strings and reject non-string inputs or malformed
+options without coercion.
 `isValidCoordinates` expects numeric latitude and longitude arguments without runtime type checks.
 `isValidLuhn`, `isValidMod97`, `isValidMod11`, `isValidPassportNumber`, `isValidNationalId`,
 `getNationalIdCoverage`, `isValidDriverLicenseNumber`, `isValidIPv6`, `isValidPrivateIp`,
@@ -3962,6 +3965,57 @@ isValidBase64('data:text/plain;base64,Zm9v'); // false: data URL prefix
 ```
 
 [Source](../src/validators/is-valid-base64/is-valid-base64.validator.ts)
+
+## isValidHex
+
+```ts
+type HexOptions = {
+    readonly minLength?: number;
+    readonly maxLength?: number;
+    readonly prefix?: 'forbidden' | 'optional' | 'required';
+};
+
+function isValidHex(value: string, options?: HexOptions): boolean;
+```
+
+Checks a nonempty sequence of ASCII digits `0`–`9` and letters `a`–`f` or `A`–`F`. Mixed case,
+leading zeros, and odd or even digit counts are accepted. Length bounds count all digits,
+excluding a permitted prefix. Both bounds are inclusive. Set them to the same value to require
+an exact length. A maximum below the minimum fails every input.
+
+| Option      | Default       | Accepted values and behavior                                                                                             |
+| ----------- | ------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `minLength` | `1`           | Positive safe integer giving the minimum digit count.                                                                    |
+| `maxLength` | `Infinity`    | Positive safe integer giving the maximum digit count, or `Infinity` for no cap.                                          |
+| `prefix`    | `'forbidden'` | `'forbidden'` accepts bare digits. `'optional'` also accepts `0x` and `0X`. `'required'` requires one of those prefixes. |
+
+Each omitted or `undefined` field uses its default. Empty strings, prefix-only strings and
+repeated or misplaced prefixes fail. Signs, `#`, whitespace, separators and non-ASCII characters
+fail without trimming or normalization. The check works on text without numeric conversion or
+decoding, so digit sequences can exceed safe-integer precision.
+
+Returns `true` when the digit, length and prefix rules all pass. Non-string runtime inputs,
+malformed fields, and null, array or non-object options return `false` without coercion.
+Errors thrown while reading option properties propagate.
+
+```ts
+import { isValidHex, type HexOptions } from '@mother-ofall-demos/custom-validators';
+
+isValidHex('00aF'); // true
+isValidHex('f'); // true (one digit)
+isValidHex('0xAf'); // false (prefix forbidden by default)
+isValidHex('0XAf', { prefix: 'optional' }); // true
+isValidHex('0x', { prefix: 'optional' }); // false (no digits)
+isValidHex('af\n'); // false (whitespace)
+isValidHex('#af'); // false (hash prefix)
+
+const options: HexOptions = { minLength: 2, maxLength: 2, prefix: 'required' };
+isValidHex('0xAf', options); // true
+isValidHex('0x00Af', options); // false (four digits)
+isValidHex('Af', options); // false (prefix missing)
+```
+
+[Source](../src/validators/is-valid-hex/is-valid-hex.validator.ts)
 
 ## isValidCoordinates
 
