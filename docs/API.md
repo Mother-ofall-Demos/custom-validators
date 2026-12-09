@@ -87,6 +87,7 @@ import {
     isValidHexColor,
     isValidSemver,
     isValidCronExpression,
+    isValidJson,
     isValidCoordinates,
     DOMAIN_NAMES_EXTENSIONS,
     type DomainNamesExtensions,
@@ -162,6 +163,7 @@ import {
 | [`isValidHexColor`](#isvalidhexcolor)                                                         | Check #RGB or #RRGGBB hexadecimal color syntax.                 |
 | [`isValidSemver`](#isvalidsemver)                                                             | Check SemVer syntax, including prerelease and build metadata.   |
 | [`isValidCronExpression`](#isvalidcronexpression)                                             | Check five-field crontab schedule syntax and field bounds.      |
+| [`isValidJson`](#isvalidjson)                                                                 | Check that a string is one complete, valid JSON text.           |
 | [`isValidCoordinates`](#isvalidcoordinates)                                                   | Check inclusive latitude and longitude ranges in degrees.       |
 | [`DOMAIN_NAMES_EXTENSIONS`](#domain_names_extensions)                                         | Bundled lowercase top-level extensions, including xn-- forms.   |
 | [`DomainNamesExtensions`](#domainnamesextensions)                                             | Element type of the bundled extension array.                    |
@@ -193,8 +195,8 @@ coercion.
 `isValidLuhn`, `isValidMod97`, `isValidMod11`, `isValidPassportNumber`, `isValidNationalId`,
 `getNationalIdCoverage`, `isValidDriverLicenseNumber`, `isValidIPv6`, `isValidPrivateIp`,
 `isValidPublicIp`, `isValidMacAddress`, `isValidUrl`, `isValidCorsOrigin`, `isValidIsoDate`,
-`isValidSemver`, and
-`isValidCronExpression` also reject unsupported runtime types.
+`isValidSemver`, `isValidCronExpression`, and
+`isValidJson` also reject unsupported runtime types.
 Check the type of unknown input before calling a string validator:
 
 ```ts
@@ -3804,6 +3806,88 @@ isValidCronExpression('@daily'); // false (macro)
 ```
 
 [Source](../src/validators/is-valid-cron-expression/is-valid-cron-expression.validator.ts)
+
+## isValidJson
+
+```ts
+function isValidJson(value: string): boolean;
+```
+
+Checks whether a string is a complete, syntactically valid JSON text, using the platform's
+`JSON.parse`. That parser implements the JSON grammar of
+[RFC 8259](https://www.rfc-editor.org/rfc/rfc8259) and
+[ECMA-404](https://ecma-international.org/publications-and-standards/standards/ecma-404/).
+
+| Parameter | Type     | Description                                       |
+| --------- | -------- | ------------------------------------------------- |
+| `value`   | `string` | Candidate JSON text, already decoded to a string. |
+
+Any JSON value is accepted at the top level, including strings, numbers, `true`, `false` and
+`null`, not only objects and arrays. Exactly one value is permitted. Only the four JSON
+whitespace characters, space, tab, line feed and carriage return, may surround it or appear
+between tokens; a byte order mark, nonbreaking space, line separator and other Unicode
+whitespace fail, so strip a byte order mark from file contents before calling. Empty and
+whitespace-only strings fail.
+
+| Category | Accepted                                                             | Rejected                                                         |
+| -------- | -------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Values   | Objects, arrays, strings, numbers, `true`, `false`, `null`.          | `undefined`, `NaN`, `Infinity`, functions, `True`, `NULL`.       |
+| Syntax   | Double-quoted keys and strings, commas between items.                | Comments, trailing commas, single quotes, unquoted keys.         |
+| Numbers  | `0`, `-0`, `1.5`, `1e10`, `1E+2`, `-2.5e-3`.                         | `01`, `+1`, `.5`, `1.`, `1e`, `0x1F`, `1_000`, non-ASCII digits. |
+| Strings  | Any character except `"`, `\` and U+0000–U+001F, which need escapes. | Raw tabs, line feeds or NUL characters inside strings.           |
+| Escapes  | `\" \\ \/ \b \f \n \r \t` and `\uXXXX` in either hex case.           | `\x41`, `\'`, `\u{1F600}`, `\u00e` and other escapes.            |
+
+JSON5 and JSONC extensions are therefore unsupported. Some texts pass because the grammar
+permits them, although RFC 8259 discourages them for interoperability: duplicate object keys,
+numbers outside the range or precision of a double such as `1e400`, and lone surrogates,
+escaped or raw. Check these separately if a consumer will reject them.
+
+**Returns:** a plain boolean: `true` when the whole string is one valid JSON value with optional
+surrounding JSON whitespace; otherwise, `false`. Non-string runtime inputs, including numbers,
+`null`, booleans, bigints, boxed strings, arrays and already-parsed objects, return `false`
+without coercion or calls to conversion hooks. Without this check, `JSON.parse` would convert
+`123`, `null` or `['1']` to text and accept it. No exceptions are thrown for invalid inputs.
+
+The whole value is parsed into memory and then discarded, so time and memory grow with the
+input size. There is no size or depth limit; deeply nested values such as 100,000 nested arrays
+are accepted without exhausting the stack. Bound the size of untrusted input before calling.
+No reviver runs, and `__proto__` keys create ordinary properties on the discarded result rather
+than changing prototypes. To use the parsed value, call `JSON.parse` yourself instead of parsing
+twice.
+
+This checks syntax only. It does not validate a schema, require a particular top-level type,
+check that the transmitted bytes were valid UTF-8 or detect duplicate keys.
+
+```ts
+import { isValidJson } from '@mother-ofall-demos/custom-validators';
+
+isValidJson('{"name": "Alice", "tags": ["admin"]}'); // true
+isValidJson('[1, 2, 3]'); // true
+isValidJson('"text"'); // true: any top-level value
+isValidJson('null'); // true
+isValidJson(' \n{"a": 1}\r\n'); // true: JSON whitespace around the value
+isValidJson('{"a": 1, "a": 2}'); // true: duplicate keys are grammatical
+isValidJson('1e400'); // true: no numeric range limit
+isValidJson(''); // false
+isValidJson('{name: "Alice"}'); // false: unquoted key
+isValidJson("{'a': 1}"); // false: single quotes
+isValidJson('[1, 2,]'); // false: trailing comma
+isValidJson('{"a": 1} // note'); // false: comment
+isValidJson('NaN'); // false
+isValidJson('01'); // false: leading zero
+isValidJson('"a\tb"'); // false: raw tab inside a string
+isValidJson('[1] [2]'); // false: two top-level values
+isValidJson('﻿{}'); // false: byte order mark
+```
+
+Check the type of unknown input before calling, or rely on the runtime check:
+
+```ts
+const body: unknown = 123;
+isValidJson(body as string); // false: not coerced to "123"
+```
+
+[Source](../src/validators/is-valid-json/is-valid-json.validator.ts)
 
 ## isValidCoordinates
 
