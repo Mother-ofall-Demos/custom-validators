@@ -17,6 +17,8 @@ import {
     isInteger,
     isSafeInteger,
     isMultipleOf,
+    hasValidDecimalPrecision,
+    type DecimalPrecisionOptions,
     isValidPercentage,
     type PercentOptions,
     isValidLuhn,
@@ -99,6 +101,7 @@ import {
 | [`isInteger`](#isinteger)                                                                     | Check whether a value is an integer number.                     |
 | [`isSafeInteger`](#issafeinteger)                                                             | Check whether a value is an integer in the safe range.          |
 | [`isMultipleOf`](#ismultipleof)                                                               | Check exact decimal divisibility with a nonzero divisor.        |
+| [`hasValidDecimalPrecision`, `DecimalPrecisionOptions`](#hasvaliddecimalprecision)            | Check maximum integer and fraction digits of a finite number.   |
 | [`isValidPercentage`, `PercentOptions`](#isValidPercentage)                                   | Check a numeric percentage against configurable bounds.         |
 | [`isValidLuhn`](#isvalidluhn)                                                                 | Check a decimal Luhn checksum.                                  |
 | [`isValidMod97`](#isvalidmod97)                                                               | Check a decimal modulo-97 remainder of one.                     |
@@ -179,6 +182,8 @@ a number and rejects non-number port values without coercion for supported range
 without coercion.
 `isMultipleOf` expects two finite numbers, rejecting non-number arguments and zero divisors
 without coercion.
+`hasValidDecimalPrecision` expects a finite number and rejects non-number values or malformed
+options without coercion.
 `isValidCoordinates` expects numeric latitude and longitude arguments without runtime type checks.
 `isValidLuhn`, `isValidMod97`, `isValidMod11`, `isValidPassportNumber`, `isValidNationalId`,
 `getNationalIdCoverage`, `isValidDriverLicenseNumber`, `isValidIPv6`, `isValidPrivateIp`,
@@ -328,6 +333,98 @@ isMultipleOf(1e308, 1e-308); // true: no quotient overflow
 ```
 
 [Source](../src/validators/is-multiple-of/is-multiple-of.validator.ts)
+
+## hasValidDecimalPrecision
+
+```ts
+type DecimalPrecisionOptions = {
+    readonly maxIntegerDigits?: number;
+    readonly maxFractionDigits?: number;
+};
+function hasValidDecimalPrecision(value: number, options: DecimalPrecisionOptions): boolean;
+```
+
+Checks that a finite number has at most the configured number of digits before and after the
+decimal point. Digits are counted from the number's shortest `Number.prototype.toString()`
+spelling, decomposed into an exact decimal coefficient and exponent with the internal
+[`numberToDecimalParts`](#numbertodecimalparts) utility. There is no scaling by powers of ten,
+floating-point remainder, `toFixed` rounding, logarithm or tolerance.
+
+| Parameter                   | Type                      | Description                                            |
+| --------------------------- | ------------------------- | ------------------------------------------------------ |
+| `value`                     | `number`                  | Finite number whose decimal digits are counted.        |
+| `options`                   | `DecimalPrecisionOptions` | Digit limits; required, but every field is optional.   |
+| `options.maxIntegerDigits`  | `number`                  | Maximum digits before the point; defaults to no limit. |
+| `options.maxFractionDigits` | `number`                  | Maximum digits after the point; defaults to no limit.  |
+
+Integer digits are the digits of the absolute integer part without leading zeros, so `0.5`
+has none and `-123.4` has three. Fraction digits are the digits after the decimal point; a
+number's shortest spelling never has trailing fraction zeros. The sign is not counted. Both
+`0` and `-0` have no digits and pass every limit, including zero limits. A `maxIntegerDigits`
+of `0` therefore accepts exactly the magnitudes below one.
+
+Each missing or explicitly `undefined` limit is unlimited, as is `Infinity`. Other limits must
+be non-negative safe integers; `-0` is accepted as zero. Each limit applies independently. A
+SQL `NUMERIC(p, s)` or `DECIMAL(p, s)` column corresponds to
+`{ maxIntegerDigits: p - s, maxFractionDigits: s }`. Other option properties are ignored, and
+neither the value nor the options are mutated, including frozen objects.
+
+**Returns:** a plain boolean: `true` when both digit counts are within their limits; otherwise,
+`false`. NaN, infinities and non-number runtime values, including numeric strings, bigints and
+boxed numbers, fail without coercion or calls to conversion hooks. Negative, fractional, NaN,
+unsafe and non-number limits fail rather than being coerced or defaulted. Runtime options must
+be a non-null object other than an array; missing options, primitives and functions fail. No
+exceptions are intentionally thrown for invalid inputs.
+
+**Throws:** errors from getters or proxies invoked while reading option properties propagate.
+
+The decimal spelling avoids the common floating-point traps:
+
+| Value    | Trap avoided                                                     | Counted digits         |
+| -------- | ---------------------------------------------------------------- | ---------------------- |
+| `1.005`  | `1.005 * 1000` is `1004.9999999999999`, not an integer.          | 1 integer, 3 fraction  |
+| `0.07`   | `0.07 * 100` is `7.000000000000001`, not an integer.             | 0 integer, 2 fraction  |
+| `0.1`    | The stored binary value has 55 fraction digits.                  | 0 integer, 1 fraction  |
+| `1e-7`   | `String(1e-7)` is `'1e-7'`, which has no decimal point to split. | 0 integer, 7 fraction  |
+| `1.5e-7` | Scientific notation shifts the coefficient's digits.             | 0 integer, 8 fraction  |
+| `1e21`   | `String(1e21)` is `'1e+21'`, five characters long.               | 22 integer, 0 fraction |
+
+All finite magnitudes are supported, from `Number.MIN_VALUE` (324 fraction digits) to
+`Number.MAX_VALUE` (309 integer digits), without building large intermediate values.
+Rounding before the call is not repaired: `0.1 + 0.2` arrives as `0.30000000000000004`, with
+17 fraction digits, so round values with your own business rules first. The decimal spelling
+of a large number can differ from its exact binary value: `1e23` is stored as
+`99999999999999991611392`, which has 23 digits, but its decimal spelling `1e+23` counts 24.
+This checks digit counts only, not ranges, divisibility or rounding behaviour; combine it with
+[`isValidPercentage`](#isvalidpercentage) or [`isMultipleOf`](#ismultipleof) where needed.
+Strings, including decimal strings that exceed double precision, are unsupported.
+
+```ts
+import {
+    hasValidDecimalPrecision,
+    type DecimalPrecisionOptions,
+} from '@mother-ofall-demos/custom-validators';
+
+const numeric5x2: DecimalPrecisionOptions = { maxIntegerDigits: 3, maxFractionDigits: 2 };
+hasValidDecimalPrecision(999.99, numeric5x2); // true
+hasValidDecimalPrecision(-999.99, numeric5x2); // true: the sign is not counted
+hasValidDecimalPrecision(1000, numeric5x2); // false: four integer digits
+hasValidDecimalPrecision(0.001, numeric5x2); // false: three fraction digits
+
+hasValidDecimalPrecision(1.005, { maxFractionDigits: 3 }); // true
+hasValidDecimalPrecision(0.07, { maxFractionDigits: 2 }); // true
+hasValidDecimalPrecision(1e-7, { maxFractionDigits: 6 }); // false: 0.0000001
+hasValidDecimalPrecision(1e21, { maxIntegerDigits: 21 }); // false: 22 integer digits
+hasValidDecimalPrecision(0.5, { maxIntegerDigits: 0 }); // true: no integer digits
+hasValidDecimalPrecision(0, { maxIntegerDigits: 0, maxFractionDigits: 0 }); // true
+hasValidDecimalPrecision(0.1 + 0.2, { maxFractionDigits: 2 }); // false: 17 fraction digits
+hasValidDecimalPrecision(Number.MAX_VALUE, {}); // true: no limits
+hasValidDecimalPrecision(NaN, {}); // false
+hasValidDecimalPrecision(1.5, { maxFractionDigits: -1 }); // false: malformed limit
+```
+
+[Source](../src/validators/has-valid-decimal-precision/has-valid-decimal-precision.validator.ts),
+[options type](../src/types/decimal-precision-options.type.ts).
 
 ## isValidPercentage
 
@@ -3764,7 +3861,8 @@ Decomposes the shortest decimal `toString()` spelling of a finite number into a 
 coefficient and an integer base-ten exponent. The returned pair represents
 `coefficient * 10 ** exponent` as an exact decimal, including scientific notation. It supports
 the entire finite number range; both `0` and `-0` become `[0n, 0]`. Used internally by
-`isMultipleOf` to avoid floating-point remainder errors and intermediate overflow or underflow.
+`isMultipleOf` to avoid floating-point remainder errors and intermediate overflow or underflow,
+and by `hasValidDecimalPrecision` to count integer and fraction digits.
 
 **Preconditions:** `value` must be a finite number. This utility does not validate runtime types
 or coerce arbitrary inputs. NaN and infinities cause the BigInt conversion to throw `SyntaxError`.
