@@ -47,6 +47,7 @@ export { isValidSemver } from './src/validators/is-valid-semver/is-valid-semver.
 export { isValidCronExpression } from './src/validators/is-valid-cron-expression/is-valid-cron-expression.validator.ts';
 export { isValidCoordinates } from './src/validators/is-valid-coordinates/is-valid-coordinates.validator.ts';
 export { isMultipleOf } from './src/validators/is-multiple-of/is-multiple-of.validator.ts';
+export { hasValidDecimalPrecision } from './src/validators/has-valid-decimal-precision/has-valid-decimal-precision.validator.ts';
 export { isValidIsbn10 } from './src/validators/is-valid-isbn10/is-valid-isbn10.validator.ts';
 export { isValidIsbn13 } from './src/validators/is-valid-isbn13/is-valid-isbn13.validator.ts';
 export { isValidEan8 } from './src/validators/is-valid-ean8/is-valid-ean8.validator.ts';
@@ -95,6 +96,9 @@ export type { DomainNamesExtensions } from './src/enums/domain-names-extensions.
 
 // export the percent options type
 export type { PercentOptions } from './src/types/percent-options.type.ts';
+
+// export the decimal precision options type
+export type { DecimalPrecisionOptions } from './src/types/decimal-precision-options.type.ts';
 
 // export the date range options type
 export type { DateRangeOptions } from './src/types/date-range-options.type.ts';
