@@ -78,6 +78,8 @@ import {
     isValidUuid,
     isValidHostname,
     isValidEmail,
+    isValidUsername,
+    type UsernameOptions,
     meetsPasswordPolicy,
     type PasswordPolicy,
     isValidPhone,
@@ -153,6 +155,7 @@ import {
 | [`isValidUuid`](#isvaliduuid)                                                                 | Check UUID format, version 1–5 and supported variant fields.    |
 | [`isValidHostname`](#isvalidhostname)                                                         | Check the implemented single-label ASCII hostname format.       |
 | [`isValidEmail`](#isvalidemail)                                                               | Search for the implemented ASCII email pattern.                 |
+| [`isValidUsername`, `UsernameOptions`](#isvalidusername)                                      | Check a username's length and configurable ASCII symbols.       |
 | [`meetsPasswordPolicy`, `PasswordPolicy`](#meetspasswordpolicy)                               | Check configurable password length and pattern requirements.    |
 | [`isValidPhone`](#isvalidphone)                                                               | Check 2–15 ASCII digits with an optional leading plus.          |
 | [`isValidE164`](#isvalide164)                                                                 | Check E.164-style phone number syntax with an optional `+`.     |
@@ -184,6 +187,8 @@ without coercion.
 without coercion.
 `hasValidDecimalPrecision` expects a finite number and rejects non-number values or malformed
 options without coercion.
+`isValidUsername` expects a string and rejects non-string usernames or malformed options without
+coercion.
 `isValidCoordinates` expects numeric latitude and longitude arguments without runtime type checks.
 `isValidLuhn`, `isValidMod97`, `isValidMod11`, `isValidPassportNumber`, `isValidNationalId`,
 `getNationalIdCoverage`, `isValidDriverLicenseNumber`, `isValidIPv6`, `isValidPrivateIp`,
@@ -3341,6 +3346,105 @@ isValidEmail(''); // false
 ```
 
 [Source](../src/validators/is-valid-email/is-valid-email.validator.ts)
+
+## isValidUsername
+
+```ts
+type UsernameOptions = {
+    readonly minLength?: number;
+    readonly maxLength?: number;
+    readonly allowedSymbols?: string;
+};
+function isValidUsername(username: string, options?: UsernameOptions): boolean;
+```
+
+Checks a username against a configurable length range and a configurable set of permitted
+symbols. ASCII letters in either case and ASCII digits are always permitted.
+
+| Parameter                | Type              | Description                                                 |
+| ------------------------ | ----------------- | ----------------------------------------------------------- |
+| `username`               | `string`          | Candidate username, as entered.                             |
+| `options`                | `UsernameOptions` | Optional requirements; defaults to `{}`.                    |
+| `options.minLength`      | `number`          | Minimum characters, a positive safe integer; defaults to 3. |
+| `options.maxLength`      | `number`          | Maximum characters; defaults to 32. `Infinity` removes it.  |
+| `options.allowedSymbols` | `string`          | Symbols permitted besides letters and digits; `'_'`.        |
+
+`allowedSymbols` lists every permitted symbol and replaces the default rather than extending
+it: `{ allowedSymbols: '-' }` permits hyphen-minus but no longer permits underscore. Use `''`
+for letters and digits only. Each character must be one of the 32 printable ASCII punctuation
+characters ``!"#$%&'()*+,-./:;<=>?@[\]^_`{|}~``; order and duplicates do not matter. Symbols are
+compared literally, so regular expression metacharacters such as `.`, `]`, `^` and `\` need no
+escaping and have no special meaning.
+
+The default permits underscore only because it is accepted almost universally and has no
+special meaning in paths, URLs or command-line options. Consider those contexts before
+permitting more: `.` allows `..`-style names when the minimum length is short enough, `-`
+allows names that look like command-line options, and `/`, `@` or `:` can collide with path,
+mention or address syntax.
+
+Symbol placement and composition are not checked. With `allowedSymbols: '._-'`, the usernames
+`.alice`, `alice.`, `al..ice`, `-rf` and `...` all pass; check placement separately if your
+platform restricts it. The 3–32 character default range is a conventional choice rather than
+a standard; platforms commonly cap usernames between 15 and 39 characters.
+
+Spaces, control characters, non-ASCII letters and digits, lookalike characters such as
+Cyrillic `а`, invisible characters such as zero-width spaces, emoji and lone surrogates always
+fail; space and non-ASCII characters cannot be permitted as symbols. Restricting usernames to
+ASCII prevents Unicode lookalikes from impersonating other accounts. Every accepted character
+is a single ASCII code unit, so lengths count characters. There is no trimming, case folding,
+Unicode normalization or truncation.
+
+Each missing or explicitly `undefined` field uses its default independently. `minLength` must
+be a positive safe integer, so empty usernames always fail. `maxLength` must be a safe integer
+or `Infinity`; a maximum below the minimum fails every username. `allowedSymbols` must be a
+string. Other option properties are ignored, and neither the username nor the options are
+mutated, including frozen objects.
+
+**Returns:** a plain boolean: `true` when the username's length is within the limits and every
+character is an ASCII letter, ASCII digit or permitted symbol; otherwise, `false`. Malformed
+fields fail rather than being coerced or defaulted, including `0` or fractional lengths,
+numeric strings, `null`, arrays of symbols, boxed strings and symbol strings containing
+letters, digits, spaces or non-ASCII characters. Runtime options must be non-null objects
+other than arrays. Non-string usernames, including boxed strings, fail without coercion or calls
+to conversion hooks. No exceptions are intentionally thrown for invalid inputs.
+
+**Throws:** errors from getters or proxies invoked while reading option properties propagate.
+
+This checks syntax only. It does not check availability, case-insensitive uniqueness, reserved
+names such as `admin` or `root`, impersonation of other users or offensive content. Usernames
+that differ only in case, such as `Alice` and `alice`, both pass; compare a case-folded form when
+checking uniqueness.
+
+```ts
+import { isValidUsername, type UsernameOptions } from '@mother-ofall-demos/custom-validators';
+
+isValidUsername('alice_99'); // true
+isValidUsername('AliceSmith'); // true: either case
+isValidUsername('007'); // true: digits only
+isValidUsername('al'); // false: fewer than 3 characters
+isValidUsername('a'.repeat(33)); // false: more than 32 characters
+isValidUsername('alice.smith'); // false: period is not permitted by default
+isValidUsername('alice smith'); // false: space
+isValidUsername('ålice'); // false: non-ASCII letter
+isValidUsername('\u0430dmin'); // false: Cyrillic lookalike letter
+isValidUsername('___'); // true: placement and composition are not checked
+
+isValidUsername('alice.smith', { allowedSymbols: '._-' }); // true
+isValidUsername('alice_smith', { allowedSymbols: '-' }); // false: the default is replaced
+isValidUsername('alice_smith', { allowedSymbols: '' }); // false: letters and digits only
+isValidUsername('jo', { minLength: 2 }); // true
+isValidUsername('a'.repeat(100), { maxLength: Infinity }); // true
+isValidUsername('alice', { allowedSymbols: ' ' }); // false: space is not a symbol
+isValidUsername('alice', { minLength: 0 }); // false: malformed minimum
+isValidUsername('alice', { minLength: 10, maxLength: 5 }); // false: unsatisfiable
+
+const handle: UsernameOptions = { minLength: 4, maxLength: 15, allowedSymbols: '_' };
+isValidUsername('jack_dev', handle); // true
+isValidUsername('jack-dev', handle); // false: hyphen-minus is not permitted
+```
+
+[Source](../src/validators/is-valid-username/is-valid-username.validator.ts),
+[options type](../src/types/username-options.type.ts).
 
 ## meetsPasswordPolicy
 

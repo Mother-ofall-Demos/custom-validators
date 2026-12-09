@@ -287,6 +287,17 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   three-letter English abbreviations in either case, and 0 and 7 both represent Sunday.
   Other cron dialects, macros, commands and non-string runtime inputs are unsupported.
   Fields are checked independently without looking for matching dates.
+- `isValidUsername(username: string, options?: UsernameOptions): boolean` always permits ASCII
+  letters in either case and ASCII digits. `allowedSymbols` lists the only other permitted
+  characters, compared literally, and replaces the `'_'` default rather than extending it;
+  `''` permits none. It must be a string of the 32 printable ASCII punctuation characters, so
+  space and non-ASCII characters can never be permitted. Lengths default to 3–32 characters;
+  `minLength` must be a positive safe integer, so empty usernames always fail, and `maxLength`
+  a safe integer or `Infinity`. A maximum below the minimum fails every username. Symbol
+  placement and composition are not checked. There is no trimming, case folding or Unicode
+  normalization. Malformed fields, null/array/non-object options and non-string usernames
+  return `false` without coercion; errors from option getters propagate. Passing checks syntax,
+  not availability, case-insensitive uniqueness, reserved names or impersonation.
 - `meetsPasswordPolicy(password: string, policy?: PasswordPolicy): boolean` defaults to
   8–64 Unicode code points with no composition rules, following NIST SP 800-63B-4 section
   3.1.1.2; `maxLength: Infinity` removes the upper limit. Optional `minLowercase`,
