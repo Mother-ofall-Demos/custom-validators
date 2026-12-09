@@ -858,6 +858,32 @@ isValidCronExpression('@daily'); // false (macro)
 Non-string runtime inputs return `false`. The check covers syntax and individual field
 bounds. See the [API reference](docs/API.md#isvalidcronexpression) for the supported grammar.
 
+### `isValidUsername(username: string, options?: UsernameOptions): boolean`
+
+Checks a username's length and characters. ASCII letters and digits are always permitted;
+`allowedSymbols` lists the only other characters allowed, chosen from the 32 printable ASCII
+punctuation characters. By default it requires 3–32 characters with underscore as the only
+symbol. Symbol placement is not checked.
+
+```ts
+import { isValidUsername, type UsernameOptions } from '@mother-ofall-demos/custom-validators';
+
+isValidUsername('alice_99'); // true
+isValidUsername('al'); // false: fewer than 3 characters
+isValidUsername('alice.smith'); // false: period is not permitted by default
+isValidUsername('ålice'); // false: non-ASCII letter
+
+const options: UsernameOptions = { minLength: 2, maxLength: 20, allowedSymbols: '._-' };
+isValidUsername('alice.smith', options); // true
+isValidUsername('alice+smith', options); // false: plus sign is not permitted
+```
+
+`allowedSymbols` replaces the default rather than extending it, and `maxLength: Infinity`
+removes the upper limit. Non-ASCII characters, spaces, malformed options and non-string runtime
+inputs return `false` without coercion. Inputs are not trimmed or case-folded, and reserved
+names and uniqueness are not checked. See the [API reference](docs/API.md#isvalidusername) for
+the full contract.
+
 ### `meetsPasswordPolicy(password: string, policy?: PasswordPolicy): boolean`
 
 Checks a password against configurable length and pattern requirements. By default it requires
