@@ -295,6 +295,13 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   permits them. Non-string runtime inputs return `false` before parsing, because `JSON.parse`
   would coerce them. The whole value is parsed without a size or depth limit. Passing checks
   syntax only, not a schema, top-level type, UTF-8 transport encoding or key uniqueness.
+- `isValidBase64(value: string): boolean` checks padded RFC 4648 section 4 base64: ASCII letters,
+  digits, `+` and `/` in whole 4-character quanta, with `=` or `==` only at the end. The empty
+  string passes as the encoding of zero bytes. Unpadded text, the URL-safe alphabet, whitespace,
+  line breaks, `data:` prefixes and non-ASCII characters fail without trimming or conversion;
+  non-string runtime inputs return `false`. Nonzero padding bits pass and nothing is decoded.
+  Keep the length check outside the regular expression: repeating 4-character groups in the
+  pattern throws a RangeError from about 3.7 million characters. Passing checks syntax only.
 - `isValidUsername(username: string, options?: UsernameOptions): boolean` always permits ASCII
   letters in either case and ASCII digits. `allowedSymbols` lists the only other permitted
   characters, compared literally, and replaces the `'_'` default rather than extending it;
