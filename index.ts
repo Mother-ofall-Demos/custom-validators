@@ -63,6 +63,7 @@ export { isValidGtin } from './src/validators/is-valid-gtin/is-valid-gtin.valida
 export { isValidIssn } from './src/validators/is-valid-issn/is-valid-issn.validator.ts';
 export { isValidSedol } from './src/validators/is-valid-sedol/is-valid-sedol.validator.ts';
 export { isValidE164 } from './src/validators/is-valid-e164/is-valid-e164.validator.ts';
+export { isValidJson } from './src/validators/is-valid-json/is-valid-json.validator.ts';
 
 // export the IBAN code lengths here
 export { IBAN_CODE_LENGTHS } from './src/enums/iban-code-lengths.enum.ts';

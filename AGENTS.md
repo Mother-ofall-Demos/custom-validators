@@ -287,6 +287,14 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   three-letter English abbreviations in either case, and 0 and 7 both represent Sunday.
   Other cron dialects, macros, commands and non-string runtime inputs are unsupported.
   Fields are checked independently without looking for matching dates.
+- `isValidJson(value: string): boolean` checks one complete RFC 8259 JSON text with the native
+  `JSON.parse` and no reviver. Any top-level value passes, including scalars and `null`; only
+  space, tab, line feed and carriage return may surround tokens, so a byte order mark or other
+  Unicode whitespace fails. JSON5/JSONC extensions, empty strings and multiple top-level values
+  fail. Duplicate keys, numbers beyond double range and lone surrogates pass because the grammar
+  permits them. Non-string runtime inputs return `false` before parsing, because `JSON.parse`
+  would coerce them. The whole value is parsed without a size or depth limit. Passing checks
+  syntax only, not a schema, top-level type, UTF-8 transport encoding or key uniqueness.
 - `isValidUsername(username: string, options?: UsernameOptions): boolean` always permits ASCII
   letters in either case and ASCII digits. `allowedSymbols` lists the only other permitted
   characters, compared literally, and replaces the `'_'` default rather than extending it;

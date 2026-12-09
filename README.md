@@ -858,6 +858,29 @@ isValidCronExpression('@daily'); // false (macro)
 Non-string runtime inputs return `false`. The check covers syntax and individual field
 bounds. See the [API reference](docs/API.md#isvalidcronexpression) for the supported grammar.
 
+### `isValidJson(value: string): boolean`
+
+Checks whether a string is one complete, syntactically valid JSON text, following RFC 8259
+through the platform's `JSON.parse`. Any top-level value is accepted, including strings,
+numbers and `null`. JSON5 and JSONC extensions such as comments, trailing commas, single quotes
+and unquoted keys are rejected.
+
+```ts
+import { isValidJson } from '@mother-ofall-demos/custom-validators';
+
+isValidJson('{"name": "Alice", "tags": ["admin"]}'); // true
+isValidJson('"text"'); // true: any top-level value
+isValidJson('{name: "Alice"}'); // false: unquoted key
+isValidJson('[1, 2,]'); // false: trailing comma
+isValidJson('NaN'); // false
+isValidJson(''); // false
+```
+
+Only space, tab, line feed and carriage return may surround the value; a byte order mark fails.
+Non-string runtime inputs return `false` instead of being converted to text. The input is parsed
+in full without a size limit, so bound untrusted input first. See the
+[API reference](docs/API.md#isvalidjson) for the full grammar.
+
 ### `isValidUsername(username: string, options?: UsernameOptions): boolean`
 
 Checks a username's length and characters. ASCII letters and digits are always permitted;
