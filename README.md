@@ -881,6 +881,26 @@ Non-string runtime inputs return `false` instead of being converted to text. The
 in full without a size limit, so bound untrusted input first. See the
 [API reference](docs/API.md#isvalidjson) for the full grammar.
 
+### `isValidBase64(value: string): boolean`
+
+Checks whether a string is padded base64 text in the standard RFC 4648 alphabet: ASCII letters,
+digits, `+` and `/` in 4-character quanta, with `=` or `==` padding only at the end. The empty
+string passes because it encodes zero bytes.
+
+```ts
+import { isValidBase64 } from '@mother-ofall-demos/custom-validators';
+
+isValidBase64('Zm9vYmFy'); // true
+isValidBase64('Zm9vYg=='); // true
+isValidBase64('Zm9vYg'); // false: padding is required
+isValidBase64('Zm9v-_8='); // false: URL-safe alphabet
+isValidBase64('Zm9v\nYmFy'); // false: line break
+```
+
+Whitespace, line breaks, `data:` URL prefixes and non-string runtime inputs return `false`
+without trimming or coercion. Ordinary words such as `test` are also valid base64, and the value
+is not decoded. See the [API reference](docs/API.md#isvalidbase64) for the full contract.
+
 ### `isValidUsername(username: string, options?: UsernameOptions): boolean`
 
 Checks a username's length and characters. ASCII letters and digits are always permitted;

@@ -88,6 +88,7 @@ import {
     isValidSemver,
     isValidCronExpression,
     isValidJson,
+    isValidBase64,
     isValidCoordinates,
     DOMAIN_NAMES_EXTENSIONS,
     type DomainNamesExtensions,
@@ -164,6 +165,7 @@ import {
 | [`isValidSemver`](#isvalidsemver)                                                             | Check SemVer syntax, including prerelease and build metadata.   |
 | [`isValidCronExpression`](#isvalidcronexpression)                                             | Check five-field crontab schedule syntax and field bounds.      |
 | [`isValidJson`](#isvalidjson)                                                                 | Check that a string is one complete, valid JSON text.           |
+| [`isValidBase64`](#isvalidbase64)                                                             | Check padded base64 text in the standard RFC 4648 alphabet.     |
 | [`isValidCoordinates`](#isvalidcoordinates)                                                   | Check inclusive latitude and longitude ranges in degrees.       |
 | [`DOMAIN_NAMES_EXTENSIONS`](#domain_names_extensions)                                         | Bundled lowercase top-level extensions, including xn-- forms.   |
 | [`DomainNamesExtensions`](#domainnamesextensions)                                             | Element type of the bundled extension array.                    |
@@ -195,8 +197,8 @@ coercion.
 `isValidLuhn`, `isValidMod97`, `isValidMod11`, `isValidPassportNumber`, `isValidNationalId`,
 `getNationalIdCoverage`, `isValidDriverLicenseNumber`, `isValidIPv6`, `isValidPrivateIp`,
 `isValidPublicIp`, `isValidMacAddress`, `isValidUrl`, `isValidCorsOrigin`, `isValidIsoDate`,
-`isValidSemver`, `isValidCronExpression`, and
-`isValidJson` also reject unsupported runtime types.
+`isValidSemver`, `isValidCronExpression`, `isValidJson`, and
+`isValidBase64` also reject unsupported runtime types.
 Check the type of unknown input before calling a string validator:
 
 ```ts
@@ -3888,6 +3890,78 @@ isValidJson(body as string); // false: not coerced to "123"
 ```
 
 [Source](../src/validators/is-valid-json/is-valid-json.validator.ts)
+
+## isValidBase64
+
+```ts
+function isValidBase64(value: string): boolean;
+```
+
+Checks whether a string is padded base64 text in the standard alphabet of
+[RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648#section-4).
+
+| Parameter | Type     | Description                                                         |
+| --------- | -------- | ------------------------------------------------------------------- |
+| `value`   | `string` | Candidate base64 text, without line breaks or a `data:` URL prefix. |
+
+The alphabet is ASCII `A`–`Z`, `a`–`z`, `0`–`9`, `+` and `/`. Text is grouped into 4-character
+quanta, and only the final quantum may end in `=` or `==` padding. The length must therefore be
+a multiple of four, and `=` may appear only at the end. The empty string passes because it is
+the encoding of zero bytes, as in the RFC 4648 test vectors; check the length separately if
+empty values are not allowed.
+
+| Input                              | Result  | Reason                                                    |
+| ---------------------------------- | ------- | --------------------------------------------------------- |
+| `Zm9vYmFy`, `Zm9vYg==`, `Zm9vYmE=` | `true`  | Whole quanta with zero, two or one padding characters.    |
+| `''`                               | `true`  | Encodes zero bytes.                                       |
+| `Zm9vYg`                           | `false` | Unpadded; padding is required.                            |
+| `Zm9v-_8=`                         | `false` | URL-safe alphabet from RFC 4648 section 5.                |
+| `Zm9v\nYmFy`, `Zm9v YmFy`          | `false` | Whitespace or line breaks, including MIME-style wrapping. |
+| `Zm9vYg=`, `Zm9vYmE==`, `A===`     | `false` | Padding does not complete the final quantum.              |
+| `Zg==Zg==`, `A=AA`                 | `false` | Padding before the end, including concatenated encodings. |
+| `data:text/plain;base64,Zm9v`      | `false` | `data:` URL prefix.                                       |
+
+There is no trimming, line-break removal, URL-safe conversion, padding repair, Unicode
+normalization or coercion. Non-ASCII characters, including fullwidth letters, and lone
+surrogates fail. To check MIME base64 wrapped at 76 characters, remove its CRLF line breaks
+first; to check base64url, convert `-` and `_` to `+` and `/` and restore the padding first.
+
+**Returns:** a plain boolean: `true` when the string consists of whole padded base64 quanta in the
+standard alphabet, including the empty string; otherwise, `false`. Non-string runtime inputs,
+including boxed strings, Buffers, `Uint8Array` instances and arrays, return `false` without
+coercion or calls to conversion hooks. No exceptions are thrown for invalid inputs.
+
+Passing establishes syntax only. Many ordinary words, such as `test`, `user` and `null`, are
+also valid base64, so this cannot tell whether text was intended as base64. The value is not
+decoded, so its content, type and decoded size are not checked. Nonzero padding bits are
+accepted: `YR==` passes and decodes to the same byte as the canonical `YQ==`, although
+[RFC 4648, section 3.5](https://www.rfc-editor.org/rfc/rfc4648#section-3.5) permits decoders to
+reject it.
+
+Checking takes linear time and has no size limit. The length is checked separately so that the
+regular expression loops over single characters; a pattern repeating 4-character groups needs
+stack space for each quantum and throws a `RangeError` for inputs of a few million characters.
+Bound the size of untrusted input before decoding it.
+
+```ts
+import { isValidBase64 } from '@mother-ofall-demos/custom-validators';
+
+isValidBase64('Zm9vYmFy'); // true: "foobar"
+isValidBase64('Zm9vYg=='); // true: "foob"
+isValidBase64('Zm9vYmE='); // true: "fooba"
+isValidBase64(''); // true: zero bytes
+isValidBase64('test'); // true: ordinary words can be valid base64
+isValidBase64('YR=='); // true: nonzero padding bits are not checked
+isValidBase64('Zm9vYg'); // false: padding is required
+isValidBase64('Zm9v-_8='); // false: URL-safe alphabet
+isValidBase64('Zm9v\nYmFy'); // false: line break
+isValidBase64(' Zm9v'); // false: no trimming
+isValidBase64('Zm9vYg='); // false: incomplete padding
+isValidBase64('Zg==Zg=='); // false: padding before the end
+isValidBase64('data:text/plain;base64,Zm9v'); // false: data URL prefix
+```
+
+[Source](../src/validators/is-valid-base64/is-valid-base64.validator.ts)
 
 ## isValidCoordinates
 
