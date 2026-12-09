@@ -65,6 +65,7 @@ export { isValidSedol } from './src/validators/is-valid-sedol/is-valid-sedol.val
 export { isValidE164 } from './src/validators/is-valid-e164/is-valid-e164.validator.ts';
 export { isValidJson } from './src/validators/is-valid-json/is-valid-json.validator.ts';
 export { isValidBase64 } from './src/validators/is-valid-base64/is-valid-base64.validator.ts';
+export { isValidHex } from './src/validators/is-valid-hex/is-valid-hex.validator.ts';
 
 // export the IBAN code lengths here
 export { IBAN_CODE_LENGTHS } from './src/enums/iban-code-lengths.enum.ts';
@@ -114,3 +115,6 @@ export type { UsernameOptions } from './src/types/username-options.type.ts';
 
 // export the password policy type
 export type { PasswordPolicy } from './src/types/password-policy.type.ts';
+
+// export the hexadecimal options type
+export type { HexOptions } from './src/types/hex-options.type.ts';

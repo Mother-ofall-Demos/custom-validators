@@ -901,6 +901,26 @@ Whitespace, line breaks, `data:` URL prefixes and non-string runtime inputs retu
 without trimming or coercion. Ordinary words such as `test` are also valid base64, and the value
 is not decoded. See the [API reference](docs/API.md#isvalidbase64) for the full contract.
 
+### `isValidHex(value: string, options?: HexOptions): boolean`
+
+Checks a nonempty string of ASCII hexadecimal digits (`0`–`9`, `a`–`f`, `A`–`F`). By default,
+the string must be bare and has no maximum length. Set `prefix` to `'optional'` or `'required'`
+to accept a leading `0x` or `0X`. The inclusive `minLength` and `maxLength` bounds count only
+digits, including leading zeros.
+
+```ts
+import { isValidHex } from '@mother-ofall-demos/custom-validators';
+
+isValidHex('00aF'); // true
+isValidHex('0xAf'); // false (prefix forbidden by default)
+isValidHex('0XAf', { prefix: 'optional' }); // true
+isValidHex('0xAf', { prefix: 'required', minLength: 2, maxLength: 2 }); // true
+isValidHex('Af', { prefix: 'required' }); // false (prefix missing)
+isValidHex('a f'); // false (whitespace)
+```
+
+See the [API reference](docs/API.md#isvalidhex) for all option defaults and accepted syntax.
+
 ### `isValidUsername(username: string, options?: UsernameOptions): boolean`
 
 Checks a username's length and characters. ASCII letters and digits are always permitted;
