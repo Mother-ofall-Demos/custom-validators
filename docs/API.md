@@ -89,6 +89,7 @@ import {
     isValidCronExpression,
     isValidJson,
     isValidBase64,
+    isValidJwt,
     isValidHex,
     type HexOptions,
     isValidCoordinates,
@@ -168,6 +169,7 @@ import {
 | [`isValidCronExpression`](#isvalidcronexpression)                                             | Check five-field crontab schedule syntax and field bounds.      |
 | [`isValidJson`](#isvalidjson)                                                                 | Check that a string is one complete, valid JSON text.           |
 | [`isValidBase64`](#isvalidbase64)                                                             | Check padded base64 text in the standard RFC 4648 alphabet.     |
+| [`isValidJwt`](#isvalidjwt)                                                                   | Check the three-part compact JWT format.                        |
 | [`isValidHex`, `HexOptions`](#isvalidhex)                                                     | Check hexadecimal digits, length and prefix policy.             |
 | [`isValidCoordinates`](#isvalidcoordinates)                                                   | Check inclusive latitude and longitude ranges in degrees.       |
 | [`DOMAIN_NAMES_EXTENSIONS`](#domain_names_extensions)                                         | Bundled lowercase top-level extensions, including xn-- forms.   |
@@ -200,7 +202,7 @@ options without coercion.
 `isValidLuhn`, `isValidMod97`, `isValidMod11`, `isValidPassportNumber`, `isValidNationalId`,
 `getNationalIdCoverage`, `isValidDriverLicenseNumber`, `isValidIPv6`, `isValidPrivateIp`,
 `isValidPublicIp`, `isValidMacAddress`, `isValidUrl`, `isValidCorsOrigin`, `isValidIsoDate`,
-`isValidSemver`, `isValidCronExpression`, `isValidJson`, and
+`isValidSemver`, `isValidCronExpression`, `isValidJson`, `isValidJwt`, and
 `isValidBase64` also reject unsupported runtime types.
 Check the type of unknown input before calling a string validator:
 
@@ -3966,6 +3968,50 @@ isValidBase64('data:text/plain;base64,Zm9v'); // false: data URL prefix
 
 [Source](../src/validators/is-valid-base64/is-valid-base64.validator.ts)
 
+## isValidJwt
+
+```ts
+function isValidJwt(value: string): boolean;
+```
+
+Checks a compact JWT in the `header.payload.signature` form with a JSON claims object.
+Each segment uses canonical unpadded base64url with the ASCII alphabet `A`–`Z`, `a`–`z`,
+`0`–`9`, `-` and `_`, complete bytes and zero unused bits. The header and payload must decode
+to UTF-8 JSON objects. JSON whitespace inside these objects is allowed, and a leading UTF-8
+byte order mark fails. Duplicate members use the last parsed value. [RFC 7515 §3.1][jws-compact],
+[RFC 7519 §3][jwt-format], [RFC 4648 §3.5][base64-canonical].
+
+The header must contain an `alg` string of visible ASCII characters. The exact value `none`
+requires an empty signature segment, including the final period. Other algorithm labels require
+a nonempty signature segment. If `b64` is present, it must be `true`. [RFC 7515 §4.1.1][jws-alg],
+[RFC 7519 §6][jwt-unsecured], [RFC 7797 §7][jws-b64].
+
+Returns `true` when the supported format passes. Non-string runtime inputs, padding, whitespace
+in the encoded token, and `Bearer ` prefixes return `false` without trimming or coercion.
+Five-part encrypted tokens, nested token payloads and detached payloads are unsupported.
+
+The signature bytes are opaque. Passing establishes format only. The validator has no key or
+algorithm allowlist and performs no signature or claim verification, including expiry, issuer
+and audience checks.
+
+```ts
+import { isValidJwt } from '@mother-ofall-demos/custom-validators';
+
+isValidJwt('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.AA'); // true (format only)
+isValidJwt('eyJhbGciOiJub25lIn0.e30.'); // true (unsecured JWT)
+isValidJwt('eyJhbGciOiJIUzI1NiJ9.e30.'); // false (missing signature)
+isValidJwt('eyJhbGciOiJIUzI1NiJ9.W10.AA'); // false (claims are an array)
+```
+
+[Source](../src/validators/is-valid-jwt/is-valid-jwt.validator.ts)
+
+[jws-compact]: https://www.rfc-editor.org/rfc/rfc7515.html#section-3.1
+[jwt-format]: https://www.rfc-editor.org/rfc/rfc7519.html#section-3
+[base64-canonical]: https://www.rfc-editor.org/rfc/rfc4648.html#section-3.5
+[jws-alg]: https://www.rfc-editor.org/rfc/rfc7515.html#section-4.1.1
+[jwt-unsecured]: https://www.rfc-editor.org/rfc/rfc7519.html#section-6
+[jws-b64]: https://www.rfc-editor.org/rfc/rfc7797.html#section-7
+
 ## isValidHex
 
 ```ts
@@ -4166,6 +4212,28 @@ const specialCode: CurrencyCode = 'XAU';
 
 These functions support the validators inside this repository. Import them directly from their
 source files when working on the library, as shown below. They are not public package APIs.
+
+### isCanonicalBase64Url and parseBase64UrlJsonObject
+
+```ts
+function isCanonicalBase64Url(value: string): boolean;
+function parseBase64UrlJsonObject(value: string): Record<string, unknown> | undefined;
+```
+
+`isCanonicalBase64Url` checks the ASCII URL-safe alphabet, whole bytes and zero unused bits,
+with padding and whitespace forbidden. It accepts the empty string as the encoding of zero
+bytes. `parseBase64UrlJsonObject` applies that check, decodes UTF-8 and parses a single JSON
+object. Malformed input, a leading byte order mark, arrays and scalars return `undefined`.
+Both helpers expect a string from the caller without runtime type validation or normalization.
+
+```ts
+isCanonicalBase64Url('-_8'); // true
+isCanonicalBase64Url('-_9'); // false (nonzero unused bits)
+parseBase64UrlJsonObject('e30'); // {}
+parseBase64UrlJsonObject('W10'); // undefined (JSON array)
+```
+
+[Source](../src/utilities/base64url/base64url.utility.ts)
 
 ### numberToDecimalParts
 
