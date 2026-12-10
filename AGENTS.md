@@ -302,6 +302,14 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   non-string runtime inputs return `false`. Nonzero padding bits pass and nothing is decoded.
   Keep the length check outside the regular expression: repeating 4-character groups in the
   pattern throws a RangeError from about 3.7 million characters. Passing checks syntax only.
+- `isValidJwt(value: string): boolean` checks the three-part JWS compact JWT format. Segments
+  use canonical unpadded base64url, with zero unused bits and no whitespace, trimming or
+  coercion. The protected header and claims set must decode to UTF-8 JSON objects without a
+  leading byte order mark. The header requires a visible ASCII `alg` string and allows `b64`
+  only with the value `true`. The signature segment is empty exactly when `alg` is `none`.
+  Non-string runtime inputs return `false`. Encrypted, nested and detached-payload forms are
+  unsupported. Signature bytes are opaque, and algorithm support, claims and authenticity are
+  outside the check.
 - `isValidHex(value: string, options?: HexOptions): boolean` checks nonempty ASCII hexadecimal
   digits in either case. `prefix` defaults to `'forbidden'` and can be `'optional'` or `'required'`
   for one leading `0x` or `0X`. Inclusive `minLength` and `maxLength` count digits including

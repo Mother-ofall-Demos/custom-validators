@@ -65,6 +65,7 @@ export { isValidSedol } from './src/validators/is-valid-sedol/is-valid-sedol.val
 export { isValidE164 } from './src/validators/is-valid-e164/is-valid-e164.validator.ts';
 export { isValidJson } from './src/validators/is-valid-json/is-valid-json.validator.ts';
 export { isValidBase64 } from './src/validators/is-valid-base64/is-valid-base64.validator.ts';
+export { isValidJwt } from './src/validators/is-valid-jwt/is-valid-jwt.validator.ts';
 export { isValidHex } from './src/validators/is-valid-hex/is-valid-hex.validator.ts';
 
 // export the IBAN code lengths here
