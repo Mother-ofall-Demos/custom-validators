@@ -142,6 +142,13 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   They do not provide runtime type validation for non-string arguments.
 - `isValidCreditCardNumber` requires exactly 16 ASCII digits after normalization and a
   valid Luhn checksum. Other lengths fail even with a valid checksum; 16 zeros pass.
+- `detectCardBrand(cardNumber: string): CardBrand | undefined` matches complete leading
+  digit prefixes in the bundled IIN/BIN ranges. It removes every ASCII space and hyphen,
+  preserves leading zeros, and requires ASCII digits throughout the remaining input. Short
+  prefixes can match when enough digits are present for a rule. Malformed, incomplete or
+  unsupported inputs, including non-strings, return `undefined` without coercion. The result
+  identifies a brand prefix without a length or Luhn check, issuer lookup or routing decision.
+  Preserve the documented prefix sources and test range boundaries when changing coverage.
 - `isValidEan8(ean: string): boolean` requires exactly eight ASCII digits, including the
   final check digit. It uses `weightedModulus` with weights 3, 1, 3, 1, 3, 1, 3, 1 and
   requires remainder zero modulo ten. Leading zeros are preserved; an all-zero value passes.
