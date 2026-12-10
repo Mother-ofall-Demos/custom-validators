@@ -55,6 +55,7 @@ export { isValidIsbn13 } from './src/validators/is-valid-isbn13/is-valid-isbn13.
 export { isValidEan8 } from './src/validators/is-valid-ean8/is-valid-ean8.validator.ts';
 export { isValidEan13 } from './src/validators/is-valid-ean13/is-valid-ean13.validator.ts';
 export { isValidEmail } from './src/validators/is-valid-email/is-valid-email.validator.ts';
+export { isDisposableEmail } from './src/validators/is-disposable-email/is-disposable-email.validator.ts';
 export { isValidUsername } from './src/validators/is-valid-username/is-valid-username.validator.ts';
 export { meetsPasswordPolicy } from './src/validators/meets-password-policy/meets-password-policy.validator.ts';
 export { isValidPhone } from './src/validators/is-valid-phone/is-valid-phone.validator.ts';
