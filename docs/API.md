@@ -80,6 +80,7 @@ import {
     isValidUuid,
     isValidHostname,
     isValidEmail,
+    isDisposableEmail,
     isValidUsername,
     type UsernameOptions,
     meetsPasswordPolicy,
@@ -163,6 +164,7 @@ import {
 | [`isValidUuid`](#isvaliduuid)                                                                 | Check UUID format, version 1–5 and supported variant fields.    |
 | [`isValidHostname`](#isvalidhostname)                                                         | Check the implemented single-label ASCII hostname format.       |
 | [`isValidEmail`](#isvalidemail)                                                               | Search for the implemented ASCII email pattern.                 |
+| [`isDisposableEmail`](#isdisposableemail)                                                     | Check a mail domain against the bundled disposable-domain list. |
 | [`isValidUsername`, `UsernameOptions`](#isvalidusername)                                      | Check a username's length and configurable ASCII symbols.       |
 | [`meetsPasswordPolicy`, `PasswordPolicy`](#meetspasswordpolicy)                               | Check configurable password length and pattern requirements.    |
 | [`isValidPhone`](#isvalidphone)                                                               | Check 2–15 ASCII digits with an optional leading plus.          |
@@ -3411,6 +3413,49 @@ isValidEmail(''); // false
 
 [Source](../src/validators/is-valid-email/is-valid-email.validator.ts)
 
+## isDisposableEmail
+
+```ts
+function isDisposableEmail(email: string): boolean;
+```
+
+Checks a bare `local-part@domain` address for a match in the bundled temporary-email domain list.
+The local part is an ASCII dot-atom of 1–64 characters, including forms such as `user+tag` and
+`first.last`. The domain uses ASCII DNS labels of 1–63 characters and at most 253 characters in
+total. ASCII Punycode can match a listed name. Quoted local parts, display names, a trailing root
+dot, whitespace, and Unicode input are unsupported. The function performs no trimming,
+IDNA conversion or runtime coercion.
+
+The lookup lowercases the domain and tests it and its parent domains at label boundaries. For
+example, `sub.mailinator.com` matches `mailinator.com`. The same rule works for listed domains
+under multi-label suffixes such as `10minutemail.co.uk`. Malformed inputs, non-string inputs and
+unmatched domains return `false`. A result describes membership in the bundled dataset. Unlisted
+domains can still offer temporary mail, and the function performs no DNS or mailbox checks.
+
+The package ships a snapshot of **10,829 domains** from **2026-12-07**, pinned to upstream
+revision `353631867792d206c572654b617241d6352ac28b`. Lookups use the bundled data offline.
+To refresh it, copy the newline-delimited payload from a newer upstream revision into the
+dataset module, keeping the entries lowercase and sorted with no blank lines. Update the
+recorded revision, date and count, and run the validator suite. [Upstream snapshot][disposable-snapshot],
+[CC0-1.0 license][disposable-license].
+
+```ts
+import { isDisposableEmail } from '@mother-ofall-demos/custom-validators';
+
+isDisposableEmail('user@mailinator.com'); // true
+isDisposableEmail('user+test@sub.MAILINATOR.COM'); // true
+isDisposableEmail('user@sub.10minutemail.co.uk'); // true
+isDisposableEmail('user@example.com'); // false
+isDisposableEmail('user@mailinator.com.example.com'); // false
+isDisposableEmail('mailinator.com'); // false (missing local part)
+```
+
+[Source](../src/validators/is-disposable-email/is-disposable-email.validator.ts) ·
+[Dataset](../src/enums/disposable-email-domains.enum.ts)
+
+[disposable-snapshot]: https://github.com/disposable-email-domains/disposable-email-domains/blob/353631867792d206c572654b617241d6352ac28b/disposable_email_blocklist.conf
+[disposable-license]: https://github.com/disposable-email-domains/disposable-email-domains/blob/353631867792d206c572654b617241d6352ac28b/LICENSE.txt
+
 ## isValidUsername
 
 ```ts
@@ -4456,10 +4501,8 @@ ipAddressToInteger('fd00::1%eth0'); // undefined
 function urlHostnameChecks(hostname: string): boolean;
 ```
 
-Checks DNS-label structure on an ASCII domain or serialized IPv4 hostname already processed
-by the WHATWG URL parser. The caller must handle bracketed IPv6 separately and rely on the
-parser for IP-address and IDNA validity. This helper alone does not validate IP ranges or
-Punycode encoding.
+Checks DNS-label structure on a bare ASCII domain or dotted IPv4 text. Callers handle
+URL parsing, IP-address syntax and IDNA conversion or validation separately.
 
 Accepts single-label hosts and an optional final root dot. Labels contain 1–63 ASCII letters,
 digits or hyphens, without a leading/trailing hyphen. The complete name excluding its root

@@ -956,6 +956,23 @@ isValidHex('a f'); // false (whitespace)
 
 See the [API reference](docs/API.md#isvalidhex) for all option defaults and accepted syntax.
 
+### `isDisposableEmail(email: string): boolean`
+
+Checks a bare email address against a bundled snapshot of the community-maintained
+disposable email domains blocklist. Domain matching ignores ASCII case and includes
+subdomains of listed domains. The lookup works offline.
+
+```ts
+import { isDisposableEmail } from '@mother-ofall-demos/custom-validators';
+
+isDisposableEmail('user@mailinator.com'); // true
+isDisposableEmail('user+test@sub.MAILINATOR.COM'); // true
+isDisposableEmail('user@example.com'); // false
+```
+
+A `false` result means the address had no match or its format was unsupported. The
+[API reference](docs/API.md#isdisposableemail) describes the supported format and dataset revision.
+
 ### `isValidUsername(username: string, options?: UsernameOptions): boolean`
 
 Checks a username's length and characters. ASCII letters and digits are always permitted;
