@@ -2,17 +2,16 @@ const MAX_HOSTNAME_LENGTH = 253;
 const HOSTNAME_LABEL_REGEX = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
 
 /**
- * Checks DNS-label structure and length after parsing an HTTP(S) URL hostname.
+ * Checks DNS-label structure and length for a bare hostname.
  *
- * Requires an ASCII hostname already processed by the WHATWG URL parser. The
- * caller handles bracketed IPv6 separately; IP-address and IDNA validity belong
- * to the parser. This helper does not perform those checks independently.
+ * Accepts ASCII DNS names and dotted IPv4 text as label sequences. Callers handle
+ * IP-address syntax, IDNA conversion or validation, and URL parsing separately.
  * Accepts single-label hosts, an optional final root dot, and case-insensitive
  * labels of 1–63 letters/digits/hyphens with no leading or trailing hyphen.
  * The name excluding its root dot must contain at most 253 ASCII characters.
  * No TLD allowlist, public-suffix lookup, DNS query or input mutation is used.
  *
- * @param hostname - Parsed ASCII domain or serialized IPv4 hostname, without a port.
+ * @param hostname - Candidate ASCII domain or dotted IPv4 text, without a port.
  * @returns Whether the hostname satisfies the implemented label and length rules.
  * @throws {TypeError} If a runtime input lacks the required string operations.
  *
