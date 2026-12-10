@@ -25,6 +25,8 @@ import {
     isValidMod97,
     isValidMod11,
     isValidCreditCardNumber,
+    detectCardBrand,
+    type CardBrand,
     isValidCardExpiry,
     isValidIsoDate,
     isValidDateRange,
@@ -114,6 +116,7 @@ import {
 | [`isValidMod97`](#isvalidmod97)                                                               | Check a decimal modulo-97 remainder of one.                     |
 | [`isValidMod11`](#isvalidmod11)                                                               | Check decimal whole-number divisibility by 11.                  |
 | [`isValidCreditCardNumber`](#isvalidcreditcardnumber)                                         | Check a 16-digit card number using Luhn.                        |
+| [`detectCardBrand`, `CardBrand`](#detectcardbrand)                                            | Identify a card brand from supported IIN/BIN prefixes.          |
 | [`isValidCardExpiry`](#isvalidcardexpiry)                                                     | Check a card expiry against an inclusive reference month.       |
 | [`isValidIsoDate`](#isvalidisodate)                                                           | Check calendar dates and timezone-qualified ISO timestamps.     |
 | [`isValidDateRange`, `DateRangeOptions`](#isvaliddaterange)                                   | Check a date against inclusive or exclusive bounds.             |
@@ -701,6 +704,58 @@ Numbers with any digit count other than 16 are rejected even if their checksum i
 The function does not check issuer prefixes, card issuance, expiration, or usability.
 
 [Source](../src/validators/is-valid-credit-card-number/is-valid-credit-card-number.validator.ts)
+
+## detectCardBrand
+
+```ts
+type CardBrand =
+    'visa' | 'mastercard' | 'amex' | 'discover' | 'diners-club' | 'jcb' | 'unionpay' | 'maestro';
+
+function detectCardBrand(cardNumber: string): CardBrand | undefined;
+```
+
+Identifies a payment card brand from a complete leading match in the bundled IIN/BIN prefix
+table. Pass a prefix or a full number as a string. The function removes all ASCII spaces and
+hyphens and requires ASCII digits throughout the remaining input. It preserves leading zeros
+and returns `undefined` for malformed, incomplete or unrecognized inputs. Non-string runtime
+inputs return `undefined` without coercion.
+
+| Brand         | Leading digits, with inclusive ranges                                                                    | Source                                                                                           |
+| ------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `visa`        | `4`                                                                                                      | [Visa card input](https://design.visa.com/patterns/card-input/#recognizing-the-network)          |
+| `mastercard`  | `51`–`55`, `2221`–`2720`                                                                                 | [Mastercard Rules §3.17][card-mastercard]                                                        |
+| `amex`        | `34`, `37`                                                                                               | [Visa card input](https://design.visa.com/patterns/card-input/#recognizing-the-network)          |
+| `discover`    | `6011`, `644`–`658`                                                                                      | [Discover Global Network IIN summary][card-discover]                                             |
+| `diners-club` | `300`–`305`, `3095`, `36`, `38`–`39`                                                                     | [Discover Global Network IIN summary][card-discover]                                             |
+| `jcb`         | `1800`, `2131`, `3088`–`3094`, `3096`–`3102`, `3112`–`3120`, `3158`–`3159`, `3337`–`3349`, `3528`–`3589` | [Discover Global Network IIN summary][card-discover], [Worldpay card input rules][card-worldpay] |
+| `unionpay`    | `62`, `81`                                                                                               | [UnionPay brand guide][card-unionpay]                                                            |
+| `maestro`     | `6390`, `67`                                                                                             | [Mastercard Rules §3.17][card-mastercard]                                                        |
+
+The table gives one brand for each supported prefix. In particular, Discover's published
+routing table labels `622126` and related ranges as UnionPay, so those prefixes return
+`unionpay`. A full number follows the same prefix rules as a short input. The detector skips
+account-number length, Luhn checksum and issuer lookup. Prefix matches cannot determine
+whether a card was issued or which network will route a co-badged card.
+
+```ts
+import { detectCardBrand, type CardBrand } from '@mother-ofall-demos/custom-validators';
+
+const brand: CardBrand | undefined = detectCardBrand('4111 1111 1111 1112'); // 'visa'
+detectCardBrand('2221'); // 'mastercard'
+detectCardBrand('37'); // 'amex'
+detectCardBrand('3095'); // 'diners-club'
+detectCardBrand('622126'); // 'unionpay'
+detectCardBrand('222'); // undefined (incomplete prefix)
+detectCardBrand('4111 **** 1111'); // undefined (masked digits)
+```
+
+[Source](../src/validators/detect-card-brand/detect-card-brand.validator.ts) ·
+[Prefix table](../src/enums/card-brand-prefix-ranges.enum.ts)
+
+[card-mastercard]: https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/mastercard-rules.pdf#page=80
+[card-discover]: https://www.discoverglobalnetwork.com/content/dam/discover/en_us/dgn/docs/IPP-VAR-Enabler-Compliance.pdf#page=1
+[card-worldpay]: https://docs.worldpay-bsh.securedataplatform.com/access/products/checkout/ios/card-validator
+[card-unionpay]: https://m.unionpayintl.com/sg/mediaCenter/brandCenter/brandCarrier/
 
 ## isValidCardExpiry
 
