@@ -263,6 +263,12 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   length limit. There is no trimming, case folding, transliteration, Unicode normalization or
   percent decoding. Empty strings and non-string runtime inputs return `false` without
   coercion. This checks the character set only, not uniqueness, reserved words or routes.
+- `isDisposableEmail(email: string): boolean` checks a bare address with a 1–64 character ASCII
+  dot-atom local part and an ASCII DNS name without a trailing dot. It performs a case-insensitive
+  lookup of the domain and its parents at label boundaries in the bundled CC0 domain snapshot.
+  Malformed and non-string inputs return `false` without trimming, IDNA conversion or coercion.
+  The check performs no network lookups. Keep the upstream revision, dataset and refresh
+  instructions in `docs/API.md` aligned when updating the snapshot.
 - `isValidPrivateIp` matches RFC 1918 IPv4 ranges and RFC 4193 `fc00::/7`, including both
   `fc00::/8` and `fd00::/8`, without checking ULA allocation or Global ID generation.
   IPv4-mapped IPv6 addresses follow their embedded IPv4 value; other transition formats
