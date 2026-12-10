@@ -901,6 +901,23 @@ Whitespace, line breaks, `data:` URL prefixes and non-string runtime inputs retu
 without trimming or coercion. Ordinary words such as `test` are also valid base64, and the value
 is not decoded. See the [API reference](docs/API.md#isvalidbase64) for the full contract.
 
+### `isValidJwt(value: string): boolean`
+
+Checks a three-part compact JWT with a UTF-8 JSON header and claims object, a declared `alg`,
+and a signature segment. Each segment uses unpadded base64url. An unsecured JWT with
+`alg: 'none'` has an empty signature segment and ends in a period.
+
+```ts
+import { isValidJwt } from '@mother-ofall-demos/custom-validators';
+
+isValidJwt('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.AA'); // true (format only)
+isValidJwt('eyJhbGciOiJub25lIn0.e30.'); // true (unsecured JWT)
+isValidJwt('eyJhbGciOiJIUzI1NiJ9.e30.'); // false (missing signature)
+```
+
+A passing result establishes format only. Signature verification, claim validation and
+authentication are outside the check. See the [API reference](docs/API.md#isvalidjwt).
+
 ### `isValidHex(value: string, options?: HexOptions): boolean`
 
 Checks a nonempty string of ASCII hexadecimal digits (`0`–`9`, `a`–`f`, `A`–`F`). By default,
