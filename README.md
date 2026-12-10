@@ -247,6 +247,24 @@ The input must be a string. Card numbers with any digit count other than 16 retu
 if they have a valid Luhn checksum. This validates format and checksum only; it does not confirm
 that a card was issued or is usable. For example, `'0000000000000000'` passes the checksum.
 
+### `detectCardBrand(cardNumber: string): CardBrand | undefined`
+
+Identifies a payment card brand from its leading digits. It accepts a prefix or a full card
+number and removes ASCII spaces and hyphens. The result is a lowercase brand identifier or
+`undefined` when the input is malformed or lacks a complete supported prefix.
+
+```ts
+import { detectCardBrand } from '@mother-ofall-demos/custom-validators';
+
+detectCardBrand('4111 1111 1111 1112'); // 'visa'
+detectCardBrand('2221'); // 'mastercard'
+detectCardBrand('622126'); // 'unionpay'
+detectCardBrand('222'); // undefined (incomplete prefix)
+```
+
+The result is based on the prefix alone, regardless of account-number length or checksum.
+See the supported brands and ranges in the [API reference](docs/API.md#detectcardbrand).
+
 ### `isValidCardExpiry(expiry: string | Date, referenceDate?: string | Date): boolean`
 
 Checks that an expiry month is the reference month or later, including the entire expiry

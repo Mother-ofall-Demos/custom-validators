@@ -5,6 +5,8 @@ export { isValidLuhn } from './src/validators/is-valid-luhn/is-valid-luhn.valida
 export { isValidMod97 } from './src/validators/is-valid-mod97/is-valid-mod97.validator.ts';
 export { isValidMod11 } from './src/validators/is-valid-mod11/is-valid-mod11.validator.ts';
 export { isValidCreditCardNumber } from './src/validators/is-valid-credit-card-number/is-valid-credit-card-number.validator.ts';
+export { detectCardBrand } from './src/validators/detect-card-brand/detect-card-brand.validator.ts';
+export type { CardBrand } from './src/enums/card-brand-prefix-ranges.enum.ts';
 export { isValidCardExpiry } from './src/validators/is-valid-card-expiry/is-valid-card-expiry.validator.ts';
 export { isValidIsoDate } from './src/validators/is-valid-iso-date/is-valid-iso-date.validator.ts';
 export { isValidDateRange } from './src/validators/is-valid-date-range/is-valid-date-range.validator.ts';
