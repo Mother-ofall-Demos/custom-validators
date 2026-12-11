@@ -1,7 +1,16 @@
 # API reference
 
 This reference describes the functions and related exports implemented in
-`@mother-ofall-demos/custom-validators`. All functions are synchronous.
+`@mother-ofall-demos/custom-validators`. All functions are synchronous. The supported consumer
+entry point is the package root; source paths shown below are implementation references, not
+published import subpaths.
+TypeScript declarations are included, and type-only exports have no runtime value.
+
+Use the [public export index](#public-exports) to find functions and constants, and the
+[public type index](#public-types) to find every exported option and derived type.
+Signatures describe TypeScript inputs; each section separately records runtime input handling.
+A passing format or checksum check does not establish issuance, ownership, identity,
+registration, reachability or authenticity.
 
 Runtime constant objects, registries, and types derived from those objects are defined together
 in `src/enums/*.enum.ts`. Independent type aliases and interfaces are defined in
@@ -10,7 +19,8 @@ in `src/enums/*.enum.ts`. Independent type aliases and interfaces are defined in
 
 ## Public exports
 
-Import public validators, constants, and types from the package entry point:
+The package exports 71 functions, 9 runtime constants and 20 types. Import them from the
+package entry point:
 
 ```ts
 import {
@@ -38,6 +48,14 @@ import {
     isValidIbanCountryCode,
     isValidBic,
     isValidVat,
+    VAT_COUNTRIES,
+    type VatCountry,
+    VAT_PREFIXES,
+    type VatPrefix,
+    VAT_ALGORITHM_GROUPS,
+    type VatAlgorithmGroup,
+    VAT_COUNTRY_ALGORITHMS,
+    type VatCountryAlgorithm,
     isValidGreekAfm,
     isValidGreekAmka,
     isValidUsSsn,
@@ -115,7 +133,7 @@ import {
 | [`isSafeInteger`](#issafeinteger)                                                             | Check whether a value is an integer in the safe range.          |
 | [`isMultipleOf`](#ismultipleof)                                                               | Check exact decimal divisibility with a nonzero divisor.        |
 | [`hasValidDecimalPrecision`, `DecimalPrecisionOptions`](#hasvaliddecimalprecision)            | Check maximum integer and fraction digits of a finite number.   |
-| [`isValidPercentage`, `PercentOptions`](#isValidPercentage)                                   | Check a numeric percentage against configurable bounds.         |
+| [`isValidPercentage`, `PercentOptions`](#isvalidpercentage)                                   | Check a numeric percentage against configurable bounds.         |
 | [`isValidLuhn`](#isvalidluhn)                                                                 | Check a decimal Luhn checksum.                                  |
 | [`isValidMod97`](#isvalidmod97)                                                               | Check a decimal modulo-97 remainder of one.                     |
 | [`isValidMod11`](#isvalidmod11)                                                               | Check decimal whole-number divisibility by 11.                  |
@@ -212,13 +230,58 @@ options without coercion.
 `isValidLuhn`, `isValidMod97`, `isValidMod11`, `isValidPassportNumber`, `isValidNationalId`,
 `getNationalIdCoverage`, `isValidDriverLicenseNumber`, `isValidIPv6`, `isValidPrivateIp`,
 `isValidPublicIp`, `isValidMacAddress`, `isValidUrl`, `isValidCorsOrigin`, `isValidIsoDate`,
-`isValidSemver`, `isValidCronExpression`, `isValidJson`, `isValidJwt`, and
-`isValidBase64` also reject unsupported runtime types.
+`isValidSemver`, `isValidCronExpression`, `isValidJson`, `isValidJwt`, `isValidBase64`,
+`isDisposableEmail`, `meetsPasswordPolicy`, `hasConfusableCharacters` and `isUnicodeNormalized`
+also reject unsupported runtime types. Detection functions use their own negative result:
+`detectCardBrand` and `getNationalIdCoverage` return `undefined` for unsupported runtime types,
+while `hasConfusableCharacters` returns `false`.
+
+Option objects are read through ordinary property access. Getters can execute and their errors
+can propagate as specified in each function's section. These APIs do not promise to accept
+arbitrary proxies or objects with overridden methods without exceptions.
 Check the type of unknown input before calling a string validator:
 
 ```ts
 const input: unknown = 'DE89370400440532013000';
 const valid = typeof input === 'string' && isValidIban(input); // true
+```
+
+## Public types
+
+All 20 types below are exported from the package root. Use `import type` or inline `type`
+specifiers. The linked contracts include complete definitions, accepted values, defaults and
+validation rules. Object types describe configuration or metadata; they do not themselves
+validate values. Readonly annotations are compile-time constraints and do not freeze objects.
+
+| Type                                                                     | Meaning and contract                                                  | Definition source                                         |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------- | --------------------------------------------------------- |
+| [`CardBrand`](#detectcardbrand)                                          | Supported lowercase card-brand literals.                              | [Source](../src/enums/card-brand-prefix-ranges.enum.ts)   |
+| [`IbanCode`](#ibancode)                                                  | Keys of the bundled IBAN length mapping.                              | [Source](../src/enums/iban-code-lengths.enum.ts)          |
+| [`VatCountry`](#vat_countries-and-vatcountry)                            | Country keys in the VAT inventory.                                    | [Source](../src/enums/vat-countries.enum.ts)              |
+| [`VatPrefix`](#vat_prefixes-and-vatprefix)                               | Recognized VAT prefix literals.                                       | [Source](../src/enums/vat-prefixes.enum.ts)               |
+| [`VatAlgorithmGroup`](#vat_algorithm_groups-and-vatalgorithmgroup)       | VAT mathematical and classification family names.                     | [Source](../src/enums/vat-algorithm-groups.enum.ts)       |
+| [`VatCountryAlgorithm`](#vat_country_algorithms-and-vatcountryalgorithm) | Country keys of the inverse VAT mapping, not family names.            | [Source](../src/enums/vat-country-algorithms.enum.ts)     |
+| [`CurrencyCode`](#currencycode)                                          | Uppercase literals in the bundled currency tuple.                     | [Source](../src/enums/currency-codes.enum.ts)             |
+| [`PassportCountry`](#passport-countries)                                 | Passport country keys, including XK.                                  | [Source](../src/enums/passport-countries.enum.ts)         |
+| [`PassportNumberFormat`](#passport-number-formats)                       | Readonly profile pattern, scope, evidence category and source URLs.   | [Source](../src/types/passport-number-formats.type.ts)    |
+| [`NationalIdCoverage`](#national-id-validation)                          | Coverage status union; complete status meanings are documented below. | [Source](../src/types/national-id-coverage.type.ts)       |
+| [`DriverLicenseJurisdiction`](#isvaliddriverlicensenumber)               | Implemented national or qualified jurisdiction keys.                  | [Source](../src/enums/driver-license-rules.enum.ts)       |
+| [`DomainNamesExtensions`](#domainnamesextensions)                        | Exact lowercase literals in the bundled TLD tuple.                    | [Source](../src/enums/domain-names-extensions.enum.ts)    |
+| [`PercentOptions`](#isvalidpercentage)                                   | Optional numeric bounds and endpoint flags.                           | [Source](../src/types/percent-options.type.ts)            |
+| [`DecimalPrecisionOptions`](#hasvaliddecimalprecision)                   | Independent maximum integer and fraction digit counts.                | [Source](../src/types/decimal-precision-options.type.ts)  |
+| [`DateRangeOptions`](#isvaliddaterange)                                  | Date or string bounds and endpoint flags.                             | [Source](../src/types/date-range-options.type.ts)         |
+| [`UnixTimestampUnit`](#isvalidunixtimestamp)                             | The exact literals seconds and milliseconds.                          | [Source](../src/types/unix-timestamp-unit.type.ts)        |
+| [`UsernameOptions`](#isvalidusername)                                    | Length bounds and a replacement set of permitted symbols.             | [Source](../src/types/username-options.type.ts)           |
+| [`PasswordPolicy`](#meetspasswordpolicy)                                 | Code-point lengths, ASCII class minimums and RegExp requirements.     | [Source](../src/types/password-policy.type.ts)            |
+| [`HexOptions`](#isvalidhex)                                              | Digit-count bounds and hexadecimal prefix policy.                     | [Source](../src/types/hex-options.type.ts)                |
+| [`UnicodeNormalizationForm`](#isunicodenormalized)                       | The exact literals NFC, NFD, NFKC and NFKD.                           | [Source](../src/types/unicode-normalization-form.type.ts) |
+
+```ts
+import { isValidUsername, type UsernameOptions } from '@mother-ofall-demos/custom-validators';
+
+const options: UsernameOptions = { minLength: 4, maxLength: 20, allowedSymbols: '_-' };
+isValidUsername('demo_user', options); // true
+isValidUsername('demo user', options); // false
 ```
 
 ## isInteger
@@ -710,6 +773,9 @@ isValidCreditCardNumber('0000000000000000'); // true: satisfies Luhn
 Numbers with any digit count other than 16 are rejected even if their checksum is valid.
 The function does not check issuer prefixes, card issuance, expiration, or usability.
 
+**Throws:** `TypeError` when a non-string runtime `cardNumber` lacks the required `replace`
+method, including numbers, `null` and `undefined`. No runtime string-type guard is provided.
+
 [Source](../src/validators/is-valid-credit-card-number/is-valid-credit-card-number.validator.ts)
 
 ## detectCardBrand
@@ -720,6 +786,10 @@ type CardBrand =
 
 function detectCardBrand(cardNumber: string): CardBrand | undefined;
 ```
+
+| Parameter    | Type     | Description                                                                    |
+| ------------ | -------- | ------------------------------------------------------------------------------ |
+| `cardNumber` | `string` | Complete number or leading digit prefix; ASCII spaces and hyphens are removed. |
 
 Identifies a payment card brand from a complete leading match in the bundled IIN/BIN prefix
 table. Pass a prefix or a full number as a string. The function removes all ASCII spaces and
@@ -831,7 +901,7 @@ isValidCardExpiry('11/30');
 ```
 
 Calendar-date validation reuses the internal `isValidDateParts` helper described under
-[national checksum utilities and date parts](#national-checksum-utilities-and-date-parts).
+[date-parts utility](#isvaliddateparts).
 
 [Source](../src/validators/is-valid-card-expiry/is-valid-card-expiry.validator.ts)
 
@@ -1157,6 +1227,9 @@ Supported codes and lengths come from the bundled `IBAN_CODE_LENGTHS` object. Th
 does not enforce country-specific bank/account character patterns or domestic checksums, and
 does not confirm that a bank account exists.
 
+**Throws:** `TypeError` when a non-string runtime `iban` lacks the required `replace`
+method, including numbers, `null` and `undefined`. No runtime string-type guard is provided.
+
 [Source](../src/validators/is-valid-iban/is-valid-iban.validator.ts)
 
 ## isValidIbanCountryCode
@@ -1192,6 +1265,10 @@ The function uses JavaScript's `in` operator, which also finds inherited propert
 It does not validate a complete IBAN's length or checksum, or confirm that an account exists.
 Use `isValidIban` to check a complete IBAN; that validator normalizes its input before calling
 this function.
+
+There is no runtime type guard. JavaScript converts non-string left operands to property
+keys, so an object's conversion hooks may execute. Exceptions from that conversion propagate;
+this is not a safe type predicate or a strict own-property membership test.
 
 [Source](../src/validators/is-valid-iban-country-code/is-valid-iban-country-code.validator.ts)
 
@@ -1299,35 +1376,104 @@ future extension. Internal national helpers are not consumer APIs.
 
 ## VAT registries
 
-`VAT_COUNTRIES` retains all 176 country codes, including countries with no implemented local
-checksum. `VatCountry` is its key union. Membership is not a support guarantee.
+These four runtime objects and four derived types are public exports. They describe the
+bundled inventory and classification; membership alone never guarantees validation support.
+All are readonly in TypeScript but are not frozen at runtime. Treat their entries and nested
+arrays as read-only. No registry is refreshed over the network during validation.
 
-`VAT_PREFIXES` maps recognized prefix literals to `VatCountry`; `VatPrefix` is its key union.
-The three-letter `CHE` is supported alongside two-letter prefixes; `GR`, `CH`, `IM` and `MC`
-are not recognized prefixes.
+### VAT_COUNTRIES and VatCountry
 
-`VAT_ALGORITHM_GROUPS` partitions the complete inventory into 18 mathematical/classification
-families. `VatAlgorithmGroup` is its key union. Parameters and variant selection remain
-country-specific; a family assignment alone does not implement validation.
-
-`VAT_COUNTRY_ALGORITHMS` derives the inverse lookup, with readonly, exact literal values:
+`VAT_COUNTRIES` maps all 176 inventory country codes to English display labels, including
+countries with no implemented local checksum. Keys are uppercase country codes; values are
+literal country names. This is a VAT-specific inventory, not the passport country inventory.
 
 ```ts
-VAT_COUNTRY_ALGORITHMS.DE; // 'ISO7064_MOD11_10', including its TypeScript literal type
-VAT_COUNTRY_ALGORITHMS.AD; // 'UNVERIFIED'
-VAT_PREFIXES.EL; // 'GR'
-VAT_PREFIXES.CHE; // 'CH'
+type VatCountry = keyof typeof VAT_COUNTRIES;
+
+VAT_COUNTRIES.DE; // 'Germany'
+const country: VatCountry = 'GR';
+// const unknownCountry: VatCountry = 'ZZ'; // TypeScript error
 ```
 
-`VatCountryAlgorithm` is the closed union of country keys, equivalent to `VatCountry`.
-The single `Object.fromEntries` assertion preserves that derivation; integrity tests prove
-exhaustive, unique country membership and its agreement with the inverse lookup. All objects
-are readonly in TypeScript but are not frozen at runtime; consumers must not mutate them.
+[Inventory and type source](../src/enums/vat-countries.enum.ts).
 
-The internal `VAT_SHARED_JURISDICTIONS` mapping preserves `IM → GB` and `MC → FR`; it does
-not authorize those ISO prefixes or establish registration status. The
+### VAT_PREFIXES and VatPrefix
+
+`VAT_PREFIXES` maps the 31 recognized identifier prefix literals to `VatCountry` codes.
+The three-letter `CHE` is included alongside two-letter prefixes. `EL` maps to Greece (`GR`),
+while `XI` and `GB` both map to `GB`. Country codes `GR`, `CH`, `IM` and `MC` are not recognized
+prefixes. Entries select the jurisdiction; they are not aliases to normalize arbitrary input.
+
+```ts
+type VatPrefix = keyof typeof VAT_PREFIXES;
+
+const prefix: VatPrefix = 'CHE';
+VAT_PREFIXES.CHE; // 'CH'
+VAT_PREFIXES.EL; // 'GR'
+VAT_PREFIXES.XI; // 'GB'
+// const unsupportedPrefix: VatPrefix = 'GR'; // TypeScript error
+```
+
+The validator applies additional prefix-specific rules; for example, `XI` accepts only numeric
+national identifiers. Consult [`isValidVat`](#isvalidvat) for the complete input contract.
+
+[Prefix mapping and type source](../src/enums/vat-prefixes.enum.ts).
+
+### VAT_ALGORITHM_GROUPS and VatAlgorithmGroup
+
+`VAT_ALGORITHM_GROUPS` partitions the complete inventory into 18 mathematical or classification
+families. Each property contains a readonly tuple of `VatCountry` codes. Every country occurs
+exactly once. Parameters, scheme variants and actual verification remain country-specific.
+`MULTI_VARIANT`, `COUNTRY_SPECIFIC`, `SHARED_JURISDICTION` and `UNVERIFIED` are classification
+labels rather than interchangeable checksum implementations.
+
+```ts
+type VatAlgorithmGroup = keyof typeof VAT_ALGORITHM_GROUPS;
+
+const group: VatAlgorithmGroup = 'ISO7064_MOD11_10';
+VAT_ALGORITHM_GROUPS.ISO7064_MOD11_10; // readonly ['DE', 'HR', 'RS']
+```
+
+The [VAT algorithm matrix](VAT.md) explains the classifications, support and limitations;
+the [grouping source](../src/enums/vat-algorithm-groups.enum.ts) lists every key and member.
+
+### VAT_COUNTRY_ALGORITHMS and VatCountryAlgorithm
+
+`VAT_COUNTRY_ALGORITHMS` is the inverse country-to-family lookup derived from the groups.
+It contains the same 176 country keys as `VAT_COUNTRIES`. Values retain their exact family
+literal types, rather than widening to `string` or to all possible family names.
+
+```ts
+type VatCountryAlgorithm = keyof typeof VAT_COUNTRY_ALGORITHMS;
+
+const country: VatCountryAlgorithm = 'DE';
+const algorithm: 'ISO7064_MOD11_10' = VAT_COUNTRY_ALGORITHMS.DE;
+VAT_COUNTRY_ALGORITHMS.AD; // 'UNVERIFIED'
+```
+
+Despite its name, `VatCountryAlgorithm` is a union of **country keys**, equivalent to
+`VatCountry`; it is not the algorithm-name union. Use `VatAlgorithmGroup` for family names.
+
+The source's mapped type preserves the exact relationship for each country:
+
+```ts
+// Declaration shape of the exported inverse lookup.
+declare const VAT_COUNTRY_ALGORITHMS: {
+    readonly [Country in VatCountry]: {
+        [Group in VatAlgorithmGroup]: Country extends (typeof VAT_ALGORITHM_GROUPS)[Group][number]
+            ? Group
+            : never;
+    }[VatAlgorithmGroup];
+};
+```
+
+[Inverse lookup and type source](../src/enums/vat-country-algorithms.enum.ts).
+
+Arbitrary runtime keys can produce `undefined`; these closed TypeScript unions do not validate
+external strings. The internal `VAT_SHARED_JURISDICTIONS` mapping preserves `IM → GB` and
+`MC → FR`; it does not authorize those ISO prefixes or establish registration status. The
 [mapping filename](../src/enums/vat-shared-juristriction.enum.ts) retains the historical
-`juristriction` spelling. See [VAT.md](VAT.md) for classification corrections and support status.
+`juristriction` spelling. See [VAT.md](VAT.md) for all scheme sources and support status.
 
 ## IBAN_CODE_LENGTHS
 
@@ -1372,6 +1518,10 @@ const expectedLength = IBAN_CODE_LENGTHS[code]; // 27
 ```ts
 function isValidGreekAfm(afm: string): boolean;
 ```
+
+| Parameter | Type     | Description                                                       |
+| --------- | -------- | ----------------------------------------------------------------- |
+| `afm`     | `string` | Nine-digit AFM, optionally prefixed with EL or GR in either case. |
 
 Checks a Greek AFM's nine ASCII digits and checksum, optionally accepting `EL` or `GR`
 in any letter case. Only a recognized prefix is removed. Whitespace, separators,
@@ -1528,6 +1678,21 @@ function isValidNationalId(value: string, countryCode: string): boolean;
 function getNationalIdCoverage(countryCode: string): NationalIdCoverage | undefined;
 type NationalIdCoverage = 'supported' | 'partial' | 'unsupported' | 'notApplicable';
 ```
+
+| Parameter     | Type     | Used by             | Description                                                              |
+| ------------- | -------- | ------------------- | ------------------------------------------------------------------------ |
+| `value`       | `string` | `isValidNationalId` | Identifier using the selected profile's exact characters and separators. |
+| `countryCode` | `string` | Both functions      | Exact uppercase assigned ISO alpha-2 code; XK is excluded.               |
+
+**Returns:** `isValidNationalId` returns a plain boolean. `getNationalIdCoverage` returns a
+`NationalIdCoverage` literal or `undefined`; neither function narrows its arguments' types.
+
+| Coverage value  | Meaning                                                     | Currently returned for assigned codes? |
+| --------------- | ----------------------------------------------------------- | -------------------------------------- |
+| `supported`     | Complete verified coverage of applicable schemes.           | No; reserved.                          |
+| `partial`       | A verified subset of applicable schemes is implemented.     | Yes.                                   |
+| `unsupported`   | No sufficiently verified applicable ruleset is implemented. | Yes.                                   |
+| `notApplicable` | Verified absence of an applicable scheme.                   | No; reserved.                          |
 
 Checks documented national personal numbers and identity-card document serials offline.
 The registry has profiles for 182 country and territory entries, all classified as partial;
@@ -1722,6 +1887,20 @@ The [coverage reference](PASSPORTS.md) lists all entries and records the invento
 ASCII-alphanumeric fallback. It contains 16 profiles, not a complete registry of all national
 numbering rules. Adding or tightening a profile changes validation behavior for its country.
 
+```ts
+type PassportNumberFormat = Readonly<{
+    pattern: RegExp;
+    scope: string;
+    sourceKind: 'authority' | 'reference' | 'mixed';
+    sources: readonly string[];
+}>;
+
+// The exported mapping has this shape; unprofiled keys can return undefined.
+declare const PASSPORT_NUMBER_FORMATS: Readonly<
+    Partial<Record<PassportCountry, PassportNumberFormat>>
+>;
+```
+
 | Metadata field | Description                                                              |
 | -------------- | ------------------------------------------------------------------------ |
 | `pattern`      | Anchored, case-sensitive RegExp tested against the uppercased number.    |
@@ -1745,6 +1924,10 @@ does not freeze them at runtime. The package does not fetch updates or perform r
 ```ts
 function isValidIsin(isin: string): boolean;
 ```
+
+| Parameter | Type     | Description                                                                  |
+| --------- | -------- | ---------------------------------------------------------------------------- |
+| `isin`    | `string` | Complete 12-character uppercase identifier, including the final check digit. |
 
 Checks exactly 12 characters: two uppercase ASCII prefix letters, nine uppercase ASCII
 letters or digits for the national identifier, and a numeric check digit. Leading zeros are
@@ -2789,6 +2972,10 @@ isValidPublicIp(''); // false
 function isValidMacAddress(address: string): boolean;
 ```
 
+| Parameter | Type     | Description                                                   |
+| --------- | -------- | ------------------------------------------------------------- |
+| `address` | `string` | Complete 48-bit address in one of the notations listed below. |
+
 Checks a 48-bit MAC address as a string. The complete string must match one of these notations.
 
 | Notation                | Layout                                  | Example             |
@@ -3135,6 +3322,10 @@ isValidCorsOrigin('https://example.com:65536'); // false
 function hasConfusableCharacters(value: string): boolean;
 ```
 
+| Parameter | Type     | Description                                                           |
+| --------- | -------- | --------------------------------------------------------------------- |
+| `value`   | `string` | Original text to scan for the bundled non-ASCII lookalike characters. |
+
 Scans the original string by Unicode code point and returns `true` when any character
 belongs to the bundled ASCII-lookalike inventory. This is a fixed, ASCII-focused heuristic:
 
@@ -3196,6 +3387,11 @@ as UTF-8. Review changed characters and boundary cases before updating the snaps
 type UnicodeNormalizationForm = 'NFC' | 'NFD' | 'NFKC' | 'NFKD';
 function isUnicodeNormalized(value: string, form?: UnicodeNormalizationForm): boolean;
 ```
+
+| Parameter | Type                       | Description                                                   |
+| --------- | -------------------------- | ------------------------------------------------------------- |
+| `value`   | `string`                   | Original string to compare with its normalization result.     |
+| `form`    | `UnicodeNormalizationForm` | Optional exact uppercase normalization form; defaults to NFC. |
 
 Checks whether `value` is unchanged by native `String.prototype.normalize(form)`.
 The form defaults to `'NFC'`, including when explicitly `undefined`. NFC and NFD use
@@ -3515,6 +3711,10 @@ isValidEmail(''); // false
 ```ts
 function isDisposableEmail(email: string): boolean;
 ```
+
+| Parameter | Type     | Description                                                              |
+| --------- | -------- | ------------------------------------------------------------------------ |
+| `email`   | `string` | Bare local-part@domain address to check against the bundled domain list. |
 
 Checks a bare `local-part@domain` address for a match in the bundled temporary-email domain list.
 The local part is an ASCII dot-atom of 1–64 characters, including forms such as `user+tag` and
@@ -3968,6 +4168,10 @@ isValidSemver(''); // false
 function isValidCronExpression(expression: string): boolean;
 ```
 
+| Parameter    | Type     | Description                                        |
+| ------------ | -------- | -------------------------------------------------- |
+| `expression` | `string` | Five-field schedule, without a command or comment. |
+
 Checks a five-field schedule using the following subset of crontab syntax.
 [Cronie crontab manual](https://github.com/cronie-crond/cronie/blob/master/man/crontab.5)
 
@@ -3991,6 +4195,8 @@ One or more ASCII spaces or tabs delimit fields. These characters may also surro
 the schedule. Newlines, other whitespace, seconds and year fields, macros such as
 `@daily`, commands, comments, and operators such as `L`, `W`, `#`, `?`, and `~` return
 `false`. Non-string runtime inputs return `false` without coercion.
+
+**Returns:** a plain boolean. Ordinary malformed inputs return `false` without throwing.
 
 Each field is checked independently. A passing expression can have no matching date,
 for example when it selects February 31. The function does not calculate execution times.
@@ -4171,6 +4377,10 @@ isValidBase64('data:text/plain;base64,Zm9v'); // false: data URL prefix
 function isValidJwt(value: string): boolean;
 ```
 
+| Parameter | Type     | Description                                        |
+| --------- | -------- | -------------------------------------------------- |
+| `value`   | `string` | Three-part compact token, without a Bearer prefix. |
+
 Checks a compact JWT in the `header.payload.signature` form with a JSON claims object.
 Each segment uses canonical unpadded base64url with the ASCII alphabet `A`–`Z`, `a`–`z`,
 `0`–`9`, `-` and `_`, complete bytes and zero unused bits. The header and payload must decode
@@ -4220,6 +4430,11 @@ type HexOptions = {
 
 function isValidHex(value: string, options?: HexOptions): boolean;
 ```
+
+| Parameter | Type         | Description                                                   |
+| --------- | ------------ | ------------------------------------------------------------- |
+| `value`   | `string`     | Hexadecimal digits, with a prefix only as allowed by options. |
+| `options` | `HexOptions` | Optional digit-count and prefix requirements; defaults to {}. |
 
 Checks a nonempty sequence of ASCII digits `0`–`9` and letters `a`–`f` or `A`–`F`. Mixed case,
 leading zeros, and odd or even digit counts are accepted. Length bounds count all digits,
