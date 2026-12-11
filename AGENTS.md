@@ -21,7 +21,7 @@ TypeScript declarations to GitHub Packages.
 | `docs/PASSPORTS.md`                     | Passport country coverage, format profiles, fallback, and sources.      |
 | `docs/NATIONAL-IDS.md`                  | National ID coverage, scheme limitations, and algorithm sources.        |
 | `docs/DRIVER-LICENSES.md`               | Driving-licence jurisdictions, representations, checks, and sources.    |
-| `README.md`                             | Installation, usage, development, and release instructions.             |
+| `README.md`                             | Library overview, consumer installation, usage, and API links.          |
 | `vitest.config.ts`                      | Test discovery, isolation, and coverage requirements.                   |
 | `tsconfig.json` / `tsconfig.build.json` | Development type checking / package emission.                           |
 | `.github/workflows/`                    | CI, reusable quality checks, and releases.                              |
@@ -108,7 +108,8 @@ does not perform. Add meaningful descriptions to new public constants and types 
 
 Update `docs/API.md` whenever a documented function's signature, accepted inputs, output,
 exceptions, or behavior changes. Include new public exports and internal utilities there.
-Update `README.md` for changes affecting installation, public usage, or development commands.
+Update `README.md` for changes affecting consumer installation or public usage.
+Keep development commands and release conventions in this file aligned with the project.
 Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
 
 ## Existing contracts to preserve
