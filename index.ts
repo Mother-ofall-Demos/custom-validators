@@ -122,3 +122,6 @@ export type { PasswordPolicy } from './src/types/password-policy.type.ts';
 
 // export the hexadecimal options type
 export type { HexOptions } from './src/types/hex-options.type.ts';
+
+export { isUnicodeNormalized } from './src/validators/is-unicode-normalized/is-unicode-normalized.validator.ts';
+export type { UnicodeNormalizationForm } from './src/types/unicode-normalization-form.type.ts';

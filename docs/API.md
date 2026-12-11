@@ -76,6 +76,8 @@ import {
     isValidPort,
     isValidUrl,
     isValidCorsOrigin,
+    isUnicodeNormalized,
+    type UnicodeNormalizationForm,
     isValidSlug,
     isValidUuid,
     isValidHostname,
@@ -160,6 +162,7 @@ import {
 | [`isValidPort`](#isvalidport)                                                                 | Check an integer port number against an inclusive range.        |
 | [`isValidUrl`](#isvalidurl)                                                                   | Check an absolute HTTP(S) URL and its hostname syntax.          |
 | [`isValidCorsOrigin`](#isvalidcorsorigin)                                                     | Check an HTTP(S) origin with a host and optional port.          |
+| [`isUnicodeNormalized`, `UnicodeNormalizationForm`](#isunicodenormalized)                     | Check NFC, NFD, NFKC or NFKD normalization.                     |
 | [`isValidSlug`](#isvalidslug)                                                                 | Check a slug of ASCII letters, digits and hyphens.              |
 | [`isValidUuid`](#isvaliduuid)                                                                 | Check UUID format, version 1–5 and supported variant fields.    |
 | [`isValidHostname`](#isvalidhostname)                                                         | Check the implemented single-label ASCII hostname format.       |
@@ -3123,6 +3126,37 @@ isValidCorsOrigin('https://example.com:65536'); // false
 ```
 
 [Source](../src/validators/is-valid-cors-origin/is-valid-cors-origin.validator.ts)
+
+## isUnicodeNormalized
+
+```ts
+type UnicodeNormalizationForm = 'NFC' | 'NFD' | 'NFKC' | 'NFKD';
+function isUnicodeNormalized(value: string, form?: UnicodeNormalizationForm): boolean;
+```
+
+Checks whether `value` is unchanged by native `String.prototype.normalize(form)`.
+The form defaults to `'NFC'`, including when explicitly `undefined`. NFC and NFD use
+canonical composition and decomposition; NFKC and NFKD also apply compatibility mappings.
+Forms must match the uppercase names exactly. Unsupported runtime forms and non-string
+values return `false` without coercion or a normalization-form exception.
+
+Empty strings pass all four forms. No trimming, case folding or other preprocessing occurs.
+The input is not modified. Unicode data follows the JavaScript runtime. Lone surrogates
+follow native normalization behavior and may pass: this does not validate well-formed
+Unicode, visual equivalence, confusables, identifier safety or language-specific spelling.
+
+```ts
+import { isUnicodeNormalized } from '@mother-ofall-demos/custom-validators';
+
+isUnicodeNormalized('\u00e9'); // true: composed NFC
+isUnicodeNormalized('e\u0301'); // false
+isUnicodeNormalized('e\u0301', 'NFD'); // true: decomposed
+isUnicodeNormalized('\ufb00', 'NFC'); // true: ligature preserved
+isUnicodeNormalized('\ufb00', 'NFKC'); // false: compatibility mapping to ff
+isUnicodeNormalized('', 'NFKD'); // true
+```
+
+[Source](../src/validators/is-unicode-normalized/is-unicode-normalized.validator.ts)
 
 ## isValidSlug
 
