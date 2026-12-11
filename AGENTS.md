@@ -263,6 +263,13 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   length limit. There is no trimming, case folding, transliteration, Unicode normalization or
   percent decoding. Empty strings and non-string runtime inputs return `false` without
   coercion. This checks the character set only, not uniqueness, reserved words or routes.
+- `hasConfusableCharacters(value: string): boolean` flags any non-ASCII code point in the
+  bundled Unicode 17.0.0 confusables subset with entirely printable ASCII mapping targets,
+  plus all fullwidth ASCII forms U+FF01–U+FF5E. ASCII-only and empty strings and non-string
+  runtime inputs return `false`. There is no normalization, decoding, coercion or mixed-script
+  requirement. This heuristic can flag legitimate text and does not implement full UTS #39
+  comparison, invisible detection or a safety verdict. Keep the pinned source, license,
+  selection policy, counts and digest tests aligned with `docs/API.md` when refreshing data.
 - `isDisposableEmail(email: string): boolean` checks a bare address with a 1–64 character ASCII
   dot-atom local part and an ASCII DNS name without a trailing dot. It performs a case-insensitive
   lookup of the domain and its parents at label boundaries in the bundled CC0 domain snapshot.
