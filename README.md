@@ -795,6 +795,23 @@ isValidCorsOrigin('https://example.com:'); // false
 Passing checks syntax only. See the [API reference](docs/API.md#isvalidcorsorigin) for
 the host and port rules.
 
+### `isUnicodeNormalized(value: string, form?: UnicodeNormalizationForm): boolean`
+
+Checks whether a string is already normalized as NFC (default), NFD, NFKC or NFKD.
+Empty strings pass; unsupported runtime inputs or forms return `false` without coercion.
+
+```ts
+import { isUnicodeNormalized } from '@mother-ofall-demos/custom-validators';
+
+isUnicodeNormalized('\u00e9'); // true: NFC
+isUnicodeNormalized('e\u0301'); // false
+isUnicodeNormalized('e\u0301', 'NFD'); // true
+isUnicodeNormalized('\ufb00', 'NFKC'); // false: ligature maps to ff
+```
+
+Uses the runtime's Unicode data, with no trimming or case folding. This does not check
+well-formed Unicode or confusables. See the [API reference](docs/API.md#isunicodenormalized).
+
 ### `isValidSlug(slug: string): boolean`
 
 Checks that a nonempty string contains only ASCII letters in either case, ASCII digits and
