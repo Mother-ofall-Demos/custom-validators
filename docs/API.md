@@ -76,6 +76,7 @@ import {
     isValidPort,
     isValidUrl,
     isValidCorsOrigin,
+    hasConfusableCharacters,
     isUnicodeNormalized,
     type UnicodeNormalizationForm,
     isValidSlug,
@@ -162,6 +163,7 @@ import {
 | [`isValidPort`](#isvalidport)                                                                 | Check an integer port number against an inclusive range.        |
 | [`isValidUrl`](#isvalidurl)                                                                   | Check an absolute HTTP(S) URL and its hostname syntax.          |
 | [`isValidCorsOrigin`](#isvalidcorsorigin)                                                     | Check an HTTP(S) origin with a host and optional port.          |
+| [`hasConfusableCharacters`](#hasconfusablecharacters)                                         | Detect bundled non-ASCII lookalikes of printable ASCII text.    |
 | [`isUnicodeNormalized`, `UnicodeNormalizationForm`](#isunicodenormalized)                     | Check NFC, NFD, NFKC or NFKD normalization.                     |
 | [`isValidSlug`](#isvalidslug)                                                                 | Check a slug of ASCII letters, digits and hyphens.              |
 | [`isValidUuid`](#isvaliduuid)                                                                 | Check UUID format, version 1–5 and supported variant fields.    |
@@ -3126,6 +3128,67 @@ isValidCorsOrigin('https://example.com:65536'); // false
 ```
 
 [Source](../src/validators/is-valid-cors-origin/is-valid-cors-origin.validator.ts)
+
+## hasConfusableCharacters
+
+```ts
+function hasConfusableCharacters(value: string): boolean;
+```
+
+Scans the original string by Unicode code point and returns `true` when any character
+belongs to the bundled ASCII-lookalike inventory. This is a fixed, ASCII-focused heuristic:
+
+- The 1,861 non-ASCII source characters in Unicode 17.0.0 `confusables.txt` whose mapping
+  targets consist entirely of printable ASCII (U+0020–U+007E). A target can contain multiple
+  characters, such as the `ff` ligature or an ellipsis mapped to three dots.
+- All 94 fullwidth ASCII forms U+FF01–U+FF5E, including letters, digits and punctuation.
+  Some already occur in the Unicode subset; the union contains 1,916 distinct characters.
+
+There is no requirement for mixed scripts or surrounding Latin text: a single Cyrillic `а`
+is flagged. Legitimate text can also match, including Greek and Cyrillic words, curly quotes,
+nonbreaking spaces and mathematical symbols. ASCII-only strings, including ASCII lookalikes
+such as `I`, `l`, `1`, `0` and `rn`, return `false`. Empty strings and non-string runtime inputs
+also return `false`, without coercion. No input validation exception is thrown.
+
+There is no trimming, normalization, case folding, percent decoding, Punycode decoding or
+input mutation. Unlisted characters and lone surrogates do not themselves match. This does
+not implement full UTS #39 skeleton comparison, script analysis, bidirectional handling or
+invisible-character detection, and does not detect every visual similarity. It does not
+compare against a protected identifier or establish intent, valid Unicode, uniqueness or
+safety. Use the result as a signal suited to the application's language and identifier policy.
+
+```ts
+import { hasConfusableCharacters } from '@mother-ofall-demos/custom-validators';
+
+hasConfusableCharacters('p\u0430ypal'); // true: Cyrillic a
+hasConfusableCharacters('\u0440\u0430\u0443\u0440\u0430\u04cf'); // true: entirely Cyrillic
+hasConfusableCharacters('\uff21dmin'); // true: fullwidth A
+hasConfusableCharacters('\u{1d400}dmin'); // true: mathematical bold A
+hasConfusableCharacters('\ufb00'); // true: ff ligature
+hasConfusableCharacters('paypal'); // false
+hasConfusableCharacters('café'); // false
+hasConfusableCharacters('pay\u200bpal'); // false: zero width space is outside this policy
+hasConfusableCharacters(''); // false
+```
+
+The check is synchronous and offline, with no runtime dependency on Unicode property tables
+or network services. The internal `ASCII_CONFUSABLE_CHARACTERS` inventory is not exported from
+the package entry point. Its Unicode-derived data is distributed under Unicode License V3;
+the copyright and full permission notice are retained in the source and emitted module.
+
+**Snapshot and refresh:** [Unicode 17.0.0 confusables data](https://www.unicode.org/Public/17.0.0/security/confusables.txt),
+dated 2025-07-22, 05:49:37 GMT. The upstream file's SHA-256 is
+`091c7f82fc39ef208faf8f94d29c244de99254675e09de163160c810d13ef22a`.
+To refresh, parse the semicolon-delimited source and target fields before each `#` comment,
+retain single non-ASCII source code points whose nonempty targets consist entirely of
+U+0020–U+007E, union U+FF01–U+FF5E, sort numerically and deduplicate. Emit each source as a
+Unicode escape in the inventory string. Update the version, date, upstream digest, counts,
+this policy description and the regression test's SHA-256 of the sorted characters encoded
+as UTF-8. Review changed characters and boundary cases before updating the snapshot.
+
+[Source](../src/validators/has-confusable-characters/has-confusable-characters.validator.ts) ·
+[Inventory and license](../src/enums/ascii-confusable-characters.enum.ts) ·
+[Unicode UTS #39](https://www.unicode.org/reports/tr39/)
 
 ## isUnicodeNormalized
 
