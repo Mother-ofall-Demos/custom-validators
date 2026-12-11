@@ -795,6 +795,24 @@ isValidCorsOrigin('https://example.com:'); // false
 Passing checks syntax only. See the [API reference](docs/API.md#isvalidcorsorigin) for
 the host and port rules.
 
+### `hasConfusableCharacters(value: string): boolean`
+
+Detects non-ASCII lookalikes of printable ASCII using a bundled Unicode 17.0.0 inventory
+plus fullwidth ASCII forms. Empty strings, ASCII-only text and non-string inputs return `false`.
+
+```ts
+import { hasConfusableCharacters } from '@mother-ofall-demos/custom-validators';
+
+hasConfusableCharacters('p\u0430ypal'); // true: Cyrillic a
+hasConfusableCharacters('\uff21dmin'); // true: fullwidth A
+hasConfusableCharacters('paypal'); // false
+hasConfusableCharacters('café'); // false
+```
+
+This offline heuristic can flag legitimate text. It checks original code points without
+normalization or decoding; it does not detect every lookalike, invisible character or spoof.
+See the [API reference](docs/API.md#hasconfusablecharacters) for the exact policy and sources.
+
 ### `isUnicodeNormalized(value: string, form?: UnicodeNormalizationForm): boolean`
 
 Checks whether a string is already normalized as NFC (default), NFD, NFKC or NFKD.
