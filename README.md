@@ -17,31 +17,13 @@ that an identifier is issued, an account exists, or a resource is reachable. See
 
 ## Installation
 
-The package is hosted on GitHub Packages with restricted access. Your GitHub account must have
-permission to read it. Supported Node.js versions are 22.12 or later within 22.x, and 24.x;
+The package targets the public npm registry. Once published, anyone can install it without
+GitHub credentials. Supported Node.js versions are 22.12 or later within 22.x, and 24.x;
 supported npm versions are 10.x and 11.x.
-
-Add the following to the consuming project's `.npmrc`:
-
-```ini
-@mother-ofall-demos:registry=https://npm.pkg.github.com
-```
-
-Authenticate with your GitHub username and a personal access token (classic) with `read:packages`
-as the password:
-
-```sh
-npm login --scope=@mother-ofall-demos --auth-type=legacy --registry=https://npm.pkg.github.com
-```
-
-Then install the library in your project:
 
 ```sh
 npm install @mother-ofall-demos/custom-validators
 ```
-
-Keep credentials in your user npm configuration, outside the project repository. The scoped
-registry setting lets other dependencies continue to use npm's public registry.
 
 ## Usage
 
