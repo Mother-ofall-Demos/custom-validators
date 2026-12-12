@@ -48,22 +48,30 @@ An `NPM_TOKEN` secret and a local `npm login` are not required for this workflow
 publisher must complete its first successful publication within two days; recreate it if it
 expires. See [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/).
 
-## Prepare a release
+## 1. Merge changes into develop
 
-Run commands from the repository root with a clean working tree. Use your normal branch and
-review process; the release commit must eventually be merged into `master`.
+Merge the feature branch (or other branch containing the changes) into `develop` through its
+pull request, as described in [CONTRIBUTING.md](CONTRIBUTING.md). The pull request must be merged,
+not merely closed without merging, before preparing the release.
+
+## 2. Create the release branch from develop
+
+Run commands from the repository root with a clean working tree. The commands below use `1.0.2`
+as an example only. Replace it consistently with the intended unused stable version.
 
 ```sh
 git status --short
+git switch develop
+git pull --ff-only origin develop
+git switch -c release/1.0.2
 nvm use
 npm ci
 npm view @mother-ofall-demos/custom-validators versions --json --registry=https://registry.npmjs.org
 ```
 
 Stop if the registry query fails: a network or authentication failure does not establish that a
-version is available. Choose an appropriate unused stable version for the intended changes.
-The commands below use `1.0.2` as an example only. Replace it consistently if it is already
-published or is not the intended release version.
+version is available. Proceed only if the intended version is absent from the returned list.
+Prepare the version on `release/1.0.2`:
 
 ```sh
 npm version 1.0.2 --no-git-tag-version
@@ -75,19 +83,35 @@ npm pack --dry-run
 ```
 
 Review the manifest and lockfile changes and the package contents shown by the dry run.
-Commit the version changes along with any intended release changes:
+Commit the version changes and push the release branch:
 
 ```sh
 git add package.json package-lock.json
 git commit -m "Release 1.0.2"
+git push -u origin release/1.0.2
 ```
 
-Push your branch and merge it into `master` through the repository's normal process. Do not
-publish this version locally: GitHub Actions will publish it when you push its tag.
+## 3. Merge release pull requests into develop and master
 
-## Trigger the GitHub deployment
+Create two pull requests from the same `release/x.x.x` branch using these exact title patterns:
 
-Once the release commit has been merged:
+| Head branch     | Base branch | Pull request title         |
+| --------------- | ----------- | -------------------------- |
+| `release/x.x.x` | `develop`   | `Release/x.x.x to develop` |
+| `release/x.x.x` | `master`    | `Release/x.x.x to master`  |
+
+For the example version, use head branch `release/1.0.2` with titles
+`Release/1.0.2 to develop` and `Release/1.0.2 to master`.
+
+Wait for checks and any required reviews, then merge both pull requests. Keep the release branch
+available until both are merged. Closing a pull request without merging does not complete this
+step. Both target branches must contain the release changes before creating the tag.
+
+Do not publish this version locally: GitHub Actions will publish it when you push its tag.
+
+## 4. Create and push the tag after both pull requests are merged
+
+Check out the merged release on `master`:
 
 ```sh
 git switch master
@@ -97,14 +121,16 @@ node --input-type=module -e "import fs from 'node:fs'; console.log(JSON.parse(fs
 ```
 
 Confirm the working tree is clean, the checked-out commit contains the intended release changes,
-and the printed version matches the version you prepared. Check the registry again for that
-exact version:
+and the printed version matches the version you prepared. Check the registry again:
 
 ```sh
 npm view @mother-ofall-demos/custom-validators versions --json --registry=https://registry.npmjs.org
 ```
 
-Proceed only if the intended version is absent from the returned list. For the `1.0.2` example:
+Proceed only if the intended version is absent from the returned list. Create the tag on the
+merged release commit on `master`. If `master` has advanced beyond that commit, select the
+intended release commit before tagging rather than tagging unrelated later changes.
+For the `1.0.2` example:
 
 ```sh
 git tag 1.0.2

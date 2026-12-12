@@ -452,6 +452,10 @@ with contribution pull requests. See `.github/CONTRIBUTING.md` for setup instruc
   uses npm trusted publishing (OIDC), the `npm` environment, and job-level `id-token: write`.
   Configure the npm trusted publisher for `release.yml`; see `.github/DEPLOYMENT.md` for release setup and deployment instructions.
   The publish job requires Node.js >=22.14.0 and npm >=11.5.1 independently of consumer engines.
+- For release preparation, merge change branches into `develop`, then create `release/x.x.x`
+  from the updated `develop`. Open PRs from that release branch to `develop` and `master`, titled
+  `Release/x.x.x to develop` and `Release/x.x.x to master`. Merge both PRs before creating the
+  version tag on the merged release commit on `master`; see `.github/DEPLOYMENT.md`.
 - For release work, follow `.github/workflows/release.yml`: stable `MAJOR.MINOR.PATCH`
   tags have no `v` prefix, must match the manifest and both lockfile version fields,
   and must point to commits merged into `master`. Publishing uses the verified CI tarball.
