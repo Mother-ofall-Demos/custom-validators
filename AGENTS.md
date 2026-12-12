@@ -418,6 +418,9 @@ checks run and any failures or environment limitations accurately.
 
 ## Adding or changing functionality
 
+Create all contribution branches from an up-to-date `develop` branch and target `develop`
+with contribution pull requests. See `.github/CONTRIBUTING.md` for setup instructions.
+
 1. Read the relevant implementation, tests, and API documentation before editing.
 2. Define the input contract, normalization, output, and error behavior; preserve existing
    contracts unless the task calls for a behavior change.

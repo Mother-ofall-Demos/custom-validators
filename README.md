@@ -67,3 +67,8 @@ For country-specific coverage and scheme limitations, see the
 
 See the [GitHub deployment instructions](.github/DEPLOYMENT.md) for npm trusted publishing
 setup, version preparation, release tags, verification, and failure recovery.
+
+## Contributing
+
+See the [contribution instructions](.github/CONTRIBUTING.md) for local setup, coding conventions,
+testing requirements, and submitting pull requests.
