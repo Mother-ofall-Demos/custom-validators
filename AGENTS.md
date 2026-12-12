@@ -7,7 +7,7 @@ package scripts, and configuration when development conventions change.
 
 `@mother-ofall-demos/custom-validators` is a small TypeScript library of synchronous validators
 and checksum algorithms. It uses Day.js for date handling and publishes an ESM package with
-TypeScript declarations to GitHub Packages.
+TypeScript declarations to the public npm registry.
 
 | Path                                    | Responsibility                                                          |
 | --------------------------------------- | ----------------------------------------------------------------------- |
@@ -444,8 +444,11 @@ checks run and any failures or environment limitations accurately.
   `dist/` plus npm's included package metadata, README, and license.
 - Keep dependency manifests and the npm lockfile synchronized. Keep Vitest and its V8
   coverage provider compatible, and preserve commit-SHA pins for GitHub Actions.
-- Publishing targets the organization's GitHub Packages registry with restricted access.
-  Keep credentials outside the repository; `.npmrc` contains scope routing only.
+- Publishing targets the public npm registry with public access under the organization's scope.
+  Keep credentials outside the repository; `.npmrc` contains scope routing only. GitHub Actions
+  uses npm trusted publishing (OIDC), the `npm` environment, and job-level `id-token: write`.
+  Configure the npm trusted publisher for `release.yml`; see README.md for first-publish setup.
+  The publish job requires Node.js >=22.14.0 and npm >=11.5.1 independently of consumer engines.
 - For release work, follow `.github/workflows/release.yml`: stable `MAJOR.MINOR.PATCH`
   tags have no `v` prefix, must match the manifest and both lockfile version fields,
   and must point to commits merged into `master`. Publishing uses the verified CI tarball.
