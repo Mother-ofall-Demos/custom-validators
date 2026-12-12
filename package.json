@@ -1,6 +1,6 @@
 {
     "name": "@mother-ofall-demos/custom-validators",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "A lightweight library of reusable validation checks and algorithms, including Luhn and other checksum-based validators, designed for easy integration into JavaScript and TypeScript applications.",
     "keywords": [
         "checksum",
@@ -42,8 +42,8 @@
         "dist"
     ],
     "publishConfig": {
-        "access": "restricted",
-        "registry": "https://npm.pkg.github.com"
+        "access": "public",
+        "registry": "https://registry.npmjs.org"
     },
     "scripts": {
         "build": "npm run clean && tsc --project tsconfig.build.json",
