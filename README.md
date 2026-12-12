@@ -62,3 +62,8 @@ signatures, options, normalization rules, return values, exceptions, and example
 For country-specific coverage and scheme limitations, see the
 [VAT](docs/VAT.md), [passport](docs/PASSPORTS.md), [national ID](docs/NATIONAL-IDS.md), and
 [driving licence](docs/DRIVER-LICENSES.md) guides.
+
+## Deployment
+
+See the [GitHub deployment instructions](.github/DEPLOYMENT.md) for npm trusted publishing
+setup, version preparation, release tags, verification, and failure recovery.

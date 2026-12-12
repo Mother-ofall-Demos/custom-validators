@@ -447,7 +447,7 @@ checks run and any failures or environment limitations accurately.
 - Publishing targets the public npm registry with public access under the organization's scope.
   Keep credentials outside the repository; `.npmrc` contains scope routing only. GitHub Actions
   uses npm trusted publishing (OIDC), the `npm` environment, and job-level `id-token: write`.
-  Configure the npm trusted publisher for `release.yml`; see README.md for first-publish setup.
+  Configure the npm trusted publisher for `release.yml`; see `.github/DEPLOYMENT.md` for release setup and deployment instructions.
   The publish job requires Node.js >=22.14.0 and npm >=11.5.1 independently of consumer engines.
 - For release work, follow `.github/workflows/release.yml`: stable `MAJOR.MINOR.PATCH`
   tags have no `v` prefix, must match the manifest and both lockfile version fields,
