@@ -418,6 +418,9 @@ checks run and any failures or environment limitations accurately.
 
 ## Adding or changing functionality
 
+Create all contribution branches from an up-to-date `develop` branch and target `develop`
+with contribution pull requests. See `.github/CONTRIBUTING.md` for setup instructions.
+
 1. Read the relevant implementation, tests, and API documentation before editing.
 2. Define the input contract, normalization, output, and error behavior; preserve existing
    contracts unless the task calls for a behavior change.
@@ -447,8 +450,12 @@ checks run and any failures or environment limitations accurately.
 - Publishing targets the public npm registry with public access under the organization's scope.
   Keep credentials outside the repository; `.npmrc` contains scope routing only. GitHub Actions
   uses npm trusted publishing (OIDC), the `npm` environment, and job-level `id-token: write`.
-  Configure the npm trusted publisher for `release.yml`; see README.md for first-publish setup.
+  Configure the npm trusted publisher for `release.yml`; see `.github/DEPLOYMENT.md` for release setup and deployment instructions.
   The publish job requires Node.js >=22.14.0 and npm >=11.5.1 independently of consumer engines.
+- For release preparation, merge change branches into `develop`, then create `release/x.x.x`
+  from the updated `develop`. Open PRs from that release branch to `develop` and `master`, titled
+  `Release/x.x.x to develop` and `Release/x.x.x to master`. Merge both PRs before creating the
+  version tag on the merged release commit on `master`; see `.github/DEPLOYMENT.md`.
 - For release work, follow `.github/workflows/release.yml`: stable `MAJOR.MINOR.PATCH`
   tags have no `v` prefix, must match the manifest and both lockfile version fields,
   and must point to commits merged into `master`. Publishing uses the verified CI tarball.
