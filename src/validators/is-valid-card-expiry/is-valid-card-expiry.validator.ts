@@ -1,4 +1,3 @@
-import dayjs from 'dayjs';
 import { isValidDateParts } from '../../utilities/is-valid-date-parts/is-valid-date-parts.utility.ts';
 
 const MONTH_YEAR_PATTERN = /^([0-9]{2})\/([0-9]{2}|[0-9]{4})$/;
@@ -15,7 +14,8 @@ const ISO_DATE_PATTERN = /^([0-9]{4})-([0-9]{2})(?:-([0-9]{2}))?$/;
  *
  * Comparison uses calendar months, so the expiry month is inclusive and valid
  * day/time components do not affect the result. Date inputs and the default
- * reference use the host's local calendar month. Inputs are not mutated.
+ * reference use the host's local calendar month. The default reference is a
+ * new Date created on each call. Inputs are not mutated.
  * Supply a reference date for reproducible results. No maximum future expiry,
  * card issuance, or payment eligibility checks are performed.
  *
@@ -39,7 +39,7 @@ const ISO_DATE_PATTERN = /^([0-9]{4})-([0-9]{2})(?:-([0-9]{2}))?$/;
  */
 export function isValidCardExpiry(
     expiry: string | Date,
-    referenceDate: string | Date = dayjs().toDate()
+    referenceDate: string | Date = new Date()
 ): boolean {
     const expiryMonth = getCardExpiryMonth(expiry);
     const referenceMonth = getCardExpiryMonth(referenceDate);
@@ -50,9 +50,9 @@ export function isValidCardExpiry(
 /**
  * Parses supported expiry/date inputs into a zero-based calendar-month index.
  *
- * Uses local year/month fields for Date inputs and exact Gregorian date checks
- * for ASCII strings. Two-digit slash years use 2000–2099; a missing day means
- * the first day of the month. No input is normalized or mutated.
+ * Uses native local year/month fields for valid Date inputs and exact Gregorian
+ * date checks for ASCII strings. Two-digit slash years use 2000–2099; a missing
+ * day means the first day of the month. No input is normalized or mutated.
  *
  * @param value - Date or exact MM/YY, MM/YYYY, YYYY-MM, or YYYY-MM-DD string.
  * @returns The year multiplied by twelve plus the zero-based month, or `null`
@@ -66,8 +66,7 @@ export function isValidCardExpiry(
  */
 function getCardExpiryMonth(value: string | Date): number | null {
     if (value instanceof Date) {
-        const date = dayjs(value);
-        return date.isValid() ? date.year() * 12 + date.month() : null;
+        return Number.isNaN(value.getTime()) ? null : value.getFullYear() * 12 + value.getMonth();
     }
 
     if (typeof value !== 'string') {
