@@ -871,7 +871,7 @@ month is then used, which may differ from the month written in the original time
 reference month; otherwise, `false`. Empty strings, invalid Dates, unsupported formats, and
 unsupported runtime types return `false`. The result is a plain boolean.
 
-The omitted or explicitly `undefined` reference is evaluated with Day.js on each call.
+The omitted or explicitly `undefined` reference is created with `new Date()` on each call.
 Supply a reference for reproducible results; Date inputs and the default reference depend
 on the host's local time zone. The validator does not mutate either argument or set a
 maximum future expiry. This check does not establish card issuance, active status, or

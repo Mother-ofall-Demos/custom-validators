@@ -1,4 +1,3 @@
-import dayjs from 'dayjs';
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { isValidCardExpiry as publicIsValidCardExpiry } from '../../../index.ts';
 import { isValidCardExpiry } from './is-valid-card-expiry.validator.ts';
@@ -184,7 +183,10 @@ describe('isValidCardExpiry', () => {
         { name: 'a plain object', value: {} },
         { name: 'an array', value: ['11/30'] },
         { name: 'a boxed string', value: new String('11/30') },
-        { name: 'a Day.js object', value: dayjs('2030-11-01') },
+        {
+            name: 'a date-like object',
+            value: { getTime: () => 0, getFullYear: () => 2030, getMonth: () => 10 },
+        },
         { name: 'an object with a toString method', value: { toString: () => '11/30' } },
     ])('returns false for $name supplied at runtime in either argument', ({ value }) => {
         expect(Reflect.apply(isValidCardExpiry, undefined, [value, '2030-11-01'])).toBe(false);
@@ -208,6 +210,20 @@ describe('isValidCardExpiry', () => {
 
         expect(isValidCardExpiry(invalidDate, invalidDate)).toBe(false);
         expect(invalidDate.getTime()).toBeNaN();
+    });
+
+    it.each([-1, 0, 99, 10000])('preserves the local year %s for Date inputs', (year) => {
+        const expiry = new Date(2030, 10, 1);
+        const reference = new Date(2030, 10, 30, 23, 59, 59, 999);
+        const nextMonth = new Date(2030, 11, 1);
+        expiry.setFullYear(year);
+        reference.setFullYear(year);
+        nextMonth.setFullYear(year);
+
+        expect(isValidCardExpiry(expiry, reference)).toBe(true);
+        expect(isValidCardExpiry(expiry, nextMonth)).toBe(false);
+        expect(expiry.getFullYear()).toBe(year);
+        expect(reference.getFullYear()).toBe(year);
     });
 
     it('evaluates the default reference on each call and expires at the next local month', () => {
