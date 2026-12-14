@@ -6,7 +6,7 @@ package scripts, and configuration when development conventions change.
 ## Project and structure
 
 `@mother-ofall-demos/custom-validators` is a small TypeScript library of synchronous validators
-and checksum algorithms. It uses Day.js for date handling and publishes an ESM package with
+and checksum algorithms. It has no runtime dependencies and publishes an ESM package with
 TypeScript declarations to the public npm registry.
 
 | Path                                    | Responsibility                                                          |
