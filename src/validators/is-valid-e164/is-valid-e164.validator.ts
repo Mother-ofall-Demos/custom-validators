@@ -9,7 +9,7 @@ const E164_REGEX = /^\+?[1-9]\d{1,14}$/;
  * and non-ASCII digits cause the match to fail.
  *
  * The check covers syntax only. Country calling code assignment, national
- * numbering rules, number allocation, and reachability are outside its scope.
+ * numbering rules, number allocation, existence, ownership and reachability are outside its scope.
  * At runtime, `RegExp.test` converts non-string arguments to strings, so a
  * matching number or string-like object can pass.
  *

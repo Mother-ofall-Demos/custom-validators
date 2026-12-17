@@ -11,7 +11,7 @@
  * prefixes and other lines can therefore be ignored. Input is not trimmed or
  * Unicode-normalized. Dot/hyphen placement and local-part, domain-label and
  * overall lengths receive no additional checks. Complete email-address syntax,
- * domain registration, mailbox existence and deliverability are not verified.
+ * domain registration, mailbox existence, ownership and deliverability are not verified.
  *
  * Runtime type validation is not performed. RegExp.test applies string
  * conversion, so matching boxed strings, arrays and custom objects can pass.

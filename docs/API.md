@@ -9,8 +9,10 @@ TypeScript declarations are included, and type-only exports have no runtime valu
 Use the [public export index](#public-exports) to find functions and constants, and the
 [public type index](#public-types) to find every exported option and derived type.
 Signatures describe TypeScript inputs; each section separately records runtime input handling.
-A passing format or checksum check does not establish issuance, ownership, identity,
-registration, reachability or authenticity.
+A passing result means only that the documented checks passed. Syntax and checksum checks do not
+establish real-world existence, issuance, ownership, identity, registration, reachability or
+authenticity, and do not verify digital signatures. In particular, [`isValidJwt`](#isvalidjwt)
+checks token format without verifying its signature or claims.
 
 Runtime constant objects, registries, and types derived from those objects are defined together
 in `src/enums/*.enum.ts`. Independent type aliases and interfaces are defined in
@@ -3303,6 +3305,7 @@ A passing value can differ from the serialized form used in CORS headers. For ex
 
 **Returns** `true` for supported origin syntax and `false` for malformed inputs, including
 non-string runtime inputs. The check performs no coercion or network lookups.
+Passing does not establish host existence, ownership or reachability.
 
 ```ts
 isValidCorsOrigin('https://example.com'); // true
@@ -3672,7 +3675,7 @@ Whitespace is not trimmed, Unicode is not normalized, and internationalized doma
 converted to ASCII. Leading unsupported characters can still be skipped by the substring
 search. Dot/hyphen placement and local-part, domain-label and overall lengths receive no
 additional checks beyond the pattern. Complete email-address syntax, domain registration,
-mailbox existence and deliverability are not verified.
+mailbox existence, ownership and deliverability are not verified.
 
 **Returns:** a plain boolean: `true` when a matching substring ends at the end of any line or
 the converted input; otherwise, `false`, including for an empty string. Each call creates a
@@ -3727,7 +3730,8 @@ The lookup lowercases the domain and tests it and its parent domains at label bo
 example, `sub.mailinator.com` matches `mailinator.com`. The same rule works for listed domains
 under multi-label suffixes such as `10minutemail.co.uk`. Malformed inputs, non-string inputs and
 unmatched domains return `false`. A result describes membership in the bundled dataset. Unlisted
-domains can still offer temporary mail, and the function performs no DNS or mailbox checks.
+domains can still offer temporary mail. The function performs no DNS or mailbox checks and does
+not establish mailbox existence, ownership or deliverability.
 
 The package ships a snapshot of **10,829 domains** from **2026-12-07**, pinned to upstream
 revision `353631867792d206c572654b617241d6352ac28b`. Lookups use the bundled data offline.
@@ -3987,7 +3991,8 @@ sign. The original string is unchanged.
 
 **Returns:** a plain boolean: `true` when the complete string after runtime conversion matches
 the supported format; otherwise, `false`, including for an empty string. Country calling
-codes, national numbering plans, allocation, ownership and reachability are not checked.
+codes, national numbering plans, allocation, number existence, ownership and reachability are not
+checked.
 Passing does not establish that the number is dialable.
 
 Runtime type validation is not performed. `RegExp.test` implicitly converts runtime inputs
@@ -4037,7 +4042,7 @@ Whitespace, separators, extensions, and non-ASCII digits cause the check to fail
 
 The function returns `true` for a full match and `false` for a mismatch, including an empty
 string. The check covers syntax only. Country calling code assignment, national numbering
-rules, number allocation, and reachability are outside its scope.
+rules, number allocation, existence, ownership and reachability are outside its scope.
 
 At runtime, `RegExp.test` converts non-string arguments to strings. A number or string-like
 object can pass if the converted string matches. A Symbol or an argument that cannot be
@@ -4397,9 +4402,11 @@ Returns `true` when the supported format passes. Non-string runtime inputs, padd
 in the encoded token, and `Bearer ` prefixes return `false` without trimming or coercion.
 Five-part encrypted tokens, nested token payloads and detached payloads are unsupported.
 
-The signature bytes are opaque. Passing establishes format only. The validator has no key or
-algorithm allowlist and performs no signature or claim verification, including expiry, issuer
-and audience checks.
+The signature bytes are opaque. Passing establishes format only. Arbitrary canonical signature
+bytes, unsupported algorithm labels and expired claims can pass. The validator has no key or
+algorithm allowlist and performs no cryptographic signature or claim verification, including
+expiry, issuer and audience checks. A passing result does not establish token authenticity,
+ownership or the existence of the claimed subject.
 
 ```ts
 import { isValidJwt } from '@mother-ofall-demos/custom-validators';

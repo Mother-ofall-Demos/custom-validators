@@ -13,7 +13,8 @@ const CORS_ORIGIN_REGEX = /^https?:\/\/[^/?#@]+$/i;
  * Rejects paths (including a trailing slash), queries, fragments, credentials,
  * an empty port, wildcard patterns and the opaque origin token `null`.
  * No trimming or coercion is performed. This checks input syntax only. A valid
- * input can differ from its browser-serialized form.
+ * input can differ from its browser-serialized form. Passing does not establish host
+ * existence, ownership or reachability.
  *
  * @param origin - HTTP(S) scheme, host and optional port as a string.
  * @returns True if the input has valid origin syntax. Malformed inputs and

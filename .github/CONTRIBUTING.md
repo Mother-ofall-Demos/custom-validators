@@ -78,7 +78,9 @@ limitations. Follow the detailed documentation requirements in [AGENTS.md](../AG
 Update [docs/API.md](../docs/API.md) when documented behavior changes or exports/utilities are
 added. Update the README when consumer usage changes. Keep the corresponding VAT, passport,
 national ID, or driving licence guide and its source/coverage information aligned when changing
-those profiles. Checksums and formats do not establish issuance, ownership, or real-world existence.
+those profiles. Checksums and formats do not establish issuance, ownership, or real-world existence,
+and do not verify digital signatures. Document JWT validation as a format check without signature
+or claim verification.
 
 ## Test and validate
 

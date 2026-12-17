@@ -8,8 +8,8 @@
  *
  * Does not trim whitespace, normalize Unicode, convert international dialing
  * prefixes or modify the input string. Country calling codes, national numbering
- * plans, allocation, ownership and reachability are not checked. Passing checks
- * the implemented shape only, without establishing that the number is dialable.
+ * plans, allocation, number existence, ownership and reachability are not checked.
+ * Passing checks the implemented shape only, without establishing that the number is dialable.
  *
  * Runtime type validation is not performed. RegExp.test implicitly converts
  * runtime inputs to strings, so matching numbers, boxed strings and string-like

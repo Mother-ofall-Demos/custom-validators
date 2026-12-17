@@ -13,8 +13,10 @@ const JWT_ALGORITHM = /^[!-~]+$/;
  * an `alg` string of visible ASCII characters. The signature is empty exactly when `alg`
  * is `none`. If the header contains `b64`, its value must be `true`.
  *
- * A passing result establishes format only. Signature bytes are opaque, and algorithm
- * support, keys, claim values, and token authenticity are outside the check. Five-part
+ * A passing result establishes format only. Signature bytes are opaque: no cryptographic
+ * signature or claim verification is performed. Arbitrary canonical signature bytes,
+ * unsupported algorithm labels and expired claims can pass. Passing does not establish
+ * token authenticity, ownership or the existence of the claimed subject. Five-part
  * encrypted tokens, nested token payloads, and detached payloads are unsupported.
  *
  * @param value - Candidate compact JWT string, without an authorization scheme prefix.
