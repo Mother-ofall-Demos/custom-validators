@@ -11,8 +11,10 @@ The library covers:
 - Financial, identity, and product identifiers, including IBANs, VAT numbers, and barcodes.
 - Structured text formats and checksum checks, including JSON, SemVer, Luhn, and modulus checks.
 
-Each function follows its own documented input rules. Format and checksum checks do not establish
-that an identifier is issued, an account exists, or a resource is reachable. See the
+Each function follows its own documented input rules. A passing result means only that the
+documented checks passed. Syntax and checksum checks do not establish ownership, real-world
+existence, issuance or reachability, and do not verify digital signatures. In particular,
+`isValidJwt` checks token format without verifying its signature or claims. See the
 [API reference](docs/API.md) for exact behavior and limitations.
 
 ## Installation
@@ -33,6 +35,7 @@ JavaScript and TypeScript; no separate `@types` package is needed.
 ```ts
 import {
     isValidIban,
+    isValidJwt,
     isValidUrl,
     isValidUsername,
     isUnicodeNormalized,
@@ -43,6 +46,9 @@ import {
 isValidIban('GB82 WEST 1234 5698 7654 32'); // true
 isValidUrl('https://example.com/products'); // true
 isValidUrl('example.com'); // false: absolute HTTP(S) URL required
+
+isValidJwt('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.AA'); // true: signature is not verified
+isValidJwt('eyJhbGciOiJIUzI1NiJ9.e30.'); // false: required signature segment is empty
 
 const usernameOptions: UsernameOptions = { minLength: 4, maxLength: 20, allowedSymbols: '_-' };
 isValidUsername('demo_user', usernameOptions); // true

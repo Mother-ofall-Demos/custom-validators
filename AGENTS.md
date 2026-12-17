@@ -101,6 +101,9 @@ Follow the existing validator documentation and include:
   where applicable. Use synthetic or established test data.
 - Important limitations: safe-integer precision, ASCII versus Unicode handling, unchecked
   utility preconditions, and the distinction between checksum validity and real-world existence.
+  Syntax and checksum checks must never claim ownership, real-world existence or digital
+  signature verification. Document JWT validation as a format check without signature or claim
+  verification.
 
 Use TypeScript signatures for types rather than duplicating them in JSDoc type annotations.
 Document observable behavior accurately; do not promise validation or coercion the function

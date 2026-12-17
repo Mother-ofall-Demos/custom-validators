@@ -13,8 +13,8 @@ const DOT_ATOM_LOCAL_PART = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=
  * letter case and checks the full name and its parent domains at dot boundaries.
  *
  * The check is synchronous and offline. A positive result is a dataset match. An unlisted
- * domain can still be disposable. Mailbox existence, deliverability and current DNS records
- * are outside the check.
+ * domain can still be disposable. Mailbox existence, ownership, deliverability and current
+ * DNS records are outside the check.
  *
  * @param email - Candidate email address in bare local-part@domain form.
  * @returns `true` for a supported address whose domain or parent domain is listed, otherwise
