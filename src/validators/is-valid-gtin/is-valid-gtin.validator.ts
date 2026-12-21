@@ -1,34 +1,25 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
+
 const STRIP_CHARACTERS = /[^0-9]/g;
 const GTIN_LENGTHS = [8, 12, 13, 14];
 
 /**
  * Checks a normalized GTIN-8, GTIN-12, GTIN-13 or GTIN-14 checksum.
  *
- * Removes every character outside ASCII 0–9, including whitespace, punctuation,
- * letters and non-ASCII digits, wherever it occurs. Unicode digits are discarded,
- * not converted to ASCII. Separator and label positions are not validated; ASCII
- * digits within labels remain part of the candidate. The remaining digit count
- * must be 8, 12, 13 or 14, including the final check digit.
+ * After trimming, retains the existing removal of every non-ASCII-digit character, then accepts
+ * digit counts 8, 12, 13 or 14 with a matching alternating 3/1 checksum from the right. This
+ * permissive stripping also removes letters, punctuation and interior whitespace; it does not
+ * convert Unicode digits. Leading zeros are preserved. Does not establish GS1 allocation,
+ * registration, assignment or product existence.
  *
- * Payload weights alternate 3 and 1 starting at the rightmost payload digit.
- * The final digit must equal (10 - (weightedSum % 10)) % 10. Only individual
- * digits are converted to numbers, preserving leading zeros. The original
- * string is unchanged. GS1 prefix allocation, registration, assignment and
- * product existence are not checked; all-zero strings of supported lengths pass.
- *
- * Runtime type validation is not performed. Matching boxed strings and objects
- * whose custom replace method returns a valid GTIN string can pass. Other
- * non-string inputs may return false or throw, depending on their operations.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param gtin - Candidate text; every non-ASCII-digit character is removed.
- * @returns True when the remaining digits have a supported length and valid GS1
- * modulo-10 checksum; otherwise, false for string inputs, including empty input
- * or input containing no ASCII digits.
- * @throws {TypeError} If input is null, undefined or lacks a callable replace
- * method, an intermediate result lacks a required string/array operation, or
- * numeric conversion encounters a Symbol or an unconvertible runtime value.
- * @throws If custom property access, methods or conversion hooks throw;
- * their errors propagate unchanged.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -51,18 +42,19 @@ const GTIN_LENGTHS = [8, 12, 13, 14];
  * ```
  */
 export function isValidGtin(gtin: string): boolean {
+    const normalizedGtin = normalizeString(gtin);
+    if (normalizedGtin === null) {
+        return false;
+    }
+
     // strip non-numeric characters
-    const strippedGtin = gtin.replace(STRIP_CHARACTERS, '');
+    const strippedGtin = normalizedGtin.replace(STRIP_CHARACTERS, '');
 
     if (!GTIN_LENGTHS.includes(strippedGtin.length)) {
         return false;
     }
 
     const digits = strippedGtin.split('').map(Number);
-    if (digits.length === 0) {
-        return false;
-    }
-
     const checkDigit = digits.pop();
 
     const sum = digits.reverse().reduce((acc, digit, index) => {
