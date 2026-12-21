@@ -1,23 +1,25 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import { CRON_FIELD_RANGES } from '../../enums/cron-field-ranges.enum.ts';
 import { isValidCronFieldItem } from '../../utilities/is-valid-cron-field-item/is-valid-cron-field-item.utility.ts';
 
 /**
  * Checks the syntax of a five-field crontab schedule.
  *
- * The fields are minute (0–59), hour (0–23), day of month (1–31), month (1–12),
- * and day of week (0–7, with 0 and 7 both Sunday). Fields accept ASCII decimal
- * values, wildcards, comma lists, and inclusive ascending ranges. Positive
- * safe-integer steps may follow wildcards and ranges. Leading zeros are accepted.
- * Months and weekdays also accept case-insensitive three-letter English names.
+ * Checks five-field crontab syntax in minute, hour, day-of-month, month and weekday order. After
+ * trimming, fields use ASCII spaces or tabs as delimiters. Accepts values, wildcards, lists,
+ * ascending ranges and positive safe-integer steps on wildcards or ranges. Numeric items permit
+ * leading zeros. Three-letter English month and weekday names ignore case; 0 and 7 both mean
+ * Sunday. Interior line breaks and other whitespace, macros, commands and other dialects fail.
+ * Fields are checked independently without finding matching dates.
  *
- * ASCII spaces and tabs separate fields and may surround the expression. Seconds,
- * years, macros, commands, and scheduler-specific operators such as L, W, #, ?,
- * and ~ are outside the supported grammar. This checks fields independently,
- * so a syntactically valid expression can have no matching date.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param expression - String containing a five-field crontab schedule.
- * @returns True for supported syntax, otherwise false, including for non-string
- * runtime inputs without coercion.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -28,11 +30,12 @@ import { isValidCronFieldItem } from '../../utilities/is-valid-cron-field-item/i
  * ```
  */
 export function isValidCronExpression(expression: string): boolean {
-    if (typeof expression !== 'string') {
+    const normalizedExpression = normalizeString(expression);
+    if (normalizedExpression === null) {
         return false;
     }
 
-    const fields = expression.split(/[ \t]+/).filter(Boolean);
+    const fields = normalizedExpression.split(/[ \t]+/).filter(Boolean);
     for (const [index, [min, max, names]] of CRON_FIELD_RANGES.entries()) {
         const field = fields[index];
         if (
