@@ -300,3 +300,76 @@ describe('isValidPassportNumber', () => {
         expect(publicIsValidPassportNumber('ABC', 'US')).toBe(false);
     });
 });
+
+describe('isValidPassportNumber input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from passportNumber',
+        (whitespace) => {
+            const value = 'A12345678';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidPassportNumber(candidate, 'US')).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['A12345678'],
+        new String('A12345678'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string passportNumber (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidPassportNumber, undefined, [value, 'US'])).toBe(false);
+    });
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from countryCode',
+        (whitespace) => {
+            const value = 'US';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidPassportNumber('A12345678', candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['US'],
+        new String('US'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string countryCode (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidPassportNumber, undefined, ['A12345678', value])).toBe(false);
+    });
+});

@@ -1,3 +1,4 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import { PASSPORT_COUNTRIES } from '../../enums/passport-countries.enum.ts';
 import type { PassportCountry } from '../../enums/passport-countries.enum.ts';
 import { PASSPORT_NUMBER_FORMATS } from '../../enums/passport-number-formats.enum.ts';
@@ -5,26 +6,23 @@ import { PASSPORT_NUMBER_FORMATS } from '../../enums/passport-number-formats.enu
 /**
  * Checks a passport number using a national format profile or a broad fallback.
  *
- * Requires an issuing-country/territory code from PASSPORT_COUNTRIES (ISO 3166-1
- * alpha-2, plus XK). Both inputs are trimmed and ASCII letters are accepted in
- * either case. Numbers must contain only ASCII letters and digits after trimming;
- * internal whitespace, punctuation, Unicode letters/digits, and MRZ fillers fail.
- * Leading zeros and caller-owned inputs are preserved.
+ * Trims both arguments and requires a two-letter PASSPORT_COUNTRIES code (ISO alpha-2 plus XK),
+ * accepting ASCII letters in either case. Numbers require ASCII letters/digits; interior
+ * whitespace, punctuation, MRZ fillers and Unicode lookalikes fail. Profiled countries must
+ * match PASSPORT_NUMBER_FORMATS. Other recognized countries use the explicitly requested
+ * nonempty ASCII-alphanumeric fallback without a length limit; this does not establish
+ * national-format validity. Leading zeros are preserved. See docs/PASSPORTS.md for sources,
+ * generations and limitations. Does not check issuance, expiry, identity or checksums.
  *
- * Profiled countries must match PASSPORT_NUMBER_FORMATS. Other recognized codes
- * use only the nonempty ASCII-alphanumeric check, with no assumed national length
- * or prefix restrictions. Thus a fallback result can accept arbitrary strings
- * such as 'A'; it does not establish national-format validity. Profiles cover the
- * documented document generations, not every historical or exceptional passport.
- * See docs/PASSPORTS.md for coverage and source qualifications.
- *
- * No registry, issuance, expiry, revocation, identity, or checksum checks are made.
- * This accepts the number itself, not an MRZ or its separate check digit.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param passportNumber - Passport number, optionally surrounded by whitespace.
  * @param countryCode - Two-letter issuing-country/territory code, not nationality.
- * @returns `true` for a recognized code and a matching national profile or broad
- * fallback; otherwise, `false`, including unsupported runtime input types.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -40,12 +38,18 @@ import { PASSPORT_NUMBER_FORMATS } from '../../enums/passport-number-formats.enu
  * ```
  */
 export function isValidPassportNumber(passportNumber: string, countryCode: string): boolean {
-    if (typeof passportNumber !== 'string' || typeof countryCode !== 'string') {
+    const normalizedPassportNumber = normalizeString(passportNumber);
+    if (normalizedPassportNumber === null) {
         return false;
     }
 
-    const number = passportNumber.trim();
-    const country = countryCode.trim();
+    const normalizedCountryCode = normalizeString(countryCode);
+    if (normalizedCountryCode === null) {
+        return false;
+    }
+
+    const number = normalizedPassportNumber;
+    const country = normalizedCountryCode;
     if (!/^[A-Za-z0-9]+$/.test(number) || !/^[A-Za-z]{2}$/.test(country)) {
         return false;
     }
