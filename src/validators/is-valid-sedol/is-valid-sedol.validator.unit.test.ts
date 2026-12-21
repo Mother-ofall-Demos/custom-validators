@@ -96,8 +96,6 @@ describe('isValidSedol', () => {
         { name: 'a lowercase interior character', value: 'B0WNLy7' },
         { name: 'entirely lowercase letters', value: 'b0wnly7' },
         { name: 'a label prefix', value: 'SEDOL:0263494' },
-        { name: 'an extra leading space', value: ' 0263494' },
-        { name: 'an extra trailing space', value: '0263494 ' },
         { name: 'an inserted hyphen', value: '026-3494' },
         { name: 'a leading space replacing a zero', value: ' 263494' },
         { name: 'an internal space', value: '026 494' },
@@ -105,7 +103,6 @@ describe('isValidSedol', () => {
         { name: 'a tab', value: '\t263494' },
         { name: 'an internal newline', value: 'B0\nNLY7' },
         { name: 'a trailing newline replacing a zero check digit', value: '000000\n' },
-        { name: 'an extra trailing newline', value: '0263494\n' },
         { name: 'a carriage return', value: '000000\r' },
         { name: 'a nonbreaking space', value: '\u00a0263494' },
         { name: 'a byte-order mark', value: '\ufeff263494' },
@@ -150,115 +147,6 @@ describe('isValidSedol', () => {
         expect(Reflect.apply(isValidSedol, undefined, [value])).toBe(false);
     });
 
-    it.each<{ name: string; value: unknown }>([
-        { name: 'null', value: null },
-        { name: 'undefined', value: undefined },
-        { name: 'a matching non-iterable object', value: { length: 7, toString: () => '0263494' } },
-        {
-            name: 'a symbol-valued string conversion',
-            value: { length: 7, [Symbol.toPrimitive]: () => Symbol('0263494') },
-        },
-        {
-            name: 'a non-callable iterator',
-            value: { length: 7, toString: () => '0263494', [Symbol.iterator]: 7 },
-        },
-        {
-            name: 'a symbol yielded for checksum conversion',
-            value: {
-                length: 7,
-                toString: () => '0263494',
-                [Symbol.iterator]: () => [Symbol('0')][Symbol.iterator](),
-            },
-        },
-    ])('throws TypeError for $name at runtime', ({ value }) => {
-        expect(() => Reflect.apply(isValidSedol, undefined, [value])).toThrow(TypeError);
-    });
-
-    it.each<{ name: string; createInput: (error: Error) => unknown }>([
-        {
-            name: 'length access',
-            createInput: (error) => ({
-                get length() {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'string conversion',
-            createInput: (error) => ({
-                length: 7,
-                toString: () => {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'iterator access',
-            createInput: (error) => ({
-                length: 7,
-                toString: () => '0263494',
-                get [Symbol.iterator]() {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'iteration',
-            createInput: (error) => ({
-                length: 7,
-                toString: () => '0263494',
-                [Symbol.iterator]: () => ({
-                    next: () => {
-                        throw error;
-                    },
-                }),
-            }),
-        },
-        {
-            name: 'yielded character conversion',
-            createInput: (error) => ({
-                length: 7,
-                toString: () => '0263494',
-                [Symbol.iterator]: () =>
-                    [
-                        {
-                            toString: () => {
-                                throw error;
-                            },
-                        },
-                    ][Symbol.iterator](),
-            }),
-        },
-    ])('propagates the original error from $name', ({ createInput }) => {
-        const inputError = new Error('Cannot read SEDOL');
-        let receivedError: unknown;
-        try {
-            Reflect.apply(isValidSedol, undefined, [createInput(inputError)]);
-        } catch (error) {
-            receivedError = error;
-        }
-        expect(receivedError).toBe(inputError);
-    });
-
-    it('accepts a frozen boxed string while preserving its leading zero', () => {
-        const sedol = Object.freeze(new String('0263494'));
-        expect(Reflect.apply(isValidSedol, undefined, [sedol])).toBe(true);
-        expect(sedol.valueOf()).toBe('0263494');
-    });
-
-    it('accepts a matching iterable object without changing it', () => {
-        const value = 'B0WNLY7';
-        const sedol = Object.freeze({
-            length: 7,
-            toString: () => value,
-            [Symbol.iterator]: () => value[Symbol.iterator](),
-        });
-        expect(Reflect.apply(isValidSedol, undefined, [sedol])).toBe(true);
-        expect(sedol.length).toBe(7);
-        expect(String(sedol)).toBe(value);
-        expect([...sedol].join('')).toBe(value);
-    });
-
     it('returns consistent results across repeated calls', () => {
         for (let call = 0; call < 3; call++) {
             expect(isValidSedol('0263494')).toBe(true);
@@ -272,5 +160,43 @@ describe('isValidSedol', () => {
         expect(publicIsValidSedol('B0WNLY7')).toBe(true);
         expect(publicIsValidSedol('B0WNLY8')).toBe(false);
         expectTypeOf(publicIsValidSedol).toEqualTypeOf<(sedol: string) => boolean>();
+    });
+});
+
+describe('isValidSedol input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from sedol',
+        (whitespace) => {
+            const value = '0263494';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidSedol(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['0263494'],
+        new String('0263494'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string sedol (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidSedol, undefined, [value])).toBe(false);
     });
 });
