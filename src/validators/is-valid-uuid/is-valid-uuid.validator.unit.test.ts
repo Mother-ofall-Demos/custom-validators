@@ -96,16 +96,7 @@ describe('isValidUuid', () => {
     });
 
     it.each([
-        { name: 'an ASCII space', character: ' ' },
-        { name: 'a tab', character: '\t' },
-        { name: 'a newline', character: '\n' },
-        { name: 'a carriage return', character: '\r' },
-        { name: 'CRLF', character: '\r\n' },
-        { name: 'a nonbreaking space', character: '\u00a0' },
-        { name: 'a Unicode line separator', character: '\u2028' },
-        { name: 'a Unicode paragraph separator', character: '\u2029' },
         { name: 'a zero-width space', character: '\u200b' },
-        { name: 'a byte-order mark', character: '\ufeff' },
         { name: 'a null character', character: '\u0000' },
     ])('rejects $name before, after, or inside a UUID without trimming', ({ character }) => {
         for (const uuid of [
@@ -153,53 +144,6 @@ describe('isValidUuid', () => {
         expect(Reflect.apply(isValidUuid, undefined, [value])).toBe(false);
     });
 
-    it.each<RuntimeUuidCase>([
-        { name: 'a boxed string', value: new String(VALID_UUID) },
-        { name: 'a single-element array', value: Object.freeze([VALID_UUID]) },
-        { name: 'a string-like object', value: { toString: (): string => VALID_UUID } },
-        {
-            name: 'an object with primitive conversion',
-            value: { [Symbol.toPrimitive]: (): string => VALID_UUID },
-        },
-        {
-            name: 'an object falling back to valueOf',
-            value: { toString: (): object => ({}), valueOf: (): string => VALID_UUID },
-        },
-    ])('accepts $name when runtime conversion yields a matching UUID', ({ value }) => {
-        expect(Reflect.apply(isValidUuid, undefined, [value])).toBe(true);
-    });
-
-    it.each<RuntimeUuidCase>([
-        { name: 'a Symbol', value: Symbol('uuid') },
-        { name: 'an object without conversion methods', value: Object.create(null) },
-        {
-            name: 'an object converting to a Symbol',
-            value: { toString: (): symbol => Symbol('uuid') },
-        },
-        {
-            name: 'an object converting to a nonprimitive',
-            value: { [Symbol.toPrimitive]: () => ({}) },
-        },
-    ])('throws TypeError when $name cannot be converted to a string', ({ value }) => {
-        expect(() => Reflect.apply(isValidUuid, undefined, [value])).toThrow(TypeError);
-    });
-
-    it('propagates the original error from user-defined string conversion', () => {
-        const conversionError = new Error('Cannot convert UUID');
-        const value = {
-            toString: (): never => {
-                throw conversionError;
-            },
-        };
-        let receivedError: unknown;
-        try {
-            Reflect.apply(isValidUuid, undefined, [value]);
-        } catch (error) {
-            receivedError = error;
-        }
-        expect(receivedError).toBe(conversionError);
-    });
-
     it('returns consistent results across repeated calls and preserves the input', () => {
         const uuid = VALID_UUID.toUpperCase();
         for (let call = 0; call < 3; call++) {
@@ -215,5 +159,43 @@ describe('isValidUuid', () => {
         expect(publicIsValidUuid(VALID_UUID)).toBe(true);
         expect(publicIsValidUuid('invalid')).toBe(false);
         expectTypeOf(isValidUuid).toEqualTypeOf<(uuid: string) => boolean>();
+    });
+});
+
+describe('isValidUuid input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from uuid',
+        (whitespace) => {
+            const value = '12345678-1234-4234-8234-123456789abc';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidUuid(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['12345678-1234-4234-8234-123456789abc'],
+        new String('12345678-1234-4234-8234-123456789abc'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string uuid (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidUuid, undefined, [value])).toBe(false);
     });
 });
