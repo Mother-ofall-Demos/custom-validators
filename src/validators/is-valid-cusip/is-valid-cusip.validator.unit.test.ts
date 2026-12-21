@@ -119,8 +119,6 @@ describe('isValidCusip', () => {
         { name: 'an alphabetic check character', value: '03783310A' },
         { name: 'a lowercase payload letter', value: '17275r102' },
         { name: 'an entirely lowercase payload', value: 'aaaaaaaa8' },
-        { name: 'a leading extra space', value: ' 037833100' },
-        { name: 'a trailing extra space', value: '037833100 ' },
         { name: 'a hyphen separator', value: '037833-100' },
         { name: 'an embedded hyphen', value: '03783-100' },
         { name: 'an embedded decimal point', value: '03783.100' },
@@ -138,7 +136,6 @@ describe('isValidCusip', () => {
         { name: 'a carriage return instead of a zero check digit', value: '03783310\r' },
         { name: 'a nonbreaking space instead of a zero check digit', value: '03783310\u00a0' },
         { name: 'a byte-order mark instead of a zero check digit', value: '03783310\ufeff' },
-        { name: 'a trailing newline after a complete identifier', value: '037833100\n' },
         { name: 'a null character', value: '03783310\u0000' },
         { name: 'a Unicode dash', value: '03783\u2013100' },
         { name: 'a full-width digit', value: '０37833100' },
@@ -149,17 +146,6 @@ describe('isValidCusip', () => {
         { name: 'a non-ASCII letter that uppercases to ASCII', value: '68389ſ105' },
     ])('rejects $name without normalization', ({ value }) => {
         expect(isValidCusip(value)).toBe(false);
-    });
-
-    it.each([
-        { name: 'null', value: null },
-        { name: 'undefined', value: undefined },
-        {
-            name: 'a format-matching object without the required string methods',
-            value: { length: 9, toString: () => '037833100' },
-        },
-    ])('throws TypeError for $name supplied at runtime', ({ value }) => {
-        expect(() => Reflect.apply(isValidCusip, undefined, [value])).toThrow(TypeError);
     });
 
     it.each([
@@ -181,5 +167,43 @@ describe('isValidCusip', () => {
         expectTypeOf(publicIsValidCusip).toEqualTypeOf<(cusip: string) => boolean>();
         expect(publicIsValidCusip('037833100')).toBe(true);
         expect(publicIsValidCusip('037833101')).toBe(false);
+    });
+});
+
+describe('isValidCusip input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from cusip',
+        (whitespace) => {
+            const value = '037833100';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidCusip(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['037833100'],
+        new String('037833100'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string cusip (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidCusip, undefined, [value])).toBe(false);
     });
 });
