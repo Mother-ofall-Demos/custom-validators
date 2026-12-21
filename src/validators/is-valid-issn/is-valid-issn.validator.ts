@@ -1,3 +1,5 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
+
 const ISSN_SPLITTER = '-';
 const ISSN_REGEX = /^\d{4}-\d{3}[\dX]$/; // 8 digits + 1 hyphen
 const ISSN_EXPECTED_CHECK_DIGIT_REMAINDER_10 = 'X';
@@ -5,30 +7,20 @@ const ISSN_EXPECTED_CHECK_DIGIT_REMAINDER_10 = 'X';
 /**
  * Checks a hyphenated ISSN's ASCII format and modulo-11 checksum.
  *
- * Requires four ASCII digits, one ASCII hyphen, three ASCII digits and a final
- * ASCII digit or uppercase X representing ten. The first seven digits receive
- * weights 8 through 2. The check value is (11 - (weightedSum % 11)) % 11, with
- * ten encoded as X and zero encoded as 0.
+ * Requires four ASCII digits, one literal hyphen, then three digits and an ASCII digit or
+ * uppercase X after trimming. Uses descending weights 8–2 with the MOD 11 complement; a
+ * remainder of ten maps to X. Leading zeros and all-zero strings are supported. Compact forms,
+ * lowercase x, other separators and Unicode digits fail. Does not check publication
+ * registration, assignment or existence.
  *
- * Does not trim whitespace, remove prefixes, accept compact eight-character
- * input, convert lowercase x or normalize Unicode. Leading zeros and the
- * original string are preserved; only payload digits are converted to numbers.
- * Assignment, registration and publication existence are not checked; an
- * all-zero value passes the checksum without establishing an assigned ISSN.
- *
- * Runtime type validation is not performed. RegExp.test applies string
- * conversion for the format check. Matching boxed strings or objects with
- * suitable conversion and replace operations can pass; other non-string
- * inputs may return false or throw.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param issn - Complete hyphenated ISSN with seven ASCII digits and its check character.
- * @returns True when the exact format and checksum pass; otherwise, false for
- * string inputs, including an empty string.
- * @throws {TypeError} If runtime string conversion fails, a matching input lacks
- * a callable replace method, or normalized values cannot support required
- * property access or payload-digit conversion.
- * @throws If custom property access, methods or conversion hooks throw;
- * their errors propagate unchanged.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -42,18 +34,23 @@ const ISSN_EXPECTED_CHECK_DIGIT_REMAINDER_10 = 'X';
  * isValidIssn('0268-540x'); // false (uppercase X required)
  * isValidIssn('03178471'); // false (hyphen required)
  * isValidIssn('ISSN 0317-8471'); // false (prefix is not removed)
- * isValidIssn(' 0317-8471 '); // false (no trimming)
+ * isValidIssn(' 0317-8471 '); // true (surrounding whitespace is trimmed)
  * isValidIssn('0317–8471'); // false (Unicode separator)
  * isValidIssn('０317-8471'); // false (non-ASCII digit)
  * isValidIssn(''); // false
  * ```
  */
 export function isValidIssn(issn: string): boolean {
-    if (!ISSN_REGEX.test(issn)) {
+    const normalizedIssn = normalizeString(issn);
+    if (normalizedIssn === null) {
         return false;
     }
 
-    const digits = issn.replace(ISSN_SPLITTER, '');
+    if (!ISSN_REGEX.test(normalizedIssn)) {
+        return false;
+    }
+
+    const digits = normalizedIssn.replace(ISSN_SPLITTER, '');
     const checkDigit = digits[digits.length - 1];
 
     let sum = 0;
