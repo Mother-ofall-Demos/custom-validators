@@ -148,15 +148,7 @@ describe('isValidCardExpiry', () => {
         { name: 'an ISO week date', value: '2030-W44-5' },
         { name: 'an ISO ordinal date', value: '2030-305' },
         { name: 'a named month', value: 'Nov 2030' },
-        { name: 'a leading space', value: ' 11/30' },
-        { name: 'a trailing space', value: '11/30 ' },
         { name: 'an internal space', value: '11 /30' },
-        { name: 'a leading tab', value: '\t11/30' },
-        { name: 'a trailing newline after MM/YY', value: '11/30\n' },
-        { name: 'a trailing newline after an ISO date', value: '2030-11-01\n' },
-        { name: 'a trailing carriage return', value: '11/30\r' },
-        { name: 'a nonbreaking space', value: '\u00a011/30' },
-        { name: 'a byte-order mark', value: '\ufeff11/30' },
         { name: 'a null character', value: '11/30\u0000' },
         { name: 'a Unicode slash', value: '11\u221530' },
         { name: 'a Unicode dash', value: '2030\u201311' },
@@ -267,5 +259,77 @@ describe('isValidCardExpiry', () => {
         expectTypeOf(publicIsValidCardExpiry).toEqualTypeOf<typeof isValidCardExpiry>();
         expect(publicIsValidCardExpiry('11/30', '2030-11-30')).toBe(true);
         expect(publicIsValidCardExpiry('11/30', '2030-12-01')).toBe(false);
+    });
+});
+
+describe('isValidCardExpiry input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from expiry',
+        (whitespace) => {
+            const value = '11/2030';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidCardExpiry(candidate, '2030-11-01')).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['11/2030'],
+        new String('11/2030'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string expiry (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidCardExpiry, undefined, [value, '2030-11-01'])).toBe(false);
+    });
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from referenceDate',
+        (whitespace) => {
+            const value = '2030-11-01';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidCardExpiry('11/2030', candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['2030-11-01'],
+        new String('2030-11-01'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string referenceDate (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidCardExpiry, undefined, ['11/2030', value])).toBe(false);
     });
 });
