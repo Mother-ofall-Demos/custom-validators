@@ -46,10 +46,6 @@ describe('isValidCidr', () => {
         '\t',
         '\n',
         ' 24',
-        '24 ',
-        '24\n',
-        '24\r\n',
-        '24\u2028',
         '\u00a024',
         '2 4',
         '-1',
@@ -91,8 +87,6 @@ describe('isValidCidr', () => {
         '2001::db8::1/64',
         '::ffff:192.0.02.1/96',
         'fe80::1%/64',
-        ' ::1/64',
-        '::1 /64',
         '[::1]/128',
         '[::1]:443/128',
         '192.0.2.1:80/24',
@@ -111,19 +105,6 @@ describe('isValidCidr', () => {
         expect(isValidCidr(cidr)).toBe(true);
     });
 
-    it.each([
-        { name: 'null', value: null },
-        { name: 'undefined', value: undefined },
-        { name: 'a number', value: 1234 },
-        { name: 'a bigint', value: 1234n },
-        { name: 'a boolean', value: true },
-        { name: 'a symbol', value: Symbol('cidr') },
-        { name: 'an object', value: {} },
-        { name: 'an array', value: [] },
-    ])('throws TypeError when $name lacks a callable split method at runtime', ({ value }) => {
-        expect(() => Reflect.apply(isValidCidr, undefined, [value])).toThrow(TypeError);
-    });
-
     it.each([{ split: () => [undefined, '24'] }, { split: () => ['192.0.2.1', undefined] }])(
         "rejects non-string parts returned by a runtime input's split method",
         (value) => {
@@ -133,5 +114,43 @@ describe('isValidCidr', () => {
 
     it('accepts a string and returns a plain boolean', () => {
         expectTypeOf(isValidCidr).toEqualTypeOf<(cidr: string) => boolean>();
+    });
+});
+
+describe('isValidCidr input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from cidr',
+        (whitespace) => {
+            const value = '192.0.2.0/24';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidCidr(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['192.0.2.0/24'],
+        new String('192.0.2.0/24'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string cidr (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidCidr, undefined, [value])).toBe(false);
     });
 });
