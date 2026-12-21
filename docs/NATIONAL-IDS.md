@@ -20,15 +20,17 @@ possible source or historical scheme has been exhausted.
 
 ## Input and validation contract
 
-- Country codes must be exact uppercase assigned ISO alpha-2 codes. Unknown codes, `XK`,
+- Both the value and country code are trimmed using ECMAScript `String.prototype.trim()`.
+  Country codes must then be exact uppercase assigned ISO alpha-2 codes. Unknown codes, `XK`,
   unsupported countries and non-string runtime inputs are rejected without throwing.
-- Values must match a documented profile exactly. There is no global trimming, case folding,
+- Trimmed values must match a documented profile exactly. There is no global case folding,
   punctuation removal or Unicode digit conversion. Only explicitly allowed positional
   separators are accepted; country helpers remove those separators after the format check.
 - Digits are ASCII. Native Greek characters are permitted in the Greek profiles and native
   Mongolian Cyrillic characters in the Mongolian profile. Case variants are accepted only
   where listed, such as Zimbabwe's letter and Sri Lanka's V/X suffix. Unicode lookalikes are
-  never silently converted. A trailing newline is rejected, including after a regex `$` match.
+  never silently converted. Surrounding newlines are trimmed; interior whitespace is accepted
+  only where a profile explicitly permits it.
 - Format-only validation is used for documented formats whose complete checksum or allocation
   rules were not verified. It can accept an incorrect check digit when that control is outside
   the implemented profile. See each profile's scope before interpreting a result.

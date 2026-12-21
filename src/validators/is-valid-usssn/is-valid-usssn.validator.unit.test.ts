@@ -221,26 +221,6 @@ describe('isValidUsSsn', () => {
         expect(ssn).toBe(' \t\n\u00a0001-01-0001\ufeff\r ');
     });
 
-    it.each<{ name: string; value: unknown }>([
-        { name: 'null', value: null },
-        { name: 'undefined', value: undefined },
-        {
-            name: 'a format-matching object without required string methods',
-            value: { length: 11, toString: () => '001-01-0001' },
-        },
-        { name: 'a number', value: 1010001 },
-        { name: 'NaN', value: NaN },
-        { name: 'a bigint', value: 1010001n },
-        { name: 'a boolean', value: false },
-        { name: 'a symbol', value: Symbol('001-01-0001') },
-        { name: 'a plain object', value: {} },
-        { name: 'an empty array', value: [] },
-        { name: 'an eleven-element array', value: Array.from('001-01-0001') },
-        { name: 'a non-callable trim property', value: { trim: '001-01-0001' } },
-    ])('throws TypeError for $name supplied at runtime', ({ value }) => {
-        expect(() => Reflect.apply(isValidUsSsn, undefined, [value])).toThrow(TypeError);
-    });
-
     it('accepts a string and returns a plain boolean', () => {
         expectTypeOf(isValidUsSsn).toEqualTypeOf<(ssn: string) => boolean>();
     });
@@ -252,5 +232,43 @@ describe('isValidUsSsn', () => {
         expect(publicIsValidUsSsn('\t001-01-0001\n')).toBe(true);
         expect(publicIsValidUsSsn('001- 01-0001')).toBe(false);
         expect(publicIsValidUsSsn('001-00-0001')).toBe(false);
+    });
+});
+
+describe('isValidUsSsn input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from ssn',
+        (whitespace) => {
+            const value = '001-01-0001';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidUsSsn(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['001-01-0001'],
+        new String('001-01-0001'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string ssn (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidUsSsn, undefined, [value])).toBe(false);
     });
 });

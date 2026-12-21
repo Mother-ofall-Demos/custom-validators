@@ -1,5 +1,6 @@
 import type { DateInstant } from '../../types/date-instant.type.ts';
 import { isValidIsoDate } from '../../validators/is-valid-iso-date/is-valid-iso-date.validator.ts';
+import { normalizeString } from '../normalize-string/normalize-string.utility.ts';
 
 const MILLISECONDS_PER_MINUTE = 60_000;
 
@@ -14,7 +15,8 @@ const MILLISECONDS_PER_MINUTE = 60_000;
  * The first three fractional-second digits become milliseconds. Later digits are kept
  * as an ASCII digit string, without rounding, conversion or a length cap. Trailing
  * zeros are not removed; compareDateInstants treats them as insignificant. Inputs are
- * not trimmed, normalized, coerced or mutated.
+ * trimmed with String.prototype.trim() before parsing. No other normalization,
+ * coercion or mutation occurs.
  *
  * @param value - Valid Date, or a complete isValidIsoDate date or zoned timestamp string.
  * @returns The epoch milliseconds and remaining fractional digits, or `null` for invalid
@@ -35,36 +37,38 @@ export function dateToInstant(value: unknown): DateInstant | null {
         return Number.isNaN(milliseconds) ? null : [milliseconds, ''];
     }
 
-    if (typeof value !== 'string' || !isValidIsoDate(value)) {
+    const normalizedValue = normalizeString(value);
+    if (normalizedValue === null || !isValidIsoDate(normalizedValue)) {
         return null;
     }
 
     // setUTCFullYear keeps two-digit years literal, unlike Date.UTC's 1900-based mapping.
     const date = new Date(0);
     date.setUTCFullYear(
-        Number(value.slice(0, 4)),
-        Number(value.slice(5, 7)) - 1,
-        Number(value.slice(8, 10))
+        Number(normalizedValue.slice(0, 4)),
+        Number(normalizedValue.slice(5, 7)) - 1,
+        Number(normalizedValue.slice(8, 10))
     );
 
-    if (value.length === 10) {
+    if (normalizedValue.length === 10) {
         return [date.getTime(), ''];
     }
 
     // isValidIsoDate fixes THH:mm:ss at indexes 10-18, then an optional `.digits`
     // fraction and either a one-character `Z` or a six-character `±HH:mm` offset.
-    const zoneLength = value.endsWith('Z') || value.endsWith('z') ? 1 : 6;
-    const fraction = value.slice(19, value.length - zoneLength).slice(1);
-    const offsetSign = value.charAt(value.length - 6) === '-' ? -1 : 1;
+    const zoneLength = normalizedValue.endsWith('Z') || normalizedValue.endsWith('z') ? 1 : 6;
+    const fraction = normalizedValue.slice(19, normalizedValue.length - zoneLength).slice(1);
+    const offsetSign = normalizedValue.charAt(normalizedValue.length - 6) === '-' ? -1 : 1;
     const offsetMinutes =
         zoneLength === 1
             ? 0
-            : offsetSign * (Number(value.slice(-5, -3)) * 60 + Number(value.slice(-2)));
+            : offsetSign *
+              (Number(normalizedValue.slice(-5, -3)) * 60 + Number(normalizedValue.slice(-2)));
 
     date.setUTCHours(
-        Number(value.slice(11, 13)),
-        Number(value.slice(14, 16)),
-        Number(value.slice(17, 19)),
+        Number(normalizedValue.slice(11, 13)),
+        Number(normalizedValue.slice(14, 16)),
+        Number(normalizedValue.slice(17, 19)),
         Number(fraction.slice(0, 3).padEnd(3, '0'))
     );
 

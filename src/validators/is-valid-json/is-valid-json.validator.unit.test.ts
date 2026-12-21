@@ -98,9 +98,6 @@ describe('isValidJson', () => {
         { name: 'a numeric separator', json: '1_000' },
         { name: 'an Arabic-Indic digit', json: '١' },
         { name: 'a fullwidth digit', json: '１' },
-        { name: 'a leading byte order mark', json: '﻿{}' },
-        { name: 'a leading nonbreaking space', json: ' {}' },
-        { name: 'a trailing line separator', json: '{} ' },
     ])('rejects $name', ({ json }) => {
         expect(isValidJson(json)).toBe(false);
     });
@@ -142,15 +139,26 @@ describe('isValidJson', () => {
         expect(isValidJson(json)).toBe(true);
     });
 
-    it('permits exactly space, tab, line feed and carriage return around tokens', () => {
+    it('trims ECMAScript whitespace around text and permits only JSON whitespace inside', () => {
         for (let codeUnit = 0; codeUnit <= 0xffff; codeUnit++) {
             const character = String.fromCharCode(codeUnit);
             const expected = isJsonWhitespaceCodeUnit(codeUnit);
             const label = `U+${codeUnit.toString(16).padStart(4, '0')}`;
 
             // A literal is used because characters such as - or 0 would extend a number.
-            for (const json of [`${character}null`, `null${character}`, `[${character}null]`]) {
-                if (isValidJson(json) !== expected) {
+            const outerWhitespace =
+                expected ||
+                [
+                    0x0b, 0x0c, 0x00a0, 0x1680, 0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005,
+                    0x2006, 0x2007, 0x2008, 0x2009, 0x200a, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000,
+                    0xfeff,
+                ].includes(codeUnit);
+            for (const [json, accepted] of [
+                [`${character}null`, outerWhitespace],
+                [`null${character}`, outerWhitespace],
+                [`[${character}null]`, expected],
+            ] as const) {
+                if (isValidJson(json) !== accepted) {
                     expect.fail(`${label} in ${JSON.stringify(json)}`);
                 }
             }
@@ -262,5 +270,43 @@ describe('isValidJson', () => {
         expectTypeOf(publicIsValidJson).toEqualTypeOf<(value: string) => boolean>();
         expect(publicIsValidJson('{"a":[1,2]}')).toBe(true);
         expect(publicIsValidJson('{a:[1,2]}')).toBe(false);
+    });
+});
+
+describe('isValidJson input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from value',
+        (whitespace) => {
+            const value = '{"name": "Alice", "tags": ["admin"]}';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidJson(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['{"name": "Alice", "tags": ["admin"]}'],
+        new String('{"name": "Alice", "tags": ["admin"]}'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string value (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidJson, undefined, [value])).toBe(false);
     });
 });

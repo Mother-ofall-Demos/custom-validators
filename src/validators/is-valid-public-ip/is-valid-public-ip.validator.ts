@@ -1,3 +1,4 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import {
     NON_PUBLIC_IPV4_RANGES,
     NON_PUBLIC_IPV6_RANGES,
@@ -9,28 +10,22 @@ import { ipAddressToInteger } from '../../utilities/ip-address-to-integer/ip-add
 /**
  * Checks a bare IP literal against the bundled public-unicast address policy.
  *
- * IPv4 excludes every IANA special-purpose block plus multicast and reserved
- * space. IPv6 requires a bundled IANA allocation to a regional registry and
- * excludes its special-purpose subranges. Special-purpose addresses are excluded
- * even when marked globally reachable by IANA. The offline snapshot was reviewed
- * on 2026-11-29; future registry changes require a library update.
+ * Trims the literal and uses the offline IANA snapshot in public-ip-ranges.enum.ts. IPv4
+ * excludes all special-purpose parent blocks, multicast and reserved space. IPv6 requires a
+ * bundled regional-registry allocation and excludes special-purpose subranges, even when marked
+ * globally reachable. IPv4-mapped IPv6 follows the embedded IPv4 value; other transition forms
+ * do not. Syntax follows strict ipAddressToInteger rules, without zones or wrappers. Passing
+ * establishes the bundled prefix policy without individual assignment, current routing or
+ * reachability checks.
  *
- * IPv4-mapped IPv6 is classified by its embedded IPv4 value in dotted or
- * hexadecimal notation, matching isValidPrivateIp's representation policy.
- * Other transition and translation prefixes do not inherit an IPv4 classification.
- * This is not the inverse of isValidPrivateIp: both reject many special addresses.
- *
- * IPv4 requires four ASCII decimal octets from 0 to 255 without leading zeros.
- * IPv6 accepts full, compressed and mixed forms in either hexadecimal case.
- * No trimming, Unicode normalization, runtime coercion or input mutation occurs.
- * Brackets, URLs, ports, CIDR suffixes and zone identifiers are unsupported.
- *
- * Passing establishes the implemented syntax and prefix policy, not individual
- * assignment, current BGP routing, reachability, ownership or access safety.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param ip - Bare IPv4 or IPv6 address string without a zone identifier.
- * @returns True for valid syntax allowed by the bundled policy; otherwise, false,
- * including malformed strings and non-string runtime inputs.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -49,7 +44,12 @@ import { ipAddressToInteger } from '../../utilities/ip-address-to-integer/ip-add
  * ```
  */
 export function isValidPublicIp(ip: string): boolean {
-    const parsed = ipAddressToInteger(ip);
+    const normalizedIp = normalizeString(ip);
+    if (normalizedIp === null) {
+        return false;
+    }
+
+    const parsed = ipAddressToInteger(normalizedIp);
     if (parsed === undefined) {
         return false;
     }

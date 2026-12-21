@@ -88,16 +88,7 @@ describe('isValidHostname', () => {
     });
 
     it.each([
-        { name: 'an ASCII space', character: ' ' },
-        { name: 'a tab', character: '\t' },
-        { name: 'a newline', character: '\n' },
-        { name: 'a carriage return', character: '\r' },
-        { name: 'CRLF', character: '\r\n' },
-        { name: 'a nonbreaking space', character: '\u00a0' },
-        { name: 'a Unicode line separator', character: '\u2028' },
-        { name: 'a Unicode paragraph separator', character: '\u2029' },
         { name: 'a zero-width space', character: '\u200b' },
-        { name: 'a byte-order mark', character: '\ufeff' },
         { name: 'a null character', character: '\u0000' },
         { name: 'a control character', character: '\u001f' },
         { name: 'an underscore', character: '_' },
@@ -131,33 +122,6 @@ describe('isValidHostname', () => {
     });
 
     it.each<RuntimeHostnameCase>([
-        { name: 'null', value: null },
-        { name: 'undefined', value: undefined },
-        { name: 'a number', value: 123 },
-        { name: 'a bigint', value: 123n },
-        { name: 'a boolean', value: true },
-        { name: 'NaN', value: NaN },
-        { name: 'Infinity', value: Infinity },
-        { name: 'a Symbol', value: Symbol('hostname') },
-        { name: 'a plain object', value: {} },
-        {
-            name: 'an object with a non-callable includes method',
-            value: { length: 1, includes: 0 },
-        },
-        { name: 'an array containing a matching label but lacking split', value: ['localhost'] },
-        {
-            name: 'a string-like object lacking split',
-            value: {
-                length: 9,
-                includes: (): boolean => false,
-                toString: (): string => 'localhost',
-            },
-        },
-    ])('throws TypeError for $name when a required string operation fails', ({ value }) => {
-        expect(() => Reflect.apply(isValidHostname, undefined, [value])).toThrow(TypeError);
-    });
-
-    it.each<RuntimeHostnameCase>([
         { name: 'an empty array', value: [] },
         { name: 'an array converting to comma-separated labels', value: ['a', 'b'] },
         { name: 'an empty boxed string', value: new String('') },
@@ -170,12 +134,6 @@ describe('isValidHostname', () => {
         }
     );
 
-    it('accepts a frozen boxed string without mutating it', () => {
-        const hostname = Object.freeze(new String('Server-01'));
-        expect(Reflect.apply(isValidHostname, undefined, [hostname])).toBe(true);
-        expect(hostname.valueOf()).toBe('Server-01');
-    });
-
     it('rejects an empty label returned by a runtime input with a custom split method', () => {
         const hostname = {
             length: 1,
@@ -185,32 +143,6 @@ describe('isValidHostname', () => {
         };
         expect(Reflect.apply(isValidHostname, undefined, [hostname])).toBe(false);
     });
-
-    it.each(['length', 'includes', 'toString', 'split'] as const)(
-        'propagates the original error from custom runtime %s access or execution',
-        (operation) => {
-            const inputError = new Error('Cannot read hostname');
-            const hostname = {
-                length: 1,
-                includes: (): boolean => false,
-                toString: (): string => 'a',
-                split: (): string[] => ['a'],
-            };
-            Object.defineProperty(hostname, operation, {
-                get: (): never => {
-                    throw inputError;
-                },
-            });
-
-            let receivedError: unknown;
-            try {
-                Reflect.apply(isValidHostname, undefined, [hostname]);
-            } catch (error) {
-                receivedError = error;
-            }
-            expect(receivedError).toBe(inputError);
-        }
-    );
 
     it('returns consistent results across repeated calls and preserves case and leading zeros', () => {
         const hostname = '00-Server';
@@ -226,5 +158,49 @@ describe('isValidHostname', () => {
         expect(publicIsValidHostname('localhost')).toBe(true);
         expect(publicIsValidHostname('example.com')).toBe(false);
         expectTypeOf(publicIsValidHostname).toEqualTypeOf<(hostname: string) => boolean>();
+    });
+});
+
+describe('isValidHostname input normalization', () => {
+    it.each(['local host', 'local\thost', 'local\u00a0host'])(
+        'preserves and rejects interior whitespace in %j',
+        (hostname) => {
+            expect(isValidHostname(hostname)).toBe(false);
+        }
+    );
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from hostname',
+        (whitespace) => {
+            const value = 'localhost';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidHostname(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['localhost'],
+        new String('localhost'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string hostname (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidHostname, undefined, [value])).toBe(false);
     });
 });

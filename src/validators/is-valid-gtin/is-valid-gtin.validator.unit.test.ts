@@ -3,7 +3,6 @@ import { isValidGtin as publicIsValidGtin } from '../../../index.ts';
 import { isValidGtin } from './is-valid-gtin.validator.ts';
 
 type RuntimeGtinCase = { name: string; value: unknown };
-type ThrowingGtinCase = { name: string; createInput: (error: Error) => unknown };
 
 const GTIN_LENGTHS = [8, 12, 13, 14] as const;
 const REPRESENTATIVE_GTINS = [
@@ -189,34 +188,6 @@ describe('isValidGtin', () => {
     });
 
     it.each<RuntimeGtinCase>([
-        { name: 'null', value: null },
-        { name: 'undefined', value: undefined },
-        { name: 'a number', value: 96385074 },
-        { name: 'NaN', value: NaN },
-        { name: 'a bigint', value: 96385074n },
-        { name: 'a boolean', value: true },
-        { name: 'a Symbol', value: Symbol('gtin') },
-        { name: 'an empty array', value: [] },
-        { name: 'a single-element array', value: ['96385074'] },
-        { name: 'a plain object', value: {} },
-        { name: 'a string-like object without replace', value: { toString: () => '96385074' } },
-        { name: 'a non-callable replace method', value: { replace: '' } },
-    ])('throws TypeError for $name without a callable replace operation', ({ value }) => {
-        expect(() => Reflect.apply(isValidGtin, undefined, [value])).toThrow(TypeError);
-    });
-
-    it.each<RuntimeGtinCase>([
-        { name: 'a boxed string', value: new String('GTIN: 9638-5074') },
-        { name: 'a custom replacement returning GTIN-8', value: { replace: () => '96385074' } },
-        {
-            name: 'a custom replacement returning GTIN-14',
-            value: { replace: () => '10012345678902' },
-        },
-    ])('can accept $name when replacement produces a valid GTIN string', ({ value }) => {
-        expect(Reflect.apply(isValidGtin, undefined, [value])).toBe(true);
-    });
-
-    it.each<RuntimeGtinCase>([
         { name: 'an empty replacement', value: { replace: () => '' } },
         {
             name: 'a number replacement without a supported length',
@@ -234,99 +205,6 @@ describe('isValidGtin', () => {
         expect(Reflect.apply(isValidGtin, undefined, [value])).toBe(false);
     });
 
-    it.each<RuntimeGtinCase>([
-        { name: 'a null replacement', value: { replace: () => null } },
-        { name: 'a replacement without split', value: { replace: () => ({ length: 8 }) } },
-        {
-            name: 'a null split result',
-            value: { replace: () => ({ length: 8, split: () => null }) },
-        },
-        {
-            name: 'a split result without map',
-            value: { replace: () => ({ length: 8, split: () => ({}) }) },
-        },
-        {
-            name: 'a Symbol digit value',
-            value: { replace: () => ({ length: 8, split: () => [Symbol('digit')] }) },
-        },
-        {
-            name: 'an unconvertible digit value',
-            value: { replace: () => ({ length: 8, split: () => [Object.create(null)] }) },
-        },
-    ])('throws TypeError for $name when intermediate operations fail', ({ value }) => {
-        expect(() => Reflect.apply(isValidGtin, undefined, [value])).toThrow(TypeError);
-    });
-
-    it.each<ThrowingGtinCase>([
-        {
-            name: 'replace property access',
-            createInput: (error) => ({
-                get replace() {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'a replace call',
-            createInput: (error) => ({
-                replace: () => {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'replacement length access',
-            createInput: (error) => ({
-                replace: () => ({
-                    get length() {
-                        throw error;
-                    },
-                }),
-            }),
-        },
-        {
-            name: 'a split call',
-            createInput: (error) => ({
-                replace: () => ({
-                    length: 8,
-                    split: () => {
-                        throw error;
-                    },
-                }),
-            }),
-        },
-        {
-            name: 'numeric digit conversion',
-            createInput: (error) => ({
-                replace: () => ({
-                    length: 8,
-                    split: () => [
-                        {
-                            [Symbol.toPrimitive]: () => {
-                                throw error;
-                            },
-                        },
-                    ],
-                }),
-            }),
-        },
-    ])('propagates the original error from $name', ({ createInput }) => {
-        const inputError = new Error('Cannot process GTIN');
-        let receivedError: unknown;
-        try {
-            Reflect.apply(isValidGtin, undefined, [createInput(inputError)]);
-        } catch (error) {
-            receivedError = error;
-        }
-        expect(receivedError).toBe(inputError);
-    });
-
-    it('leaves a frozen boxed string unchanged when removing formatting', () => {
-        const value = Object.freeze(new String('GTIN: 9638-5074'));
-        expect(Reflect.apply(isValidGtin, undefined, [value])).toBe(true);
-        expect(value.valueOf()).toBe('GTIN: 9638-5074');
-    });
-
     it('removes all non-digit characters consistently across repeated calls', () => {
         for (let call = 0; call < 3; call++) {
             expect(isValidGtin('abc9638-5074xyz')).toBe(true);
@@ -342,5 +220,43 @@ describe('isValidGtin', () => {
         expect(publicIsValidGtin('96385075')).toBe(false);
         expectTypeOf(publicIsValidGtin).toEqualTypeOf<(gtin: string) => boolean>();
         expectTypeOf(isValidGtin('96385074')).toEqualTypeOf<boolean>();
+    });
+});
+
+describe('isValidGtin input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from gtin',
+        (whitespace) => {
+            const value = '96385074';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidGtin(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['96385074'],
+        new String('96385074'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string gtin (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidGtin, undefined, [value])).toBe(false);
     });
 });

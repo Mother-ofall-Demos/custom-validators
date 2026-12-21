@@ -81,11 +81,6 @@ describe('isValidEan8', () => {
         '9780306406157',
         '9638-5074',
         '9638 5074',
-        ' 96385074',
-        '96385074 ',
-        '96385074\n',
-        '96385074\r\n',
-        '\t96385074',
         'EAN:96385074',
         '９６３８５０７４',
         '٩٦٣٨٥٠٧٤',
@@ -160,5 +155,43 @@ describe('isValidEan8', () => {
         expect(publicIsValidEan8('96385074')).toBe(true);
         expect(publicIsValidEan8('96385075')).toBe(false);
         expectTypeOf(publicIsValidEan8).toEqualTypeOf<(ean: string) => boolean>();
+    });
+});
+
+describe('isValidEan8 input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from ean',
+        (whitespace) => {
+            const value = '96385074';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidEan8(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['96385074'],
+        new String('96385074'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string ean (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidEan8, undefined, [value])).toBe(false);
     });
 });

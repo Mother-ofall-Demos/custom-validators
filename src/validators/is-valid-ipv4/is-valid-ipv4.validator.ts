@@ -1,3 +1,5 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
+
 const IP_SPLIT_CHAR = '.';
 const TOTAL_IP_PARTS = 4;
 const MAX_IP_PART_VALUE = 255;
@@ -6,25 +8,21 @@ const MIN_IP_PART_VALUE = 0;
 /**
  * Checks the implemented numeric-range rules for four IPv4-style address parts.
  *
- * Splits the string at ASCII periods and requires exactly four nonblank parts.
- * Each part is converted with JavaScript's Number() and must have a value from
- * 0 to 255 inclusive. Empty or whitespace-only parts are rejected.
+ * Trims the whole address, then checks exactly four nonblank dot-separated parts using the
+ * existing Number() conversion and inclusive range 0–255. Parts can retain leading zeros,
+ * surrounding whitespace, signs, numeric-base prefixes and exponent notation. Values need not be
+ * integers after conversion; prior rounding or underflow is not repaired. This permissive
+ * profile is broader than canonical dotted decimal and is not shared by strict private/public IP
+ * checks or embedded IPv4 tails. Does not check assignment or reachability.
  *
- * Number() accepts leading zeros, surrounding JavaScript whitespace (including
- * Unicode whitespace), signs, hexadecimal/binary/octal prefixes, and exponent
- * notation. Those forms can pass when their converted values are in range.
- * Integer values and decimal-only syntax are not required, so fractional values
- * expressed in exponent notation can pass. Values follow JavaScript floating-point
- * conversion; the original string is unchanged. Non-ASCII digits are not converted.
- *
- * This is not strict IPv4 syntax validation. Network assignment and reachability
- * are not checked. Input must be a string; runtime type validation is not performed.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param ip - Address string to split into four dot-separated numeric parts.
- * @returns `true` if exactly four nonblank parts convert to numbers in the range
- * 0 to 255 inclusive; otherwise, `false`.
- * @throws {TypeError} If a non-string input lacks the required split method,
- * such as null, undefined, or a number.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -43,7 +41,12 @@ const MIN_IP_PART_VALUE = 0;
  * ```
  */
 export function isValidIPv4(ip: string): boolean {
-    const ipParts = ip.split(IP_SPLIT_CHAR);
+    const normalizedIp = normalizeString(ip);
+    if (normalizedIp === null) {
+        return false;
+    }
+
+    const ipParts = normalizedIp.split(IP_SPLIT_CHAR);
     if (ipParts.length !== TOTAL_IP_PARTS) {
         return false;
     }

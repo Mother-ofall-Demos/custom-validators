@@ -200,7 +200,6 @@ describe('isValidDateRange', () => {
         { name: 'a leap second', value: '2016-12-31T23:59:60Z' },
         { name: 'a basic-format date', value: '20240315' },
         { name: 'a locale date', value: '03/15/2024' },
-        { name: 'surrounding whitespace', value: ' 2024-03-15 ' },
         { name: 'Unicode digits', value: '２０２４-03-15' },
         { name: 'an empty string', value: '' },
         { name: 'an epoch number', value: Date.UTC(2024, 2, 15) },
@@ -223,32 +222,6 @@ describe('isValidDateRange', () => {
             ])
         ).toBe(false);
     });
-
-    it.each(['min', 'max'])(
-        'rejects malformed runtime %s bounds instead of ignoring them',
-        (key) => {
-            for (const bound of [
-                null,
-                '',
-                '2024-02-30',
-                '2024-03-01T00:00:00',
-                ' 2024-03-01',
-                new Date(NaN),
-                Date.UTC(2024, 2, 1),
-                0,
-                false,
-                1n,
-                Symbol(key),
-                {},
-                [],
-                new String('2024-03-01'),
-            ]) {
-                expect(
-                    Reflect.apply(isValidDateRange, undefined, ['2024-03-15', { [key]: bound }])
-                ).toBe(false);
-            }
-        }
-    );
 
     it.each(['minInclusive', 'maxInclusive'])(
         'rejects malformed runtime %s flags even without bounds',
@@ -357,5 +330,54 @@ describe('isValidDateRange', () => {
             readonly minInclusive?: boolean;
             readonly maxInclusive?: boolean;
         }>();
+    });
+});
+
+describe('isValidDateRange input normalization', () => {
+    it('trims both bounds before exact fractional comparison without mutating options', () => {
+        const options = Object.freeze({
+            min: '\t2024-02-29T12:30:45.1234567+05:30\u00a0',
+            max: '\ufeff2024-02-29T07:00:45.1234568Z\n',
+            maxInclusive: false,
+        });
+        expect(isValidDateRange(' 2024-02-29T07:00:45.1234567Z ', options)).toBe(true);
+        expect(isValidDateRange(' 2024-02-29T07:00:45.1234568Z ', options)).toBe(false);
+        expect(options.min).toBe('\t2024-02-29T12:30:45.1234567+05:30\u00a0');
+        expect(options.max).toBe('\ufeff2024-02-29T07:00:45.1234568Z\n');
+    });
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from value',
+        (whitespace) => {
+            const value = '2024-02-29';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidDateRange(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['2024-02-29'],
+        new String('2024-02-29'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string value (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidDateRange, undefined, [value])).toBe(false);
     });
 });

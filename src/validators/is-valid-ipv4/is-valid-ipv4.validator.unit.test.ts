@@ -175,24 +175,45 @@ describe('isValidIPv4', () => {
         expect(ip).toBe(' 001 .002.003.004 ');
     });
 
-    it.each([
-        { name: 'null', value: null },
-        { name: 'undefined', value: undefined },
-        { name: 'a number', value: 1234 },
-        { name: 'a bigint', value: 1234n },
-        { name: 'a boolean', value: true },
-        { name: 'NaN', value: NaN },
-        { name: 'Infinity', value: Infinity },
-        { name: 'a symbol', value: Symbol('ip') },
-        { name: 'a plain object', value: {} },
-        { name: 'an empty array', value: [] },
-        { name: 'an array with four parts', value: ['192', '168', '1', '1'] },
-        { name: 'an object with a non-callable split property', value: { split: '.' } },
-    ])('throws TypeError for $name supplied at runtime', ({ value }) => {
-        expect(() => Reflect.apply(isValidIPv4, undefined, [value])).toThrow(TypeError);
-    });
-
     it('accepts a string and returns a plain boolean', () => {
         expectTypeOf(isValidIPv4).toEqualTypeOf<(ip: string) => boolean>();
+    });
+});
+
+describe('isValidIPv4 input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from ip',
+        (whitespace) => {
+            const value = '192.168.1.1';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidIPv4(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['192.168.1.1'],
+        new String('192.168.1.1'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string ip (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidIPv4, undefined, [value])).toBe(false);
     });
 });

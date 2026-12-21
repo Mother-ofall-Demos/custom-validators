@@ -9,13 +9,35 @@ TypeScript declarations are included, and type-only exports have no runtime valu
 Use the [public export index](#public-exports) to find functions and constants, and the
 [public type index](#public-types) to find every exported option and derived type.
 Signatures describe TypeScript inputs; each section separately records runtime input handling.
-A passing format or checksum check does not establish issuance, ownership, identity,
-registration, reachability or authenticity.
+A passing result means only that the documented checks passed. Syntax and checksum checks do not
+establish real-world existence, issuance, ownership, identity, registration, reachability or
+authenticity, and do not verify digital signatures. In particular, [`isValidJwt`](#isvalidjwt)
+checks token format without verifying its signature or claims.
 
 Runtime constant objects, registries, and types derived from those objects are defined together
 in `src/enums/*.enum.ts`. Independent type aliases and interfaces are defined in
 `src/types/*.type.ts`. Executable helpers live in
 `src/utilities/`. Public imports continue to use the package entry point.
+
+## Shared input normalization
+
+String-valued validators trim leading and trailing ECMAScript whitespace with
+`String.prototype.trim()`, including tabs, line terminators, nonbreaking spaces and byte-order
+marks. This includes identifier country/jurisdiction codes, card-expiry reference strings and
+all date-range bounds. Empty strings retain each validator's format rule: for example, base64
+accepts the empty encoding, while identifiers reject empty input. Date validators also accept
+valid Date instances. Unsupported runtime types are rejected without coercion, including boxed
+strings and objects with string-like methods.
+
+`meetsPasswordPolicy`, `isUnicodeNormalized` and `hasConfusableCharacters` assess exact content
+and do not trim. Numeric validators retain their documented numeric contracts. Configuration tokens such
+as units, normalization forms, option values and symbol lists remain exact. Case folding,
+separator handling and Unicode conversion remain format-specific; no global interior
+whitespace removal, case folding, Unicode normalization, transliteration or decoding occurs.
+
+These rules change acceptance of padded values and replace legacy coercion or non-string
+exceptions with rejection. Validators return results rather than normalized values. Consumers
+that store, compare, decode or verify input must apply the same trimming explicitly.
 
 ## Public exports
 
@@ -591,6 +613,15 @@ isValidPercentage(10, openRange); // false
 function isValidLuhn(input: string): boolean;
 ```
 
+Delegates to the shared decimal luhnChecksum after trimming. Requires nonempty ASCII digits of
+any length, including the final control digit; zero and all-zero strings pass. Leading zeros and
+arbitrary lengths are supported without whole-number conversion. Interior whitespace, separators
+and Unicode digits fail. Checks mathematical consistency without identifier-specific structure
+or issuance checks; generalized alphabet utilities remain internal.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 A public decimal Luhn checksum primitive that delegates to the existing
 [`luhnChecksum`](#luhnchecksum-and-luhncheckdigit) utility with its default decimal alphabet.
 
@@ -606,12 +637,6 @@ There is no fixed digit count, minimum payload size or prefix requirement. A sin
 and all-zero strings pass the mathematical check. Leading zeros and the original input are
 preserved. The algorithm works per digit without whole-number conversion, so the input is
 not limited to safe-integer precision and has no imposed length cap.
-
-**Returns:** a plain boolean: `true` for a nonempty ASCII digit string with a valid decimal
-Luhn checksum; otherwise, `false`, including empty strings, unsupported characters and
-non-string runtime inputs. No whitespace is trimmed, separators removed, Unicode digits
-converted or runtime inputs coerced. Generalized alphabet parameters are not exposed by this
-function. No exceptions are intentionally thrown for invalid input.
 
 This primitive checks mathematical consistency only. Identifier-specific structure, issuance,
 ownership and usability are outside its scope. The underlying numeric utilities remain internal
@@ -644,6 +669,15 @@ isValidLuhn(''); // false
 function isValidMod97(input: string): boolean;
 ```
 
+Validates nonempty ASCII digits after trimming before delegating to mod97 and requiring
+remainder one. Zero and multiples of 97 fail. Leading zeros, arbitrary lengths and values beyond
+safe-integer precision are supported without whole-number conversion. Interior whitespace,
+separators, letters, rearrangement and Unicode conversion are unsupported. Callers prepare their
+scheme's decimal sequence; passing establishes only mathematical consistency.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 A public checksum primitive that delegates to the existing [`mod97`](#mod97) utility after
 validating the input. The passing condition is **remainder 1**, matching the library's IBAN
 and LEI checks. Values divisible by 97, including zero, return `false`.
@@ -655,18 +689,6 @@ and LEI checks. Values divisible by 97, including zero, return `false`.
 There is no identifier length or check-digit width requirement. A single `1` passes, and
 leading zeros are preserved. The utility processes digit chunks without whole-number
 conversion, so the input has no safe-integer bound or imposed length cap.
-
-The caller supplies the decimal sequence in the order required by their scheme. No identifier
-rearrangement, letter conversion, whitespace trimming, separator removal or Unicode
-normalization is performed. Complete identifiers containing letters must be prepared by their
-scheme-specific validator. The original input is unchanged.
-
-**Returns:** a plain boolean: `true` for nonempty ASCII digits with remainder 1; otherwise,
-`false`, including malformed strings and non-string runtime inputs without coercion. Character
-validation runs before the utility to prevent `parseInt` from accepting partial fragments.
-No exceptions are intentionally thrown for invalid input. Passing checks mathematical
-consistency, without checking identifier structure, issuance, ownership or usability.
-The numeric `mod97` helper remains internal.
 
 ```ts
 import { isValidMod97 } from '@mother-ofall-demos/custom-validators';
@@ -681,7 +703,7 @@ isValidMod97('0'); // false: remainder zero
 isValidMod97('97'); // false: remainder zero
 isValidMod97('9007199254740993'); // false: exact remainder is 33
 isValidMod97('1a'); // false: partial parsing is not allowed
-isValidMod97('1 '); // false: no trimming
+isValidMod97('1 '); // true (surrounding whitespace is trimmed)
 isValidMod97('DE89370400440532013000'); // false: no scheme conversion
 isValidMod97('000-98'); // false: hyphen is not removed
 isValidMod97(''); // false
@@ -694,6 +716,15 @@ isValidMod97(''); // false
 ```ts
 function isValidMod11(input: string): boolean;
 ```
+
+Delegates to decimalModulus(input, 11) after trimming and requires remainder zero. Requires
+nonempty ASCII decimal digits; zero and all-zero strings pass. Leading zeros and arbitrary
+lengths are preserved without whole-number conversion. Interior whitespace, separators, letters
+and Unicode digits fail. This is unweighted whole-number divisibility; weighted schemes, X
+controls and hybrid MOD 11,10 are separate. Does not establish identifier structure or issuance.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 A public whole-number divisibility primitive that delegates to
 [`decimalModulus`](#decimalmodulus) with divisor `11`. The passing condition is
@@ -712,12 +743,6 @@ check characters and hybrid MOD 11,10 algorithms are not applied. Identifier-spe
 such as [`isValidIsbn10`](#isvalidisbn10) retain their own rules. Passing establishes only
 mathematical divisibility, without checking identifier structure, issuance or usability.
 
-**Returns:** a plain boolean: `true` for nonempty ASCII digits with remainder zero modulo 11;
-otherwise, `false`, including malformed strings and non-string runtime inputs. No whitespace
-is trimmed, separators removed, letters or Unicode digits converted, or runtime inputs coerced.
-Invalid strings produce `NaN` in the utility and return `false`. No exceptions are intentionally
-thrown for invalid input. The numeric modulus helper remains internal.
-
 ```ts
 import { isValidMod11 } from '@mother-ofall-demos/custom-validators';
 
@@ -732,7 +757,7 @@ isValidMod11('12'); // false: nonzero remainder
 isValidMod11('0306406152'); // false: ISBN checksum rules are different
 isValidMod11('123456789X'); // false: X is not supported
 isValidMod11('00-22'); // false: hyphen is not removed
-isValidMod11('22 '); // false: no trimming
+isValidMod11('22 '); // true (surrounding whitespace is trimmed)
 isValidMod11(''); // false
 ```
 
@@ -744,18 +769,24 @@ isValidMod11(''); // false
 function isValidCreditCardNumber(cardNumber: string): boolean;
 ```
 
+After trimming, removes every ASCII space and hyphen and requires exactly sixteen ASCII decimal
+digits with a matching Luhn checksum. Leading zeros and sixteen zeros are supported. Interior
+tabs, newlines, nonbreaking spaces and Unicode dashes or digits fail. Other digit counts fail
+even with a valid checksum. Does not check brand, issuance, expiry, ownership or usability.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks whether a string contains exactly 16 ASCII digits and satisfies the Luhn checksum.
 
 | Parameter    | Type     | Description                                               |
 | ------------ | -------- | --------------------------------------------------------- |
 | `cardNumber` | `string` | The card number, optionally containing spaces or hyphens. |
 
-**Returns:** `true` when the normalized number has exactly 16 digits and passes the checksum;
-otherwise, `false`.
-
 All ASCII spaces (` `) and hyphens (`-`) are removed, including leading, trailing, and repeated
-separators. Every remaining character must be an ASCII digit (`0`–`9`). Tabs, newlines,
-nonbreaking spaces, Unicode dashes, and Unicode digits are rejected.
+separators. After surrounding whitespace has been trimmed, every remaining character must be
+an ASCII digit (`0`–`9`). Interior tabs, newlines and nonbreaking spaces, as well as Unicode
+dashes and digits, are rejected.
 
 ```ts
 isValidCreditCardNumber('4111111111111111'); // true
@@ -765,16 +796,13 @@ isValidCreditCardNumber(' --4111111111111111-- '); // true
 isValidCreditCardNumber('4111111111111112'); // false: incorrect checksum
 isValidCreditCardNumber('378282246310005'); // false: 15 digits
 isValidCreditCardNumber('411111111111111a'); // false: contains a letter
-isValidCreditCardNumber('4111111111111111\t'); // false: contains a tab
+isValidCreditCardNumber('4111111111111111\t'); // true (surrounding whitespace is trimmed)
 isValidCreditCardNumber(''); // false
 isValidCreditCardNumber('0000000000000000'); // true: satisfies Luhn
 ```
 
 Numbers with any digit count other than 16 are rejected even if their checksum is valid.
 The function does not check issuer prefixes, card issuance, expiration, or usability.
-
-**Throws:** `TypeError` when a non-string runtime `cardNumber` lacks the required `replace`
-method, including numbers, `null` and `undefined`. No runtime string-type guard is provided.
 
 [Source](../src/validators/is-valid-credit-card-number/is-valid-credit-card-number.validator.ts)
 
@@ -787,15 +815,18 @@ type CardBrand =
 function detectCardBrand(cardNumber: string): CardBrand | undefined;
 ```
 
+Matches complete leading digit prefixes against the bundled IIN/BIN ranges. After trimming,
+removes every ASCII space and hyphen and requires ASCII digits throughout. Leading zeros are
+preserved, and short prefixes can match when enough digits are present for a rule. Returns
+undefined for malformed, incomplete or unsupported inputs. This identifies a brand prefix
+without a length or Luhn check, issuer lookup or routing decision.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 | Parameter    | Type     | Description                                                                    |
 | ------------ | -------- | ------------------------------------------------------------------------------ |
 | `cardNumber` | `string` | Complete number or leading digit prefix; ASCII spaces and hyphens are removed. |
-
-Identifies a payment card brand from a complete leading match in the bundled IIN/BIN prefix
-table. Pass a prefix or a full number as a string. The function removes all ASCII spaces and
-hyphens and requires ASCII digits throughout the remaining input. It preserves leading zeros
-and returns `undefined` for malformed, incomplete or unrecognized inputs. Non-string runtime
-inputs return `undefined` without coercion.
 
 | Brand         | Leading digits, with inclusive ranges                                                                    | Source                                                                                           |
 | ------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -840,6 +871,16 @@ detectCardBrand('4111 **** 1111'); // undefined (masked digits)
 function isValidCardExpiry(expiry: string | Date, referenceDate?: string | Date): boolean;
 ```
 
+Accepts ASCII MM/YY, MM/YYYY, YYYY-MM or YYYY-MM-DD strings after trimming, and valid Dates.
+Rejects impossible calendar dates without rollover and interprets two-digit years as 2000–2099.
+Comparison includes the entire expiry month; Dates use the host's local calendar month. Both
+string arguments are trimmed. The reference defaults to a new current Date on each call; supply
+it explicitly for reproducibility. Checks expiry-month comparison without issuance or account
+verification.
+
+Uses the [shared input normalization rules](#shared-input-normalization); unsupported runtime types
+are rejected without coercion.
+
 Checks whether the expiry's calendar month is the reference month or later. The expiry month
 is inclusive: a card expiring in November passes through November's final millisecond and
 fails when the reference reaches December. Valid day and time components do not change the
@@ -859,13 +900,6 @@ Both arguments accept the same formats:
 | `YYYY-MM`    | Four-digit year and two-digit month.                                       |
 | `YYYY-MM-DD` | Exact Gregorian calendar date, including leap-year checks.                 |
 | Valid `Date` | Uses the host's local year and month; leaves the Date unchanged.           |
-
-Strings require ASCII digits, the exact separators and widths shown, months from 01 to 12,
-and four-digit years from 0001 to 9999. A missing day is treated as the first day of the month.
-Whitespace is not trimmed. Impossible dates such as February 30 are rejected rather than
-rolled forward. Timestamp strings, locale-specific dates, compact dates, and Unicode digits
-are unsupported. For a timestamp, construct a `Date` before calling the validator; its local
-month is then used, which may differ from the month written in the original timestamp's offset.
 
 **Returns:** `true` when both inputs are valid and the expiry month is not earlier than the
 reference month; otherwise, `false`. Empty strings, invalid Dates, unsupported formats, and
@@ -887,7 +921,7 @@ isValidCardExpiry('2030-11-01', '2030-11-30'); // true: day does not affect comp
 isValidCardExpiry('01/69', '2069-01-31'); // true: two-digit year means 2069
 isValidCardExpiry('2032-02-29', '2032-02-01'); // true: leap day
 isValidCardExpiry('2030-02-30', '2030-01-01'); // false: impossible date
-isValidCardExpiry(' 11/30 ', '2030-11-01'); // false: no trimming
+isValidCardExpiry(' 11/30 ', '2030-11-01'); // true (surrounding whitespace is trimmed)
 isValidCardExpiry('invalid', '2030-11-01'); // false
 isValidCardExpiry('11/30', 'invalid'); // false: invalid reference
 isValidCardExpiry(new Date(NaN), '2030-11-01'); // false
@@ -910,6 +944,16 @@ Calendar-date validation reuses the internal `isValidDateParts` helper described
 ```ts
 function isValidIsoDate(value: string): boolean;
 ```
+
+Accepts exact ASCII YYYY-MM-DD dates or YYYY-MM-DDTHH:mm:ss[.digits](Z|+HH:mm|-HH:mm) timestamps
+after trimming, with lowercase t/z also supported. Years are 0000–9999 with Gregorian leap
+rules; hours and offset hours are 00–23 and minutes/seconds are 00–59. Fractions have one or
+more digits without conversion, rounding or a cap. No UTC conversion, clock lookup or zone
+resolution occurs. Other ISO forms, leap seconds, 24:00, interior whitespace and rollover dates
+fail. Checks calendar and syntax only.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 Checks a strict ISO calendar-date or timezone-qualified timestamp profile.
 
@@ -935,11 +979,6 @@ verifying an offset's real-world use. Dates and local times skipped by a particu
 can pass when their written fields are valid. Fractional digits are not converted to numbers,
 rounded or subject to a length cap. The original input is unchanged.
 
-**Returns:** a plain boolean: `true` when the exact format, calendar date, time and offset ranges
-pass; otherwise, `false`. Non-string runtime inputs, including valid `Date` objects and boxed
-strings, return `false` without coercion or calls to their conversion hooks. Whitespace is not
-trimmed and Unicode is not normalized.
-
 Partial, basic, week and ordinal dates, signed or expanded years, timezone-free and minute-only
 timestamps, comma fractions, leap seconds, `24:00`, named time zones, durations and intervals are
 unsupported.
@@ -961,7 +1000,7 @@ isValidIsoDate('2024-02-29T12:30:45'); // false: timezone required
 isValidIsoDate('2024-02-29T12:30Z'); // false: seconds required
 isValidIsoDate('20240229'); // false: basic format unsupported
 isValidIsoDate('2024-060'); // false: ordinal format unsupported
-isValidIsoDate(' 2024-02-29 '); // false: no trimming
+isValidIsoDate(' 2024-02-29 '); // true (surrounding whitespace is trimmed)
 isValidIsoDate(''); // false
 ```
 
@@ -978,6 +1017,18 @@ type DateRangeOptions = {
 };
 function isValidDateRange(value: string | Date, options?: DateRangeOptions): boolean;
 ```
+
+Accepts valid Dates and isValidIsoDate strings for the value and optional min/max bounds. All
+date strings are trimmed before parsing. Date-only strings mean midnight UTC; timestamps apply
+their written offsets; Dates use their millisecond time value. Exact comparison preserves every
+fractional digit without rounding or host-zone dependence. Inclusive flags default to true;
+omitted or undefined bounds leave a side open. Equal bounds pass only with both endpoints
+inclusive; reversed bounds fail. Malformed bounds, flags and null/array/non-object options fail
+without coercion. Option getter errors propagate. Checks range membership without issuance or
+event verification.
+
+Uses the [shared input normalization rules](#shared-input-normalization); unsupported runtime types
+are rejected without coercion.
 
 Checks whether a date falls within configurable lower and upper bounds, each of which may be
 inclusive or exclusive. Both endpoints are included by default.
@@ -1134,6 +1185,13 @@ isValidUnixTimestamp(timestamp) &&
 function isLeapYear(year: string): boolean;
 ```
 
+Requires exactly four ASCII decimal digits after trimming, including leading zeros and year 0000. Applies Gregorian divisibility by 4, with century exceptions unless divisible by 400.
+Short, signed, expanded and complete date representations are unsupported. This is an arithmetic
+calendar check without a clock lookup.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks whether a four-digit year satisfies the Gregorian leap-year rule.
 
 | Parameter | Type     | Description                                               |
@@ -1145,22 +1203,9 @@ without century inference. A year is leap when divisible by four, except century
 also be divisible by 400. These arithmetic rules apply throughout the supported range, so
 `0000` returns `true`. Historical calendar adoption and the current date do not affect the result.
 
-Whitespace is not trimmed, Unicode is not normalized, and the original string is unchanged.
-Short, signed or expanded years, complete dates, fractions, hexadecimal notation and scientific
-notation are unsupported.
-
 **Returns:** a plain boolean: `true` for a supported year string satisfying the leap-year rule;
 otherwise, `false` for string inputs, including an empty string. A correctly formatted
 non-leap year also returns `false`.
-
-Runtime type validation is not performed. Matching boxed strings and custom objects with
-`length: 4` and suitable string conversion can pass. Numeric and Symbol primitives return
-`false` at the length guard. Other non-string runtime results depend on their properties and
-conversion behavior.
-
-**Throws:** `TypeError` for `null` or `undefined`, or when a runtime input cannot be converted
-to a string and the regular-expression or decimal parsing step is reached. Errors from custom
-length-property access or string-conversion hooks propagate unchanged.
 
 ```ts
 import { isLeapYear } from '@mother-ofall-demos/custom-validators';
@@ -1176,7 +1221,7 @@ isLeapYear('0000'); // true: arithmetic rule includes year zero
 isLeapYear('9999'); // false
 isLeapYear('24'); // false: four digits required
 isLeapYear('10000'); // false: expanded year unsupported
-isLeapYear(' 2024 '); // false: no trimming
+isLeapYear(' 2024 '); // true (surrounding whitespace is trimmed)
 isLeapYear('２０２４'); // false: non-ASCII digits
 isLeapYear(''); // false
 ```
@@ -1189,6 +1234,16 @@ isLeapYear(''); // false
 function isValidIban(iban: string): boolean;
 ```
 
+After trimming, removes every ASCII space and hyphen. Requires ASCII letters in either case, a
+supported country, its configured length and two numeric check digits. Rearranges the first four
+characters and expands letters before requiring mod97 remainder one. Leading zeros are preserved
+without whole-number conversion. Interior tabs, newlines, nonbreaking spaces and Unicode
+dashes/digits fail. Country-specific account patterns and domestic checksums are not enforced.
+Does not establish account existence, ownership or usability.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks an International Bank Account Number using the library's supported code lengths and
 the mod-97 checksum.
 
@@ -1196,18 +1251,11 @@ the mod-97 checksum.
 | --------- | -------- | ---------------------------------------------------------------------- |
 | `iban`    | `string` | The IBAN, optionally containing spaces, hyphens, or lowercase letters. |
 
-**Returns:** `true` when all the following checks pass; otherwise, `false`:
-
-1. Remove every ASCII space (` `) and hyphen (`-`). At least four characters must remain.
-2. Look up the first two characters, uppercased, in `IBAN_CODE_LENGTHS`.
-3. Require the normalized length to match the configured length for that code.
-4. Require ASCII letters or digits throughout, with two numeric check digits in positions 3–4.
-5. Move the first four characters to the end, uppercase letters, convert `A`–`Z` to `10`–`35`,
-   and require the resulting numeric string's remainder modulo 97 to equal `1`.
+**Returns:** `true` for a supported format and matching mod-97 checksum; otherwise, `false`.
 
 ASCII letters are case-insensitive. Spaces and hyphens are ignored anywhere, including inside
-the country code and check digits. Other characters, including tabs, newlines, nonbreaking
-spaces, Unicode dashes, and non-ASCII letters or digits, are rejected.
+the country code and check digits. After outer trimming, interior tabs, newlines and nonbreaking
+spaces, Unicode dashes and non-ASCII letters or digits are rejected.
 
 ```ts
 isValidIban('DE89370400440532013000'); // true
@@ -1219,16 +1267,13 @@ isValidIban('DE89370400440532013001'); // false: incorrect checksum
 isValidIban('DE8937040044053201300'); // false: incorrect length
 isValidIban('ZZ89370400440532013000'); // false: unsupported code
 isValidIban('DEAB370400440532013000'); // false: nonnumeric check digits
-isValidIban('DE89370400440532013000\n'); // false: contains a newline
+isValidIban('DE89370400440532013000\n'); // true (surrounding whitespace is trimmed)
 isValidIban(''); // false
 ```
 
 Supported codes and lengths come from the bundled `IBAN_CODE_LENGTHS` object. The validator
 does not enforce country-specific bank/account character patterns or domestic checksums, and
 does not confirm that a bank account exists.
-
-**Throws:** `TypeError` when a non-string runtime `iban` lacks the required `replace`
-method, including numbers, `null` and `undefined`. No runtime string-type guard is provided.
 
 [Source](../src/validators/is-valid-iban/is-valid-iban.validator.ts)
 
@@ -1238,9 +1283,13 @@ method, including numbers, `null` and `undefined`. No runtime string-type guard 
 function isValidIbanCountryCode(countryCode: string): boolean;
 ```
 
-Looks up a country code in `IBAN_CODE_LENGTHS`. Callers should supply a two-letter uppercase
-ASCII code. The lookup is case-sensitive and does not trim whitespace, remove separators,
-or convert lowercase letters.
+Performs the existing case-sensitive in lookup in IBAN_CODE_LENGTHS after trimming. Callers
+should supply two uppercase ASCII letters; the function does not enforce that format. Inherited
+property names such as toString and constructor still return true. Does not validate a complete
+IBAN or establish account existence.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 | Parameter     | Type     | Description                                 |
 | ------------- | -------- | ------------------------------------------- |
@@ -1253,22 +1302,12 @@ otherwise, `false`.
 isValidIbanCountryCode('DE'); // true
 isValidIbanCountryCode('GB'); // true
 isValidIbanCountryCode('de'); // false: case-sensitive
-isValidIbanCountryCode(' DE '); // false: whitespace is not removed
+isValidIbanCountryCode(' DE '); // true (surrounding whitespace is trimmed)
 isValidIbanCountryCode('D-E'); // false: hyphens are not removed
 isValidIbanCountryCode('ZZ'); // false: unsupported code
 isValidIbanCountryCode(''); // false
 isValidIbanCountryCode('toString'); // true: inherited property
 ```
-
-The function uses JavaScript's `in` operator, which also finds inherited properties such as
-`toString`, `constructor`, and `__proto__`. It does not enforce the two-letter code format.
-It does not validate a complete IBAN's length or checksum, or confirm that an account exists.
-Use `isValidIban` to check a complete IBAN; that validator normalizes its input before calling
-this function.
-
-There is no runtime type guard. JavaScript converts non-string left operands to property
-keys, so an object's conversion hooks may execute. Exceptions from that conversion propagate;
-this is not a safe type predicate or a strict own-property membership test.
 
 [Source](../src/validators/is-valid-iban-country-code/is-valid-iban-country-code.validator.ts)
 
@@ -1277,6 +1316,14 @@ this is not a safe type predicate or a strict own-property membership test.
 ```ts
 function isValidBic(bic: string): boolean;
 ```
+
+Requires 8 or 11 characters after trimming. Bank, location and optional branch codes accept
+uppercase ASCII letters and digits, including digits in the bank code. Country support follows
+IBAN_CODE_LENGTHS through isValidIbanCountryCode. Lowercase and interior whitespace remain
+unsupported. Checks implemented syntax without BIC registration or institution lookup.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 Checks whether an 8- or 11-character Business Identifier Code matches the library's
 implemented format rules.
@@ -1294,13 +1341,6 @@ otherwise, `false`:
 | Country code          | 5–6       | An uppercase country code in `IBAN_CODE_LENGTHS`.     |
 | Location code         | 7–8       | Uppercase ASCII letters or digits.                    |
 | Optional branch code  | 9–11      | Uppercase ASCII letters or digits, when length is 11. |
-
-The input is not normalized. Lowercase letters, spaces, hyphens, tabs, newlines, nonbreaking
-spaces, Unicode dashes, and non-ASCII letters or digits are rejected.
-
-**Throws:** `TypeError` if a non-string input causes access to the required string properties
-or methods to fail at runtime, for example `null`, `undefined`, or an object with length 8
-but no callable `slice` method. The function does not perform runtime type validation.
 
 ```ts
 isValidBic('ABCDDE12'); // true: synthetic 8-character code
@@ -1327,6 +1367,16 @@ existence, or availability.
 function isValidVat(vat: string): boolean;
 ```
 
+Trims the complete VAT identifier, then requires a recognized VAT_PREFIXES prefix, uppercase
+ASCII letters/digits, country-specific structure and a verified checksum. Prefixes resolve
+longest first; arbitrary ISO codes are not inferred. Interior whitespace, separators, lowercase
+and Unicode lookalikes fail. Unverified schemes and variants without a reliable checksum fail;
+see docs/VAT.md for country coverage and sources. National rules tested internally do not
+authorize new prefixes. Does not establish registration status, activity or ownership.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks the national format and checksum of a strictly formatted, recognized country-prefixed
 VAT identifier. All 30 recognized jurisdictions have an implemented checksum strategy;
 support varies by identifier variant. See the [support matrix](VAT.md) for every supported
@@ -1340,16 +1390,6 @@ format, mathematical family, and conservative exclusion.
 implemented checksum conditions pass. Unknown prefixes, unverifiable variants and bad
 checksums return `false`. A format match alone never succeeds.
 
-The function preserves leading zeros and performs no normalization. Lowercase, whitespace,
-separators, Unicode lookalikes and embedded/trailing newlines are rejected. Prefixes are
-resolved longest first: `EL` maps to Greece, `XI` to the British checksum scheme for Northern
-Ireland, and `CHE` to Switzerland. Arbitrary ISO codes are not recognized VAT prefixes.
-`XI` accepts only the numeric verified schemes. `NO` requires `MVA`, `CHE` requires one of
-`MWST`, `TVA`, `IVA`, `TPV`, and Sweden requires `01`.
-
-**Throws:** `TypeError` if a runtime non-string input lacks the required string methods.
-Runtime type validation is not provided.
-
 ```ts
 isValidVat('DE136695976'); // true
 isValidVat('FR40303265045'); // true
@@ -1358,7 +1398,7 @@ isValidVat('XI980780684'); // true
 isValidVat('CHE107787577IVA'); // true
 isValidVat('DE123456789'); // false: checksum
 isValidVat('de136695976'); // false: lowercase
-isValidVat('DE136695976\n'); // false: newline
+isValidVat('DE136695976\n'); // true (surrounding whitespace is trimmed)
 isValidVat('GR094259216'); // false: use EL
 isValidVat('NO995525828'); // false: MVA is required
 isValidVat('LV32867300679'); // false: no verified personal-code checksum
@@ -1519,6 +1559,14 @@ const expectedLength = IBAN_CODE_LENGTHS[code]; // 27
 function isValidGreekAfm(afm: string): boolean;
 ```
 
+Accepts nine ASCII digits after trimming, optionally prefixed by EL or GR in either case.
+Removes only that recognized prefix and rejects nine zeros. Leading zeros are preserved. Uses
+the shared MOD 11 then MOD 10 AFM control. Interior whitespace, separators and Unicode digits
+fail. Does not confirm registration, activity or VAT eligibility.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 | Parameter | Type     | Description                                                       |
 | --------- | -------- | ----------------------------------------------------------------- |
 | `afm`     | `string` | Nine-digit AFM, optionally prefixed with EL or GR in either case. |
@@ -1531,17 +1579,13 @@ are preserved; `000000000` is explicitly rejected.
 The first eight digits are weighted by 256, 128, 64, 32, 16, 8, 4 and 2. Their sum
 modulo 11, then modulo 10, must equal the final digit.
 
-**Returns:** `true` for a nonzero AFM with the required format and checksum; otherwise,
-`false`. This does not confirm taxpayer registration, activity, or VAT eligibility.
-**Throws:** `TypeError` if a non-string runtime input lacks the required string methods.
-
 ```ts
 isValidGreekAfm('094259216'); // true
 isValidGreekAfm('EL094259216'); // true
 isValidGreekAfm('gr094259216'); // true
 isValidGreekAfm('094259217'); // false: checksum
 isValidGreekAfm('XX094259216'); // false: unknown prefix
-isValidGreekAfm(' 094259216'); // false: no trimming
+isValidGreekAfm(' 094259216'); // true (surrounding whitespace is trimmed)
 isValidGreekAfm('000000000'); // false
 ```
 
@@ -1556,9 +1600,13 @@ Its optional `GR` and case-insensitive prefixes are specific to this AFM functio
 function isValidGreekAmka(amka: string): boolean;
 ```
 
-Checks exactly eleven ASCII digits: a six-digit `DDMMYY` date, four serial digits, and a final
-Luhn check digit. Leading zeros are preserved. Whitespace, separators, prefixes, letters, and
-non-ASCII digits are rejected without normalization.
+Requires eleven ASCII decimal digits after trimming: DDMMYY, four serial digits and a final Luhn
+digit. Checks the encoded calendar date using a leap-capable 2000–2099 century without age or
+century inference. Leading zeros are preserved. Interior whitespace, separators, prefixes and
+Unicode digits fail. Does not establish issuance, identity or entitlement.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 | Parameter | Type     | Description                                           |
 | --------- | -------- | ----------------------------------------------------- |
@@ -1577,11 +1625,6 @@ total must be divisible by ten.
 `false`. An all-zero string returns `false` because its date is invalid, even though its Luhn
 checksum passes. The result is a plain boolean, not a TypeScript type predicate.
 
-**Throws:** `TypeError` if a runtime non-string input causes access to required string
-properties or methods to fail, for example `null`, `undefined`, or a format-matching object
-without a callable `slice` method. Runtime type validation is not provided; some non-string
-values, including numbers, return `false` at the length check.
-
 ```ts
 import { isValidGreekAmka } from '@mother-ofall-demos/custom-validators';
 
@@ -1593,7 +1636,7 @@ isValidGreekAmka('31040100005'); // false: April 31, despite a valid checksum
 isValidGreekAmka('00010100006'); // false: day zero, despite a valid checksum
 isValidGreekAmka('00000000000'); // false: invalid date
 isValidGreekAmka('1013099997'); // false: missing leading zero
-isValidGreekAmka('01013099997 '); // false: whitespace is not removed
+isValidGreekAmka('01013099997 '); // true (surrounding whitespace is trimmed)
 isValidGreekAmka('GR01013099997'); // false: prefixes are not supported
 isValidGreekAmka('０1013099997'); // false: full-width digit
 isValidGreekAmka(''); // false
@@ -1616,34 +1659,23 @@ The colocated tests also use synthetic calendar and checksum cases without claim
 function isValidUsSsn(ssn: string): boolean;
 ```
 
-Checks the implemented format and group restrictions for a US Social Security number after
-trimming surrounding whitespace. Leading zeros and the caller's original string are preserved.
+Trims surrounding whitespace and requires nine ASCII digits in XXX-XX-XXXX format. Rejects first
+groups 000, 666 or 900–999, second group 00, final group 0000 and all-identical digits. Leading
+zeros are preserved. Interior whitespace, unhyphenated forms, alternative separators and Unicode
+digits fail. Does not verify issuance, identity, activity or ownership. Use synthetic data when
+testing.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 | Parameter | Type     | Description                                                    |
 | --------- | -------- | -------------------------------------------------------------- |
 | `ssn`     | `string` | Hyphenated SSN, optionally padded with surrounding whitespace. |
 
-`String.prototype.trim()` removes leading and trailing ECMAScript whitespace and line
-terminators, including spaces, tabs, newlines, nonbreaking spaces, and byte-order marks.
-Internal whitespace is retained and causes rejection. Zero-width spaces (`U+200B`) are not
-trimmed and also cause rejection, including at either end.
-
-The trimmed value must have exactly eleven characters in `XXX-XX-XXXX` format, using nine
-ASCII digits and two ASCII hyphens. Unhyphenated input, alternative separators, and non-ASCII
-digits are rejected. The group values must meet these implemented restrictions:
-
 - First group: `001`–`899`, excluding `666`.
 - Second group: `01`–`99`.
 - Third group: `0001`–`9999`.
 - As an extra implementation rule, all nine digits cannot be identical.
-
-**Returns:** `true` when the trimmed value passes the format, group-value, and repeated-digit
-checks; otherwise, `false`, including empty or whitespace-only input. The result is a plain
-boolean, not a TypeScript type predicate.
-
-**Throws:** `TypeError` if a runtime input does not support `trim()` or subsequent required
-string operations. For example, `null`, `undefined`, numbers, and arrays lack the required
-method and throw before the length check. Runtime type validation is not provided.
 
 ```ts
 import { isValidUsSsn } from '@mother-ofall-demos/custom-validators';
@@ -1744,6 +1776,17 @@ function isValidDriverLicenseNumber(value: string, jurisdictionCode: string): bo
 type DriverLicenseJurisdiction = keyof typeof DRIVER_LICENSE_RULES;
 ```
 
+Trims the number and jurisdiction code, then selects an exact uppercase implemented national or
+qualified jurisdiction. US, CA and AU require state/province/territory codes such as US-CA,
+CA-ON and AU-NSW. GB selects DVLA; GB-NIR selects DVA. Numbers retain their profile's character
+set, positional separators and padding; no case folding or general separator removal occurs.
+Unknown jurisdictions fail. Profiles can be format-only or cover limited generations; encoded
+fields and controls are checked only as documented in docs/DRIVER-LICENSES.md. Does not
+establish issuance, identity, expiry, revocation or entitlement to drive.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks the explicitly selected licence-number profile synchronously and offline. The registry
 contains 99 national and regional profiles, including 51 US jurisdictions (50 states plus DC),
 13 Canadian provinces/territories and 8 Australian states/territories. It does not provide
@@ -1756,16 +1799,10 @@ complete worldwide coverage or guarantee every current/historical number format.
 
 US, Canadian and Australian numbers require a qualified code such as `US-CA`, `CA-ON` or
 `AU-NSW`; `US`, `CA` and `AU` return `false`. `GB` specifically selects Great Britain DVLA
-numbers, while `GB-NIR` selects Northern Ireland DVA numbers. Unlisted codes, aliases,
-surrounding whitespace and lowercase codes return `false`. There is no jurisdiction inference,
+numbers, while `GB-NIR` selects Northern Ireland DVA numbers. Surrounding whitespace is trimmed;
+unlisted codes, aliases and lowercase codes return `false`. There is no jurisdiction inference,
 union of regional rules or generic fallback. `DriverLicenseJurisdiction` is the public union
 of implemented keys; the parameter remains `string` so dynamic unknown codes can be rejected.
-
-Values must match the full expression, including rejection of a final newline. No trimming,
-case folding, Unicode conversion or general punctuation removal occurs. Only documented
-positional separators and padding are accepted; other printed groupings may be unsupported.
-Leading zeros are preserved and long numbers are never converted wholesale to `Number`.
-Unsupported runtime argument types return `false` without coercion or ordinary-input exceptions.
 
 ```ts
 isValidDriverLicenseNumber('A1234567', 'US-CA'); // true (synthetic)
@@ -1807,6 +1844,17 @@ type are public. Readonly TypeScript definitions do not freeze registry objects 
 function isValidPassportNumber(passportNumber: string, countryCode: string): boolean;
 ```
 
+Trims both arguments and requires a two-letter PASSPORT_COUNTRIES code (ISO alpha-2 plus XK),
+accepting ASCII letters in either case. Numbers require ASCII letters/digits; interior
+whitespace, punctuation, MRZ fillers and Unicode lookalikes fail. Profiled countries must match
+PASSPORT_NUMBER_FORMATS. Other recognized countries use the explicitly requested nonempty
+ASCII-alphanumeric fallback without a length limit; this does not establish national-format
+validity. Leading zeros are preserved. See docs/PASSPORTS.md for sources, generations and
+limitations. Does not check issuance, expiry, identity or checksums.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks a passport number for its issuing country/territory. Supply a two-letter
 `PASSPORT_COUNTRIES` code (all 249 ISO 3166-1 alpha-2 entries plus `XK`). Country names,
 three-letter MRZ/ISO codes, `UK`, and `EL` are unsupported; use `GB` and `GR` respectively.
@@ -1815,11 +1863,6 @@ three-letter MRZ/ISO codes, `UK`, and `EL` are unsupported; use `GB` and `GR` re
 | ---------------- | -------- | ---------------------------------------------------- |
 | `passportNumber` | `string` | Number itself, without an MRZ filler or check digit. |
 | `countryCode`    | `string` | Two-letter issuing-country/territory code.           |
-
-Both inputs are trimmed and ASCII letters are case-insensitive. Leading zeros and the original
-inputs are preserved. Only ASCII letters and digits may remain in the number; internal
-whitespace, punctuation, Unicode lookalikes, and MRZ fillers are rejected. Unicode letters are
-rejected before case conversion, including characters that uppercase to ASCII.
 
 **Returns:** `true` when the country is recognized and either its documented national profile
 matches or its broad fallback accepts the input. Empty inputs, unknown/malformed countries,
@@ -1925,29 +1968,25 @@ does not freeze them at runtime. The package does not fetch updates or perform r
 function isValidIsin(isin: string): boolean;
 ```
 
+Requires twelve characters after trimming: two uppercase ASCII letters, nine uppercase ASCII
+letters/digits and a numeric control digit. Expands letters A=10 through Z=35 before the shared
+decimal Luhn checksum. Leading zeros are preserved. Lowercase and interior separators fail.
+Prefix membership and the national identifier's own rules are unchecked. Does not establish
+issuance or security existence.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 | Parameter | Type     | Description                                                                  |
 | --------- | -------- | ---------------------------------------------------------------------------- |
 | `isin`    | `string` | Complete 12-character uppercase identifier, including the final check digit. |
-
-Checks exactly 12 characters: two uppercase ASCII prefix letters, nine uppercase ASCII
-letters or digits for the national identifier, and a numeric check digit. Leading zeros are
-preserved. Lowercase, whitespace, separators and Unicode characters are rejected without
-normalization. Letters are expanded to decimal values A=10 through Z=35 before applying
-the shared decimal Luhn checksum.
-
-**Returns:** `true` only when the implemented structure and checksum pass; otherwise,
-`false`. Prefix membership and the embedded national identifier's own format/checksum are
-not checked. Passing does not prove issuance or the existence of a security.
-**Throws:** `TypeError` if a runtime non-string input causes access to required string
-properties or methods to fail, for example `null` or `undefined`. Runtime type validation
-is not provided; some non-string values instead return `false` at the length check.
 
 ```ts
 isValidIsin('US0378331005'); // true
 isValidIsin('GB00BYXJL758'); // true
 isValidIsin('US0378331006'); // false: checksum
 isValidIsin('us0378331005'); // false: lowercase is not converted
-isValidIsin('US0378331005\n'); // false: whitespace is not removed
+isValidIsin('US0378331005\n'); // true (surrounding whitespace is trimmed)
 isValidIsin('ZZ0000000008'); // true: synthetic checksum example; no prefix lookup
 isValidIsin(''); // false
 ```
@@ -1967,10 +2006,13 @@ Synthetic boundary checks are identified explicitly in the colocated unit tests.
 function isValidCusip(cusip: string): boolean;
 ```
 
-Checks exactly nine characters: eight uppercase ASCII letters or digits followed by an
-ASCII numeric check digit. Input must match `[A-Z0-9]{8}[0-9]` throughout. Leading zeros
-are preserved. Lowercase, whitespace, separators and non-ASCII characters are rejected
-without normalization. Special payload characters `*`, `@` and `#` are not supported.
+Requires eight uppercase ASCII letters or digits followed by a decimal control digit, nine
+characters total after trimming. Uses the CUSIP alternating 1/2 weighted digit sum modulo ten.
+Leading zeros are preserved. Lowercase, interior separators and special payload characters *, @
+and # are unsupported. Does not check allocation, issuance or security existence.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 | Parameter | Type     | Description                                                   |
 | --------- | -------- | ------------------------------------------------------------- |
@@ -1985,10 +2027,6 @@ decimal string.
 **Returns:** `true` when the implemented structure and checksum pass; otherwise, `false`.
 This does not verify issuer/issue assignment, issuance, security existence, or active status.
 An all-zero identifier passes the mathematical check; it is not evidence of an issued code.
-
-**Throws:** `TypeError` if a runtime non-string input causes access to required string
-properties or methods to fail, for example `null` or `undefined`. Runtime type validation
-is not provided; some non-string values return `false` at the length check.
 
 ```ts
 import { isValidCusip } from '@mother-ofall-demos/custom-validators';
@@ -2018,6 +2056,15 @@ Colocated tests explicitly distinguish synthetic arithmetic boundaries from publ
 function isValidSedol(sedol: string): boolean;
 ```
 
+Requires seven characters after trimming: either six digits or an uppercase consonant followed
+by five uppercase consonants/digits, then a numeric control. Uses weights 1, 3, 1, 7, 3, 9, 1
+and base-36 character values, requiring a multiple of ten. Leading zeros are preserved.
+Lowercase, vowels, interior whitespace and separators fail. Does not establish allocation,
+issuance or security existence.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks a SEDOL security identifier's implemented format and checksum.
 
 | Parameter | Type     | Description                                                             |
@@ -2033,22 +2080,10 @@ Digits have values `0`–`9`; allowed letters use their base-36 values, such as 
 and `Z=35`. The complete string receives weights `1, 3, 1, 7, 3, 9, 1`. Weighted products
 are summed directly, and the total must be divisible by ten.
 
-Whitespace is not trimmed, separators are not removed, lowercase is not converted, and
-Unicode is not normalized. Leading zeros and the original string are preserved; only
-individual characters are converted to numeric values.
-
 **Returns:** a plain boolean: `true` when the implemented format and checksum pass;
 otherwise, `false` for string inputs, including an empty string. Allocation, registration
 and security existence are not checked. An all-zero identifier passes the checksum without
 establishing that it is assigned.
-
-Runtime type validation is not performed. Matching boxed strings and custom objects with
-length `7`, suitable string conversion and iterable character values can pass. Other
-non-string runtime inputs may return `false` or throw.
-
-**Throws:** `TypeError` if input is `null` or `undefined`, runtime input or character conversion
-fails when required, or a matching runtime input cannot be iterated. Errors from custom
-property access, string conversion or iteration hooks propagate unchanged.
 
 ```ts
 import { isValidSedol } from '@mother-ofall-demos/custom-validators';
@@ -2066,7 +2101,7 @@ isValidSedol('b0wnly7'); // false: no case conversion
 isValidSedol('B0WNLYX'); // false: numeric check digit required
 isValidSedol('026349'); // false: too short
 isValidSedol('026-3494'); // false: separators are not removed
-isValidSedol(' 0263494 '); // false: no trimming
+isValidSedol(' 0263494 '); // true (surrounding whitespace is trimmed)
 isValidSedol('０263494'); // false: non-ASCII digit
 isValidSedol(''); // false
 ```
@@ -2079,6 +2114,14 @@ isValidSedol(''); // false
 function isValidIsbn10(isbn: string): boolean;
 ```
 
+After trimming, removes every ASCII hyphen and requires ten characters: nine ASCII digits and a
+final ASCII digit or uppercase X. Uses descending positional weights modulo eleven. Leading
+zeros are preserved. Interior spaces and other separators are not removed; lowercase x and
+Unicode digits fail. Does not check ISBN allocation, registration, publication or existence.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks an ISBN-10's implemented format and modulo-11 checksum.
 
 | Parameter | Type     | Description                                                            |
@@ -2090,23 +2133,6 @@ nine ASCII digits followed by an ASCII digit or uppercase `X` representing ten. 
 positions and counts are not validated, so leading, trailing and repeated hyphens can pass.
 The first nine digits receive weights 10 through 2, and the final character receives weight 1.
 The weighted total must be divisible by 11.
-
-Whitespace is not trimmed, spaces are not removed, lowercase `x` is not converted, and Unicode
-is not normalized. Leading zeros and the original input are preserved. ISBN-13 values and
-label prefixes such as `ISBN:` are unsupported.
-
-**Returns:** a plain boolean: `true` when the normalized format and checksum pass; otherwise,
-`false` for string inputs, including an empty string. Registration groups, publisher ranges,
-assignment and publication existence are not checked. An all-zero value passes the checksum
-without establishing that it is an assigned identifier.
-
-Runtime type validation is not performed. Matching boxed strings or objects with suitable
-custom `split`/`join` operations can pass.
-
-**Throws:** `TypeError` when a runtime input or an intermediate result does not support a
-required operation, such as `null`, `undefined`, a missing/non-callable `split` method, or a
-split result without a callable `join` method. Errors from custom property access, methods
-or string conversion propagate unchanged.
 
 ```ts
 import { isValidIsbn10 } from '@mother-ofall-demos/custom-validators';
@@ -2122,7 +2148,7 @@ isValidIsbn10('0 306 40615 2'); // false: spaces are not removed
 isValidIsbn10('030640615'); // false: missing check character
 isValidIsbn10('0–306–40615–2'); // false: Unicode separators
 isValidIsbn10('０306406152'); // false: non-ASCII digit
-isValidIsbn10(' 0306406152 '); // false: no trimming
+isValidIsbn10(' 0306406152 '); // true (surrounding whitespace is trimmed)
 isValidIsbn10('9780306406157'); // false: ISBN-13
 isValidIsbn10(''); // false
 ```
@@ -2135,6 +2161,14 @@ isValidIsbn10(''); // false
 function isValidIsbn13(isbn: string): boolean;
 ```
 
+After trimming, removes every ASCII hyphen and requires thirteen ASCII digits. Uses alternating
+payload weights 1 and 3 and the final control digit to require a multiple of ten. Leading zeros
+are preserved. Interior spaces and other separators are not removed. Does not require a 978/979
+prefix or establish ISBN allocation, registration, publication or existence.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks an ISBN-13's implemented format and modulo-10 checksum.
 
 | Parameter | Type     | Description                                                        |
@@ -2145,24 +2179,6 @@ Removes every ASCII hyphen (`-`), wherever it appears, then requires exactly thi
 digits. Separator positions and counts are not validated, so leading, trailing and repeated
 hyphens can pass. The first twelve digits receive alternating weights 1 and 3 from the left;
 the final check digit receives weight 1. The weighted total must be divisible by ten.
-
-Whitespace is not trimmed, spaces are not removed, and Unicode is not normalized. Leading
-zeros and the original input are preserved. ISBN-10 strings, alphabetic check characters,
-Unicode separators and label prefixes such as `ISBN:` are unsupported.
-
-**Returns:** a plain boolean: `true` when the normalized format and checksum pass; otherwise,
-`false` for string inputs, including an empty string. ISBN-specific prefixes, registration
-groups, publisher ranges, assignment and publication existence are not checked. An all-zero
-value and other checksum-valid strings outside ISBN-specific prefixes can pass; this does
-not establish that an identifier is assigned.
-
-Runtime type validation is not performed. Matching boxed strings or objects with suitable
-custom `split`/`join` operations can pass.
-
-**Throws:** `TypeError` when a runtime input or an intermediate result does not support a
-required operation, such as `null`, `undefined`, a missing/non-callable `split` method, or a
-split result without a callable `join` method. Errors from custom property access, methods
-or string conversion propagate unchanged.
 
 ```ts
 import { isValidIsbn13 } from '@mother-ofall-demos/custom-validators';
@@ -2175,7 +2191,7 @@ isValidIsbn13('1234567890128'); // true: synthetic; prefix is not checked
 isValidIsbn13('9780306406158'); // false: checksum
 isValidIsbn13('978030640615X'); // false: alphabetic check character
 isValidIsbn13('978 0 306 40615 7'); // false: spaces are not removed
-isValidIsbn13(' 9780306406157 '); // false: no trimming
+isValidIsbn13(' 9780306406157 '); // true (surrounding whitespace is trimmed)
 isValidIsbn13('978030640615'); // false: missing check digit
 isValidIsbn13('978–0–306–40615–7'); // false: Unicode separators
 isValidIsbn13('９780306406157'); // false: non-ASCII digit
@@ -2191,6 +2207,15 @@ isValidIsbn13(''); // false
 function isValidIssn(issn: string): boolean;
 ```
 
+Requires four ASCII digits, one literal hyphen, then three digits and an ASCII digit or
+uppercase X after trimming. Uses descending weights 8–2 with the MOD 11 complement; a remainder
+of ten maps to X. Leading zeros and all-zero strings are supported. Compact forms, lowercase x,
+other separators and Unicode digits fail. Does not check publication registration, assignment or
+existence.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks a hyphenated ISSN's ASCII format and modulo-11 checksum.
 
 | Parameter | Type     | Description                                                               |
@@ -2203,25 +2228,10 @@ The check value is `(11 - (weightedSum % 11)) % 11`, with ten encoded as `X` and
 Equivalently, the weighted total including the final check value with weight `1` must be
 divisible by eleven. This follows the [U.S. ISSN Center procedure](https://www.loc.gov/issn/basics/basics-checkdigit.html).
 
-Whitespace is not trimmed, prefixes are not removed, lowercase `x` is not converted, and
-Unicode is not normalized. Compact eight-character input and Unicode hyphens are unsupported.
-Leading zeros and the original string are preserved; only payload digits are converted to
-numbers.
-
 **Returns:** a plain boolean: `true` when the exact format and checksum pass; otherwise,
 `false` for string inputs, including an empty string. Assignment, registration and publication
 existence are not checked. An all-zero value passes the checksum without establishing that
 it is an assigned ISSN.
-
-Runtime type validation is not performed. `RegExp.test` applies string conversion for the
-format check. Matching boxed strings or objects with suitable conversion and `replace`
-operations can pass. Other non-string inputs may return `false` or throw; nullish values
-return `false` because their converted strings do not match the format.
-
-**Throws:** `TypeError` if runtime string conversion fails, a matching input lacks a callable
-`replace` method, or normalized values cannot support the required property access or
-payload-digit conversion. Errors from custom property access, methods or conversion hooks
-propagate unchanged.
 
 ```ts
 import { isValidIssn } from '@mother-ofall-demos/custom-validators';
@@ -2236,7 +2246,7 @@ isValidIssn('0268-5401'); // false: checksum
 isValidIssn('0268-540x'); // false: uppercase X required
 isValidIssn('03178471'); // false: hyphen required
 isValidIssn('ISSN 0317-8471'); // false: prefix is not removed
-isValidIssn(' 0317-8471 '); // false: no trimming
+isValidIssn(' 0317-8471 '); // true (surrounding whitespace is trimmed)
 isValidIssn('0317–8471'); // false: Unicode separator
 isValidIssn('０317-8471'); // false: non-ASCII digit
 isValidIssn(''); // false
@@ -2250,6 +2260,15 @@ isValidIssn(''); // false
 function isValidEan8(ean: string): boolean;
 ```
 
+Requires exactly eight ASCII decimal digits after trimming, including the control digit. Uses
+weightedModulus with weights 3, 1, 3, 1, 3, 1, 3, 1 and requires remainder zero modulo ten.
+Leading zeros and all-zero values are supported. Interior separators and Unicode digits fail.
+Does not check GS1 allocation, registration, assignment or product existence, or infer other
+barcode representations.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks an EAN-8 / GTIN-8 string's exact format and GS1 modulo-10 checksum.
 
 | Parameter | Type     | Description                                                        |
@@ -2260,17 +2279,6 @@ Requires exactly eight ASCII digits. The first seven digits receive weights
 `3, 1, 3, 1, 3, 1, 3` from the left, and the final check digit receives weight `1`.
 The shared `weightedModulus` utility checks that the weighted total is divisible by ten,
 following the [GS1 check digit calculation](https://www.gs1kenya.org/check-digit).
-
-Whitespace is not trimmed, separators are not removed, and Unicode digits are not normalized.
-Leading zeros and the original input are preserved without whole-number conversion.
-Other lengths and label prefixes are rejected; the function does not convert other barcode
-formats.
-
-**Returns:** a plain boolean: `true` when the exact format and checksum pass; otherwise,
-`false`, including for empty strings and non-string runtime inputs. No runtime coercion is
-performed, and boxed strings are rejected. GS1 prefix allocation, registration, assignment
-and product existence are not checked. An all-zero value passes the checksum without
-establishing that it is an assigned identifier.
 
 ```ts
 import { isValidEan8 } from '@mother-ofall-demos/custom-validators';
@@ -2284,7 +2292,7 @@ isValidEan8('12345678'); // false: checksum calculated with reversed weights
 isValidEan8('9638507'); // false: missing check digit
 isValidEan8('963850740'); // false: too long
 isValidEan8('9638-5074'); // false: separators are not removed
-isValidEan8(' 96385074 '); // false: no trimming
+isValidEan8(' 96385074 '); // true (surrounding whitespace is trimmed)
 isValidEan8('９6385074'); // false: non-ASCII digit
 isValidEan8(''); // false
 ```
@@ -2296,6 +2304,14 @@ isValidEan8(''); // false
 ```ts
 function isValidEan13(ean13: string): boolean;
 ```
+
+Requires exactly thirteen ASCII decimal digits after trimming, including the control digit. Uses
+alternating payload weights 1 and 3, completing the sum to a multiple of ten. Leading zeros and
+all-zero values are preserved. Interior separators and Unicode digits fail. Does not check GS1
+prefix allocation, registration, product assignment or existence.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 Checks an EAN-13 / GTIN-13 string's exact format and GS1 modulo-10 checksum.
 
@@ -2309,24 +2325,10 @@ following the [GS1 check digit calculation](https://www.gs1kenya.org/check-digit
 Equivalently, the weighted total including the final digit with weight `1` must be divisible
 by ten.
 
-Whitespace is not trimmed, separators are not removed, and Unicode digits are not normalized.
-Leading zeros and the original string are preserved. Only individual digits are converted to
-numbers; the complete identifier is not converted to a number. Other lengths and label
-prefixes are rejected; the function does not convert other barcode formats.
-
 **Returns:** a plain boolean: `true` when the exact format and checksum pass; otherwise,
 `false` for string inputs, including an empty string. GS1 prefix allocation, registration,
 assignment and product existence are not checked. An all-zero value passes the checksum
 without establishing that it is an assigned identifier.
-
-Runtime type validation is not performed. Matching boxed strings or objects with suitable
-`length`, string conversion and `split`/`map` operations can pass. Other non-string runtime
-inputs may return `false` or throw.
-
-**Throws:** `TypeError` when a runtime input is `null` or `undefined`, or when an input or
-intermediate result does not support a required operation, such as a callable `split` or
-`map` method. Errors from custom property access, methods or string conversion propagate
-unchanged.
 
 ```ts
 import { isValidEan13 } from '@mother-ofall-demos/custom-validators';
@@ -2341,7 +2343,7 @@ isValidEan13('62910415002130'); // false: too long
 isValidEan13('96385074'); // false: EAN-8
 isValidEan13('629104-1500213'); // false: hyphens are not removed
 isValidEan13('629104 1500213'); // false: spaces are not removed
-isValidEan13(' 6291041500213 '); // false: no trimming
+isValidEan13(' 6291041500213 '); // true (surrounding whitespace is trimmed)
 isValidEan13('６291041500213'); // false: non-ASCII digit
 isValidEan13('629104150021X'); // false: alphabetic check character
 isValidEan13(''); // false
@@ -2355,6 +2357,14 @@ isValidEan13(''); // false
 function isValidUpcA(upca: string): boolean;
 ```
 
+Requires exactly twelve ASCII decimal digits after trimming, including the control digit. Uses
+payload weights 3 and 1, starting with 3, and completes the sum to a multiple of ten. Leading
+zeros and all-zero values pass. Interior separators and Unicode digits fail. Does not expand
+UPC-E or establish GS1 allocation, registration, product assignment or existence.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks a UPC-A / GTIN-12 string's exact format and GS1 modulo-10 checksum.
 
 | Parameter | Type     | Description                                                         |
@@ -2366,23 +2376,10 @@ Requires exactly twelve ASCII digits. The first eleven digits receive alternatin
 Equivalently, the weighted total including the final digit with weight `1` must be divisible
 by ten.
 
-Whitespace is not trimmed, separators are not removed, and Unicode digits are not normalized.
-Leading zeros and the original string are preserved. Only individual digits are converted to
-numbers. Other barcode representations and GTIN lengths are not converted.
-
 **Returns:** a plain boolean: `true` when the exact format and checksum pass; otherwise,
 `false` for string inputs, including an empty string. GS1 prefix allocation, registration,
 assignment and product existence are not checked. An all-zero value passes the checksum
 without establishing that it is an assigned identifier.
-
-Runtime type validation is not performed. Matching boxed strings or custom objects with
-length `12`, indexed digit values and suitable string conversion can pass. Numeric and Symbol
-primitives return `false` at the length guard. Other non-string runtime inputs may return
-`false` or throw.
-
-**Throws:** `TypeError` for `null` or `undefined`, or when a runtime input or indexed value
-cannot be converted to a string and that operation is reached. Errors from custom property
-access or string-conversion hooks propagate unchanged.
 
 ```ts
 import { isValidUpcA } from '@mother-ofall-demos/custom-validators';
@@ -2397,7 +2394,7 @@ isValidUpcA('03600029145'); // false: missing check digit
 isValidUpcA('0360002914520'); // false: too long
 isValidUpcA('036000-291452'); // false: hyphens are not removed
 isValidUpcA('036000 291452'); // false: spaces are not removed
-isValidUpcA(' 036000291452 '); // false: no trimming
+isValidUpcA(' 036000291452 '); // true (surrounding whitespace is trimmed)
 isValidUpcA('03600029145X'); // false: alphabetic check character
 isValidUpcA('０36000291452'); // false: non-ASCII digit
 isValidUpcA(''); // false
@@ -2411,7 +2408,14 @@ isValidUpcA(''); // false
 function isValidGtin(gtin: string): boolean;
 ```
 
-Checks a normalized GTIN-8, GTIN-12, GTIN-13 or GTIN-14 checksum.
+After trimming, retains the existing removal of every non-ASCII-digit character, then accepts
+digit counts 8, 12, 13 or 14 with a matching alternating 3/1 checksum from the right. This
+permissive stripping also removes letters, punctuation and interior whitespace; it does not
+convert Unicode digits. Leading zeros are preserved. Does not establish GS1 allocation,
+registration, assignment or product existence.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 | Parameter | Type     | Description                                                 |
 | --------- | -------- | ----------------------------------------------------------- |
@@ -2432,15 +2436,6 @@ valid GS1 modulo-10 checksum; otherwise, `false` for string inputs, including em
 or input containing no ASCII digits. GS1 prefix allocation, registration, assignment and
 product existence are not checked. All-zero strings of supported lengths pass the checksum
 without establishing that they are assigned identifiers.
-
-Runtime type validation is not performed. Matching boxed strings and objects whose custom
-`replace` method returns a valid GTIN string can pass. Other non-string inputs may return
-`false` or throw, depending on their operations.
-
-**Throws:** `TypeError` if input is `null`, `undefined` or lacks a callable `replace` method,
-an intermediate result lacks a required string/array operation, or numeric conversion
-encounters a Symbol or an unconvertible runtime value. Errors from custom property access,
-methods or conversion hooks propagate unchanged.
 
 ```ts
 import { isValidGtin } from '@mother-ofall-demos/custom-validators';
@@ -2471,9 +2466,12 @@ isValidGtin(''); // false
 function isValidAbaRouting(abaNumber: string): boolean;
 ```
 
-Checks exactly nine ASCII digits with a repeating 3-7-1 checksum. Supply a string to preserve
-leading zeros. Whitespace, separators, letters, and non-ASCII digits are rejected without
-normalization. Numbers are not coerced to strings.
+Requires exactly nine ASCII decimal digits after trimming and a remainder of zero for the
+repeating 3, 7, 1 weighted sum modulo ten. Leading zeros and all-zero values are supported. Does
+not check assigned routing prefixes, registration, account existence or bank activity.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 | Parameter   | Type     | Description                                  |
 | ----------- | -------- | -------------------------------------------- |
@@ -2488,11 +2486,6 @@ For digits `d1` through `d9`, the following weighted sum must be divisible by te
 **Returns:** `true` when the length, ASCII digits, and checksum pass; otherwise, `false`.
 The result is a plain boolean, not a TypeScript type predicate.
 
-**Throws:** `TypeError` if a runtime non-string input causes access to required string
-properties or methods to fail, such as `null`, `undefined`, or a nine-element array without
-a callable `split` method. Runtime type validation is not provided; some non-string inputs,
-including numbers, return `false` at the length check.
-
 ```ts
 import { isValidAbaRouting } from '@mother-ofall-demos/custom-validators';
 
@@ -2501,8 +2494,8 @@ isValidAbaRouting('011000015'); // true
 isValidAbaRouting('021000022'); // false: checksum
 isValidAbaRouting('21000021'); // false: missing leading zero
 isValidAbaRouting('021-000-021'); // false: separators are not removed
-isValidAbaRouting(' 021000021'); // false: whitespace is not removed
-isValidAbaRouting('021000021\n'); // false: newline is not removed
+isValidAbaRouting(' 021000021'); // true (surrounding whitespace is trimmed)
+isValidAbaRouting('021000021\n'); // true (surrounding whitespace is trimmed)
 isValidAbaRouting('０21000021'); // false: full-width digit
 isValidAbaRouting('000000000'); // true: synthetic checksum example
 isValidAbaRouting('990000000'); // true: synthetic example; no prefix eligibility check
@@ -2522,11 +2515,12 @@ that the routing number can be used for a payment.
 function isValidImei(imei: string): boolean;
 ```
 
-Checks an International Mobile Equipment Identity's format and decimal Luhn checksum.
-Requires exactly 15 ASCII digits (`0`–`9`), including the final check digit. Leading zeros
-are preserved. Whitespace, separators, letters, and Unicode digits are rejected without
-normalization. Other lengths, including 16-digit inputs, are rejected even if their checksum
-would pass.
+Requires exactly fifteen ASCII decimal digits after trimming with a matching Luhn checksum.
+Leading zeros and all-zero values are supported. Interior whitespace, separators and Unicode
+digits fail. Does not check device allocation, registration, existence or ownership.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 | Parameter | Type     | Description                                             |
 | --------- | -------- | ------------------------------------------------------- |
@@ -2540,11 +2534,6 @@ with the remaining digits, including the check digit; the total must be divisibl
 plain boolean. An all-zero identifier passes this mathematical check. Passing does not verify
 identifier allocation, device existence, authenticity, or blacklist status.
 
-**Throws:** `TypeError` if a runtime non-string input cannot be coerced to a string, such as
-a `Symbol`, or lacks a string method required by the checksum calculation, such as an array
-containing a complete IMEI. Runtime type validation is not provided; other non-string values
-may be coerced and can produce unexpected results. Check unknown input's type before calling.
-
 ```ts
 import { isValidImei } from '@mother-ofall-demos/custom-validators';
 
@@ -2553,9 +2542,9 @@ isValidImei('012345678901237'); // true: leading zero is preserved
 isValidImei('490154203237519'); // false: checksum
 isValidImei('49015420323751'); // false: 14 digits
 isValidImei('4901542032375180'); // false: 16 digits
-isValidImei(' 490154203237518 '); // false: whitespace is not removed
+isValidImei(' 490154203237518 '); // true (surrounding whitespace is trimmed)
 isValidImei('49015420-3237518'); // false: separator is not removed
-isValidImei('490154203237518\n'); // false: newline is not removed
+isValidImei('490154203237518\n'); // true (surrounding whitespace is trimmed)
 isValidImei('49０154203237518'); // false: full-width digit
 isValidImei('000000000000000'); // true: synthetic checksum example
 isValidImei(''); // false
@@ -2569,11 +2558,14 @@ isValidImei(''); // false
 function isValidVin(vin: string): boolean;
 ```
 
-Checks a Vehicle Identification Number's implemented format and weighted modulo-11 checksum.
-Requires exactly 17 uppercase ASCII letters or digits, excluding `I`, `O`, and `Q`. The ninth
-character must be a numeric check digit (`0`–`9`) or uppercase `X`, which represents remainder
-ten. Leading zeros are preserved. Lowercase, whitespace, separators, and non-ASCII characters
-are rejected without normalization.
+Requires seventeen characters after trimming, using uppercase VIN letters excluding I, O and Q,
+and decimal digits. Uses the positional transliteration/weighted MOD 11 check with X for a
+control of ten. Leading zeros are preserved. Interior separators, lowercase and Unicode
+lookalikes fail. Does not check regional checksum applicability, allocation, registration,
+vehicle existence or ownership.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 | Parameter | Type     | Description                                                                |
 | --------- | -------- | -------------------------------------------------------------------------- |
@@ -2596,11 +2588,6 @@ The result is a plain boolean. An all-zero string passes the checksum. Manufactu
 model-year codes, plant codes, and serial-number field restrictions are not checked. Passing
 does not establish issuance, vehicle existence, authenticity, or history.
 
-**Throws:** `TypeError` if a non-string runtime input causes access to required properties,
-iteration, or string methods to fail, such as `null`, `undefined`, a noniterable object with
-`length: 17`, or a 17-element array without a `split` method. Runtime type validation is not
-provided; some non-string values return `false` at the length check instead.
-
 ```ts
 import { isValidVin } from '@mother-ofall-demos/custom-validators';
 
@@ -2611,9 +2598,9 @@ isValidVin('1M8GDM9A0KP042788'); // false: checksum
 isValidVin('1M8GDM9AIKP042788'); // false: I is excluded
 isValidVin('1m8gdm9axkp042788'); // false: lowercase is not converted
 isValidVin('1M8GDM9AXKP04278'); // false: 16 characters
-isValidVin(' 1M8GDM9AXKP042788 '); // false: whitespace is not removed
+isValidVin(' 1M8GDM9AXKP042788 '); // true (surrounding whitespace is trimmed)
 isValidVin('1M8GDM9AX-KP042788'); // false: separator is not removed
-isValidVin('1M8GDM9AXKP042788\n'); // false: newline is not removed
+isValidVin('1M8GDM9AXKP042788\n'); // true (surrounding whitespace is trimmed)
 isValidVin('１M8GDM9AXKP042788'); // false: full-width digit
 isValidVin('00000000000000000'); // true: synthetic checksum example
 isValidVin(''); // false
@@ -2627,11 +2614,13 @@ isValidVin(''); // false
 function isValidLei(lei: string): boolean;
 ```
 
-Checks a Legal Entity Identifier's implemented format and modulo-97 checksum. Requires exactly
-20 characters: 18 uppercase ASCII letters or digits followed by two ASCII check digits.
-The format check precedes uppercasing, so lowercase and mixed-case inputs are rejected.
-Whitespace, separators, and non-ASCII characters are rejected without normalization.
-Leading zeros are preserved.
+Requires twenty characters after trimming: eighteen uppercase ASCII letters/digits and two
+decimal control digits. Expands letters A=10 through Z=35 and requires mod97 remainder one.
+Leading zeros are preserved without whole-number conversion. Lowercase, interior whitespace and
+separators fail. Does not verify allocation, registration, status or entity existence.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 | Parameter | Type     | Description                                                     |
 | --------- | -------- | --------------------------------------------------------------- |
@@ -2647,11 +2636,6 @@ The result is a plain boolean. This does not check issuer-prefix allocation, res
 rules, registration, legal-entity existence, or current status. Synthetic identifiers can pass
 this mathematical check; an all-zero string fails because its remainder is zero.
 
-**Throws:** `TypeError` if a non-string runtime input causes access to required properties
-or string methods to fail, such as `null`, `undefined`, or a format-matching object without
-a `toUpperCase` method. Runtime type validation is not provided; some non-string values
-return `false` at the length or format check instead.
-
 ```ts
 import { isValidLei } from '@mother-ofall-demos/custom-validators';
 
@@ -2659,9 +2643,9 @@ isValidLei('506700GE1G29325QX363'); // true
 isValidLei('00000000000000000195'); // true: leading zeros are preserved
 isValidLei('506700GE1G29325QX364'); // false: checksum
 isValidLei('506700ge1g29325qx363'); // false: lowercase is rejected
-isValidLei(' 506700GE1G29325QX363 '); // false: whitespace is not removed
+isValidLei(' 506700GE1G29325QX363 '); // true (surrounding whitespace is trimmed)
 isValidLei('506700GE1G-29325QX363'); // false: separator is not removed
-isValidLei('506700GE1G29325QX363\n'); // false: newline is not removed
+isValidLei('506700GE1G29325QX363\n'); // true (surrounding whitespace is trimmed)
 isValidLei('５06700GE1G29325QX363'); // false: full-width digit
 isValidLei('506700GE1G29325QX36'); // false: 19 characters
 isValidLei('506700GE1G29325QX36A'); // false: check digits must be numeric
@@ -2677,6 +2661,16 @@ isValidLei(''); // false
 ```ts
 function isValidIPv4(ip: string): boolean;
 ```
+
+Trims the whole address, then checks exactly four nonblank dot-separated parts using the
+existing Number() conversion and inclusive range 0–255. Parts can retain leading zeros,
+surrounding whitespace, signs, numeric-base prefixes and exponent notation. Values need not be
+integers after conversion; prior rounding or underflow is not repaired. This permissive profile
+is broader than canonical dotted decimal and is not shared by strict private/public IP checks or
+embedded IPv4 tails. Does not check assignment or reachability.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 Checks the implemented numeric-range rules for four IPv4-style address parts. Splits the
 string at ASCII periods (`.`) and requires exactly four parts. Each part must be nonempty,
@@ -2698,9 +2692,6 @@ Non-ASCII digits are rejected. The original string is unchanged.
 inclusive range 0–255; otherwise, `false` for string inputs. The result is a plain boolean.
 This is not strict IPv4 syntax validation. Network assignment and reachability are not checked.
 IPv6, CIDR suffixes, port suffixes, and bracketed addresses are unsupported.
-
-**Throws:** `TypeError` if a runtime non-string input lacks a callable `split` method, such
-as `null`, `undefined`, a number, or an array. Runtime type validation is not provided.
 
 ```ts
 import { isValidIPv4 } from '@mother-ofall-demos/custom-validators';
@@ -2731,6 +2722,15 @@ isValidIPv4(''); // false
 function isValidIPv6(ip: string): boolean;
 ```
 
+Accepts full, compressed and mixed IPv4/IPv6 strings in either hexadecimal case after trimming.
+One :: must replace at least one group. Embedded IPv4 octets require ASCII decimal 0–255 without
+leading zeros. An optional literal %zone uses [0-9A-Za-z_.:~-]+ without interface lookup,
+decoding or scope enforcement. Interior whitespace, bracketed literals, ports, CIDR wrappers and
+URLs fail. Checks syntax without assignment, reachability or interface-existence checks.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks IPv6 address syntax, accepting all three address representations in
 [RFC 4291 section 2.2](https://www.rfc-editor.org/rfc/rfc4291.html#section-2.2): full hexadecimal,
 compressed hexadecimal, and a hexadecimal prefix with a final dotted-decimal IPv4 address.
@@ -2755,15 +2755,6 @@ leaves nonnumeric identifiers implementation dependent;
 [RFC 9844](https://www.rfc-editor.org/rfc/rfc9844.html#section-6) likewise leaves character
 validation to the implementation. Other zone characters are outside this validator's contract.
 
-**Returns:** `true` when the complete address and optional zone match the supported syntax;
-otherwise, `false`, including for empty strings, malformed addresses, and non-string runtime
-inputs. The result is a plain boolean. Unsupported runtime types are rejected without coercion.
-
-Whitespace is not trimmed, Unicode is not normalized, and the input is unchanged. This
-validates address strings, not bracketed literals, bracketed address/port pairs, CIDR prefixes,
-plain IPv4 addresses, or URLs. Unbracketed trailing hexadecimal groups remain address text;
-they are not parsed as a port. Passing does not establish assignment or reachability.
-
 ```ts
 import { isValidIPv6 } from '@mother-ofall-demos/custom-validators';
 
@@ -2783,7 +2774,7 @@ isValidIPv6('::ffff:192.0.02.1'); // false: leading zero in an IPv4 octet
 isValidIPv6('fe80::1%'); // false: empty zone
 isValidIPv6('[::1]'); // false: bracketed literal
 isValidIPv6('2001:db8::/32'); // false: CIDR prefix
-isValidIPv6(' ::1 '); // false: no whitespace trimming
+isValidIPv6(' ::1 '); // true (surrounding whitespace is trimmed)
 isValidIPv6(''); // false
 ```
 
@@ -2794,6 +2785,16 @@ isValidIPv6(''); // false
 ```ts
 function isValidPrivateIp(ip: string): boolean;
 ```
+
+Trims the literal and checks strict decimal IPv4, or full/compressed/mixed IPv6, for RFC 1918
+IPv4 ranges or RFC 4193 fc00::/7. Both fc00::/8 and fd00::/8 are accepted without ULA-allocation
+or Global-ID checks. IPv4-mapped IPv6 follows its embedded IPv4 value; other transition forms do
+not. Leading-zero octets, interior whitespace, zones and wrappers fail. Loopback, link-local,
+CGNAT and other special ranges outside those blocks fail; rejection does not establish public
+routability. Does not check assignment or safety.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 Checks the syntax of a bare IP address and its membership in these private-use or unique-local
 blocks. Every address within a block, including both endpoints, matches.
@@ -2826,9 +2827,6 @@ against the embedded IPv4 value, in either dotted or hexadecimal notation. That 
 is defined in [RFC 4291 §2.5.5.2](https://www.rfc-editor.org/rfc/rfc4291.html#section-2.5.5.2).
 Other IPv4-containing formats, including compatible addresses, NAT64 and 6to4, do not inherit
 the embedded IPv4 classification; their IPv6 prefix determines membership.
-
-No whitespace is trimmed, Unicode normalized, runtime inputs coerced or input strings changed.
-Zone identifiers, bracketed literals, URLs, port wrappers and CIDR suffixes are unsupported.
 
 **Returns:** a plain boolean: `true` for valid syntax within a supported range; otherwise,
 `false`, including malformed strings and non-string runtime inputs. Loopback, unspecified,
@@ -2871,6 +2869,16 @@ isValidPrivateIp(''); // false
 ```ts
 function isValidPublicIp(ip: string): boolean;
 ```
+
+Trims the literal and uses the offline IANA snapshot in public-ip-ranges.enum.ts. IPv4 excludes
+all special-purpose parent blocks, multicast and reserved space. IPv6 requires a bundled
+regional-registry allocation and excludes special-purpose subranges, even when marked globally
+reachable. IPv4-mapped IPv6 follows the embedded IPv4 value; other transition forms do not.
+Syntax follows strict ipAddressToInteger rules, without zones or wrappers. Passing establishes
+the bundled prefix policy without individual assignment, current routing or reachability checks.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 Checks a bare address against the library's bundled public-unicast policy. The registry
 snapshot was reviewed on **2026-11-29** and is not refreshed at runtime. Registry changes
@@ -2933,13 +2941,6 @@ with leading zeros allowed only in hexadecimal groups. Embedded IPv4 octets foll
 strict decimal rules. Syntax uses the shared [`ipAddressToInteger`](#ipaddresstointeger)
 helper, independently of the permissive [`isValidIPv4`](#isvalidipv4) contract.
 
-**Returns:** a plain boolean: `true` for valid syntax allowed by the bundled policy;
-otherwise, `false`, including for non-string runtime inputs. There is no whitespace trimming,
-Unicode normalization, coercion or input mutation. Brackets, URLs, ports, CIDR suffixes and
-zone identifiers are unsupported. No exceptions are intentionally thrown for invalid input.
-Passing does not establish individual assignment, subnet-specific host usability, current
-BGP routing, reachability, ownership or access safety. No network lookup is performed.
-
 ```ts
 import { isValidPublicIp } from '@mother-ofall-demos/custom-validators';
 
@@ -2972,6 +2973,14 @@ isValidPublicIp(''); // false
 function isValidMacAddress(address: string): boolean;
 ```
 
+Accepts six hexadecimal octets with consistent colon or hyphen separators, three four-digit
+groups separated by dots, or twelve unseparated hexadecimal digits after trimming. Either letter
+case is supported. Mixed separators, interior whitespace and 64-bit addresses fail. Checks
+syntax without assignment, interface existence or reachability.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 | Parameter | Type     | Description                                                   |
 | --------- | -------- | ------------------------------------------------------------- |
 | `address` | `string` | Complete 48-bit address in one of the notations listed below. |
@@ -2992,10 +3001,6 @@ The `address` parameter accepts only ASCII hexadecimal digits in either case and
 required by its notation. Leading zeros are preserved. Mixed separators, incomplete groups,
 whitespace, Unicode lookalikes, prefixes such as `0x`, and 64-bit addresses are rejected.
 
-**Returns** `true` when the syntax matches and `false` for all other inputs, including non-string
-runtime values. The check performs no trimming, coercion, or lookup. Broadcast, multicast,
-locally administered, and all-zero addresses can pass. A passing result establishes syntax only.
-
 ```ts
 import { isValidMacAddress } from '@mother-ofall-demos/custom-validators';
 
@@ -3013,6 +3018,16 @@ isValidMacAddress('02:1a:2b:ff:fe:3c:4d:5e'); // false
 function isValidCidr(cidr: string): boolean;
 ```
 
+Requires exactly one ASCII slash with an address and nonempty ASCII decimal prefix. Prefixes
+range from 0 to 32 for IPv4 and 0 to 128 for IPv6; leading zeros are accepted. Outer whitespace
+is trimmed, while whitespace before the slash is not removed from an IPv6 component. IPv4
+retains isValidIPv4's permissive numeric-part rules. IPv6 supports full, compressed and mixed
+notation and literal %zone identifiers. Host bits need not be zero. Checks syntax and prefix
+length without network alignment, assignment or reachability checks.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks an IP address followed by exactly one ASCII slash (`/`) and a decimal prefix length.
 
 | Parameter | Type     | Description                                                         |
@@ -3026,21 +3041,10 @@ rejected. The bit-count interpretation follows
 [IPv4 CIDR notation in RFC 4632 section 3.1](https://www.rfc-editor.org/rfc/rfc4632.html#section-3.1)
 and [IPv6 prefix notation in RFC 4291 section 2.3](https://www.rfc-editor.org/rfc/rfc4291.html#section-2.3).
 
-The address is checked with [`isValidIPv4`](#isvalidipv4) or [`isValidIPv6`](#isvalidipv6).
-IPv4 retains its permissive numeric-part rules, including leading zeros, surrounding
-JavaScript whitespace, signs, numeric-base prefixes, and exponent notation. This therefore
-does not enforce strict IPv4 CIDR syntax. IPv6 accepts full, compressed, and mixed notation,
-including optional literal `%zone` identifiers. A mixed IPv4/IPv6 address uses the IPv6
-prefix range. No additional trimming or Unicode normalization is performed; the original
-string is unchanged.
-
 **Returns:** `true` when the address passes its validator and the decimal prefix is in the
 address family's range; otherwise, `false` for string inputs. Host bits need not be zero:
 this does not check canonical network alignment, assignment, reachability, or interface
 existence. Missing or repeated slashes, bracketed literals, and address/port wrappers fail.
-
-**Throws:** `TypeError` if a non-string runtime input lacks a callable `split` method, such
-as `null`, `undefined`, or a number. Runtime type validation is not provided before splitting.
 
 ```ts
 import { isValidCidr } from '@mother-ofall-demos/custom-validators';
@@ -3060,7 +3064,7 @@ isValidCidr('::1/129'); // false: prefix exceeds the IPv6 range
 isValidCidr('192.0.2.1/'); // false: empty prefix
 isValidCidr('192.0.2.1/24.5'); // false: fractional prefix
 isValidCidr('192.0.2.1/0x10'); // false: nondecimal prefix
-isValidCidr('192.0.2.1/24 '); // false: prefix whitespace
+isValidCidr('192.0.2.1/24 '); // true (surrounding whitespace is trimmed)
 isValidCidr('192.0.2.1'); // false: missing slash and prefix
 isValidCidr('192.0.2.1/24/1'); // false: repeated slash
 ```
@@ -3072,6 +3076,15 @@ isValidCidr('192.0.2.1/24/1'); // false: repeated slash
 ```ts
 function isValidDomainName(domain: string): boolean;
 ```
+
+Requires a dotted ASCII domain, with DNS-style labels of 1–63 characters and at most 253 total
+characters after trimming. Labels cannot start or end with hyphens; the final extension must
+occur in DOMAIN_NAMES_EXTENSIONS, compared in lowercase. ASCII Punycode is accepted as text
+without IDNA conversion. Single labels, a trailing root dot, Unicode input and URL wrappers are
+unsupported. Does not check DNS, registration, availability, ownership or reachability.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 Checks an ASCII domain name's hostname format and its final label against
 [`DOMAIN_NAMES_EXTENSIONS`](#domain_names_extensions), without a live registry or DNS lookup.
@@ -3092,24 +3105,11 @@ For this ASCII representation without a trailing root dot, DNS wire encoding add
 to the presentation length, so its 255-octet limit allows at most 253 characters.
 Digit-leading labels follow [RFC 1123 section 2.1](https://www.rfc-editor.org/rfc/rfc1123.html#section-2.1).
 
-Whitespace is not trimmed, a trailing root dot is not removed, and Unicode is not normalized
-or converted to ASCII. Internationalized names must already use ASCII `xn--` spellings.
-Such labels receive structural checks only: Punycode decoding, IDNA validity, and reserved
-hyphen rules are not checked. See [RFC 5890](https://www.rfc-editor.org/rfc/rfc5890.html#section-2.3.2.1)
-for the distinction between an `xn--` spelling and a fully validated IDNA label.
-Only the final label is looked up; public-suffix and registry-specific registration rules
-are not checked.
-
 **Returns:** `true` when the name meets the supported format and length limits and its final
 label occurs in the bundled extension list; otherwise, `false` for string inputs. Empty or
 single-label names, empty labels, leading/trailing label hyphens, underscores, wildcards,
 IP addresses, URLs, email addresses, and port/path wrappers are unsupported. Passing does
 not establish registration, availability, ownership, DNS resolution, or reachability.
-
-**Throws:** `TypeError` for `null`, `undefined`, Symbols, or runtime inputs that pass the
-format check after string coercion but lack a callable `split` method. Errors thrown by a
-custom string-conversion method also propagate. Runtime type validation is not provided;
-some non-string inputs instead return `false` at the length or format check.
 
 ```ts
 import { isValidDomainName } from '@mother-ofall-demos/custom-validators';
@@ -3125,7 +3125,7 @@ isValidDomainName('example.invalid'); // false: extension is not in the bundled 
 isValidDomainName('-example.com'); // false: leading label hyphen
 isValidDomainName('example..com'); // false: empty label
 isValidDomainName('example.com.'); // false: trailing root dot
-isValidDomainName(' example.com'); // false: no whitespace trimming
+isValidDomainName(' example.com'); // true (surrounding whitespace is trimmed)
 isValidDomainName('bücher.de'); // false: Unicode is not converted
 isValidDomainName('https://example.com'); // false: URL wrapper
 isValidDomainName('localhost'); // false: single label
@@ -3140,24 +3140,20 @@ isValidDomainName(''); // false
 function isValidDomainNameExtension(extension: string): boolean;
 ```
 
+Performs case-sensitive membership lookup in DOMAIN_NAMES_EXTENSIONS after trimming. A leading
+dot is not removed and a suffix is not extracted from a complete domain. Internationalized
+extensions must already use their listed ASCII xn-- representation. Does not perform IDNA
+validation, registry queries, DNS lookup or availability checks.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks whether an extension occurs exactly in
 [`DOMAIN_NAMES_EXTENSIONS`](#domain_names_extensions).
 
 | Parameter   | Type     | Description                                                |
 | ----------- | -------- | ---------------------------------------------------------- |
 | `extension` | `string` | Bare lowercase top-level extension, without a leading dot. |
-
-Matching is case-sensitive. Whitespace is not trimmed, leading dots are not removed, and
-the function does not extract a suffix from a complete domain name. Internationalized
-extensions must already use their listed ASCII `xn--` form; Unicode is not normalized or
-converted. The supplied value and the extension list are unchanged.
-
-**Returns:** `true` when the exact value occurs in the bundled extension list; otherwise,
-`false`, including for empty strings and non-string runtime inputs. Values are compared
-without coercion, and the result is a plain boolean. This is only a membership lookup:
-separate syntax checks, IDNA validation, live registry queries, and DNS lookups are not
-performed. Passing does not establish current delegation, registration, availability,
-ownership, or reachability.
 
 ```ts
 import { isValidDomainNameExtension } from '@mother-ofall-demos/custom-validators';
@@ -3168,7 +3164,7 @@ isValidDomainNameExtension('uk'); // true
 isValidDomainNameExtension('xn--p1ai'); // true: listed ASCII internationalized form
 isValidDomainNameExtension('COM'); // false: case-sensitive
 isValidDomainNameExtension('.com'); // false: leading dot is not removed
-isValidDomainNameExtension(' com '); // false: whitespace is not trimmed
+isValidDomainNameExtension(' com '); // true (surrounding whitespace is trimmed)
 isValidDomainNameExtension('co.uk'); // false: multiple labels
 isValidDomainNameExtension('example.com'); // false: full domain name
 isValidDomainNameExtension('рф'); // false: Unicode is not converted
@@ -3220,6 +3216,18 @@ to check a complete domain name.
 function isValidUrl(url: string): boolean;
 ```
 
+Accepts absolute HTTP(S) URLs with explicit :// and a nonempty host after trimming. Credentials,
+ports, paths, queries and fragments are supported. Rejects interior raw whitespace, C0/C1
+controls, backslashes, forbidden ASCII punctuation, lone surrogates and malformed percent
+escapes. Native WHATWG parsing handles IDNA, IP syntax, ports and normalization, including
+legacy IPv4 forms. DNS-style host labels are checked after IDNA conversion, permitting
+single-label hosts and a final root dot without a TLD allowlist. Relative URLs, other schemes
+and IPv6 zones fail. Does not establish registration, reachability, ownership, content safety or
+canonical spelling.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks an absolute HTTP or HTTPS URL offline. Requires an explicit case-insensitive `http://`
 or `https://` prefix and a nonempty authority. Relative references, omitted schemes, extra
 leading slashes such as `https:///example.com`, and other schemes are unsupported.
@@ -3241,12 +3249,6 @@ at most 253 ASCII characters excluding one optional final root dot. Unicode doma
 checked after IDNA conversion. No bundled TLD list, public-suffix check or DNS query is used;
 unlisted extensions and single-label names can pass. The existing `isValidDomainName` validator
 has a different TLD/Unicode/single-label contract and is not used for URL hostnames.
-
-No whitespace is trimmed. Rejects raw JavaScript whitespace, C0/C1 control characters,
-backslashes, `<`, `>`, `"`, backticks, `{`, `}`, `|`, `^`, and lone UTF-16 surrogates.
-Every `%` must be followed by exactly two hexadecimal digits for that escape; component
-escapes are not decoded and their byte sequences are not checked as UTF-8. Thus `%20`,
-`%00` and `%FF` can pass in paths, queries or fragments, while `%`, `%2` and `%zz` fail.
 
 Remaining interpretation follows the native parser, including Unicode host mapping,
 percent-encoded host characters, dot segments, credentials and legacy IPv4 spellings
@@ -3272,7 +3274,7 @@ isValidUrl('ftp://example.com/file'); // false: unsupported scheme
 isValidUrl('https://exa_mple.com'); // false: hostname label syntax
 isValidUrl('https://example.com/%zz'); // false: malformed escape
 isValidUrl('https://example.com:65536'); // false: port out of range
-isValidUrl(' https://example.com '); // false: whitespace is not trimmed
+isValidUrl(' https://example.com '); // true (surrounding whitespace is trimmed)
 ```
 
 [Source](../src/validators/is-valid-url/is-valid-url.validator.ts)
@@ -3282,6 +3284,14 @@ isValidUrl(' https://example.com '); // false: whitespace is not trimmed
 ```ts
 function isValidCorsOrigin(origin: string): boolean;
 ```
+
+Accepts an HTTP(S) scheme, host and optional port, using isValidUrl for host syntax after
+trimming. Rejects paths (including a trailing slash), queries, fragments, credentials, empty
+ports, wildcard patterns, origin lists and the opaque token null. Interior whitespace remains
+invalid. Does not check host existence, ownership or reachability.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 Checks a single HTTP or HTTPS origin in `scheme://host[:port]` form. The scheme is
 case-insensitive and requires `://`. Hosts follow the hostname and character rules of
@@ -3293,16 +3303,9 @@ IPv4 and bracketed IPv6. An explicit port requires ASCII digits and a value from
 | --------- | -------- | ----------------------------------------------- |
 | `origin`  | `string` | HTTP(S) scheme, host and optional decimal port. |
 
-Rejects any path, including a trailing slash, and any query, fragment or credentials,
-even when these components are empty. Wildcard patterns, the opaque origin token `null`,
-lists of origins and other schemes are rejected. Whitespace is rejected without trimming.
-
 A passing value can differ from the serialized form used in CORS headers. For example,
 `new URL('https://EXAMPLE.COM:443').origin` produces `https://example.com`.
 [WHATWG Fetch Standard](https://fetch.spec.whatwg.org/#cors-protocol-and-credentials)
-
-**Returns** `true` for supported origin syntax and `false` for malformed inputs, including
-non-string runtime inputs. The check performs no coercion or network lookups.
 
 ```ts
 isValidCorsOrigin('https://example.com'); // true
@@ -3423,6 +3426,14 @@ isUnicodeNormalized('', 'NFKD'); // true
 function isValidSlug(slug: string): boolean;
 ```
 
+Requires nonempty ASCII letters in either case, digits and hyphen-minus after trimming. Hyphen
+placement is unchecked, so leading, trailing, repeated and hyphen-only inputs pass without a
+length cap. Interior whitespace, Unicode, transliteration and percent-encoded forms are
+unsupported. Does not check uniqueness, reserved words or route availability.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks whether a string contains only URL slug characters.
 
 | Parameter | Type     | Description                                                       |
@@ -3438,17 +3449,6 @@ and hyphen-minus (`-`, U+002D). Every character is checked; the order is not.
 | Hyphen placement | Not checked: leading, trailing, consecutive and hyphen-only values pass. |
 | Length           | At least one character; no maximum.                                      |
 | Digits           | Digit-only values and leading zeros are accepted.                        |
-
-Underscores, dots, slashes, whitespace, percent-encoded octets such as `%20`, query and fragment
-characters, non-ASCII letters and digits (including accented, fullwidth and lookalike characters),
-Unicode dashes such as the en dash, soft hyphens, zero-width characters, emoji and lone surrogates
-fail. No trimming, case folding, transliteration, Unicode normalization or percent decoding is
-performed. The original string is unchanged.
-
-**Returns:** a plain boolean: `true` when the slug is nonempty and every character is an ASCII
-letter, digit or hyphen-minus; otherwise, `false`. Empty strings and non-string runtime inputs,
-including boxed strings, single-element arrays, numbers and symbols, return `false` without
-coercion or calls to conversion hooks. No exceptions are thrown.
 
 This checks the character set only. It does not generate a slug from a title or check uniqueness,
 reserved words, or whether a matching route or resource exists. Callers that require lowercase
@@ -3468,7 +3468,7 @@ isValidSlug('hello_world'); // false: underscore
 isValidSlug('hello.world'); // false: dot
 isValidSlug('blog/hello'); // false: slash
 isValidSlug('hello world'); // false: space
-isValidSlug(' hello'); // false: no trimming
+isValidSlug(' hello'); // true (surrounding whitespace is trimmed)
 isValidSlug('hello%20world'); // false: no percent decoding
 isValidSlug('café'); // false: non-ASCII letter
 isValidSlug('hello–world'); // false: en dash
@@ -3541,6 +3541,14 @@ isValidPort(80, 'dynamic'); // false: below the dynamic-port range
 function isValidUuid(uuid: string): boolean;
 ```
 
+Requires the 8-4-4-4-12 ASCII hexadecimal representation after trimming, accepting either case,
+versions 1–5 and the RFC variant nibble 8, 9, A or B. Nil UUIDs, versions 6–8, braces, URN
+prefixes, compact forms and interior whitespace are unsupported. Leading zeros are preserved.
+Checks the supported format without uniqueness, randomness, issuance or existence checks.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks the implemented hyphenated UUID format with version and variant restrictions.
 
 | Parameter | Type     | Description                                                     |
@@ -3552,22 +3560,9 @@ Letters are accepted in either case. The first character of the third group must
 `a` or `b` (case-insensitive). Other version/variant fields, including versions 6–8,
 the nil UUID and the all-`f` value, are rejected.
 
-No whitespace is trimmed, braces removed, `urn:uuid:` prefix handled or Unicode normalized.
-Compact hexadecimal strings without hyphens, misplaced separators, Unicode lookalikes and
-surrounding or embedded whitespace are unsupported. Leading zeros and the original input
-string are preserved.
-
 **Returns:** a plain boolean: `true` when the supported layout and fields match; otherwise,
 `false`. This checks format only, without validating version-specific payload rules,
 generation quality, uniqueness or the existence of an associated resource.
-
-Runtime type validation is not performed. `RegExp.test` implicitly converts non-string
-arguments to strings, so a matching boxed string, single-element array or string-like
-object can pass. Nullish values and other inputs whose converted strings do not match
-return `false`.
-
-**Throws:** `TypeError` if a runtime input is a Symbol or cannot be converted to a string.
-Exceptions from user-defined string-conversion methods propagate unchanged.
 
 ```ts
 import { isValidUuid } from '@mother-ofall-demos/custom-validators';
@@ -3581,7 +3576,7 @@ isValidUuid('00000000-0000-0000-0000-000000000000'); // false: nil UUID
 isValidUuid('12345678123442348234123456789abc'); // false: missing hyphens
 isValidUuid('{12345678-1234-4234-8234-123456789abc}'); // false: braces
 isValidUuid('urn:uuid:12345678-1234-4234-8234-123456789abc'); // false: URN prefix
-isValidUuid(' 12345678-1234-4234-8234-123456789abc '); // false: no trimming
+isValidUuid(' 12345678-1234-4234-8234-123456789abc '); // true (surrounding whitespace is trimmed)
 isValidUuid(''); // false
 ```
 
@@ -3593,11 +3588,20 @@ isValidUuid(''); // false
 function isValidHostname(hostname: string): boolean;
 ```
 
+Checks a single ASCII hostname label after trimming, with 1–63 letters, digits or hyphens and no
+leading/trailing hyphen. The current character check rejects dots, so multi-label names and a
+root dot remain unsupported. Numeric labels and ASCII xn-- text can pass without Punycode
+decoding or IDNA validation. Underscores, Unicode, wrappers and interior whitespace fail. Does
+not check DNS, assignment, ownership or reachability.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks the implemented single-label ASCII hostname format.
 
-| Parameter  | Type     | Description                                                         |
-| ---------- | -------- | ------------------------------------------------------------------- |
-| `hostname` | `string` | Single ASCII hostname label without dots or surrounding whitespace. |
+| Parameter  | Type     | Description                                                                  |
+| ---------- | -------- | ---------------------------------------------------------------------------- |
+| `hostname` | `string` | Single ASCII hostname label without dots; surrounding whitespace is trimmed. |
 
 Accepts 1–63 ASCII letters, digits or hyphens, with a letter or digit at both ends.
 Letters are accepted in either case. Entirely numeric labels, leading zeros and consecutive
@@ -3607,22 +3611,10 @@ The current character check rejects every dot, so dotted hostnames, subdomains a
 root dots are unsupported. Although the implementation also checks an overall limit of
 253 characters, no string longer than 63 characters passes the label check.
 
-Whitespace is not trimmed, Unicode is not normalized, and internationalized names are not
-converted to ASCII. ASCII `xn--` labels receive character and length checks only, without
-Punycode decoding or IDNA validation. Underscores, wildcards, dotted IPv4 addresses, IPv6
-literals, URLs, email addresses and port/path/query/fragment wrappers are rejected.
-
 **Returns:** a plain boolean: `true` for a string matching the supported format and length
 limits; otherwise, `false` for string inputs, including an empty string. No top-level extension
 lookup or DNS resolution is performed. Passing does not establish assignment, ownership or
 reachability.
-
-Runtime type validation is not performed. A matching boxed string can pass, while some other
-non-string inputs return `false` or throw during string operations.
-
-**Throws:** `TypeError` for `null` or `undefined`, or when a required `includes` or `split`
-method is missing or non-callable and that operation is reached. Errors from a runtime input's
-custom property access, methods or string conversion propagate unchanged.
 
 ```ts
 import { isValidHostname } from '@mother-ofall-demos/custom-validators';
@@ -3641,7 +3633,7 @@ isValidHostname('-server'); // false: leading hyphen
 isValidHostname('server-'); // false: trailing hyphen
 isValidHostname('server_01'); // false: underscore
 isValidHostname('bücher'); // false: Unicode is not converted
-isValidHostname(' localhost '); // false: no whitespace trimming
+isValidHostname(' localhost '); // true (surrounding whitespace is trimmed)
 isValidHostname(''); // false
 ```
 
@@ -3652,6 +3644,15 @@ isValidHostname(''); // false
 ```ts
 function isValidEmail(email: string): boolean;
 ```
+
+Applies the existing ASCII email-like pattern with global and multiline flags after trimming.
+The pattern is anchored only at a line ending, so unsupported prefixes and other lines can be
+ignored. Local-part and domain lengths, dot/hyphen placement and full address syntax receive no
+additional checks. This retains the existing substring-search behavior without IDNA conversion,
+mailbox existence, ownership or deliverability verification.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 Searches text for a match to the implemented ASCII email pattern.
 
@@ -3668,23 +3669,6 @@ The expression has no start anchor and uses multiline mode. A matching substring
 of any line is sufficient; earlier text, unsupported local-part prefixes and unrelated lines
 can be ignored. For example, `name+tag@example.com` passes by matching `tag@example.com`.
 
-Whitespace is not trimmed, Unicode is not normalized, and internationalized domains are not
-converted to ASCII. Leading unsupported characters can still be skipped by the substring
-search. Dot/hyphen placement and local-part, domain-label and overall lengths receive no
-additional checks beyond the pattern. Complete email-address syntax, domain registration,
-mailbox existence and deliverability are not verified.
-
-**Returns:** a plain boolean: `true` when a matching substring ends at the end of any line or
-the converted input; otherwise, `false`, including for an empty string. Each call creates a
-fresh regular expression, so global search state is not shared across calls.
-
-Runtime type validation is not performed. `RegExp.test` implicitly converts runtime inputs
-to strings, so matching boxed strings, arrays and custom objects can pass. Nullish values
-and other inputs whose converted strings have no match return `false`.
-
-**Throws:** `TypeError` if a runtime input is a Symbol or cannot be converted to a string.
-Errors from custom string-conversion hooks, including property access, propagate unchanged.
-
 ```ts
 import { isValidEmail } from '@mother-ofall-demos/custom-validators';
 
@@ -3699,7 +3683,7 @@ isValidEmail('user@example.' + 'a'.repeat(51)); // false: suffix is too long
 isValidEmail('user@example.c'); // false: suffix requires at least two letters
 isValidEmail('user@example.123'); // false: suffix requires ASCII letters
 isValidEmail('user@localhost'); // false: dot and suffix required
-isValidEmail('user@example.com '); // false: trailing space is not removed
+isValidEmail('user@example.com '); // true (surrounding whitespace is trimmed)
 isValidEmail('user@bücher.de'); // false: Unicode domain is not converted
 isValidEmail(''); // false
 ```
@@ -3712,22 +3696,24 @@ isValidEmail(''); // false
 function isDisposableEmail(email: string): boolean;
 ```
 
+Checks a bare address with a 1–64 character ASCII dot-atom local part and an ASCII DNS domain
+without a trailing dot. Looks up the domain and its parents at label boundaries, ignoring domain
+case, in the bundled CC0 snapshot. Performs no IDNA conversion or network lookup; a match does
+not establish mailbox existence or deliverability.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 | Parameter | Type     | Description                                                              |
 | --------- | -------- | ------------------------------------------------------------------------ |
 | `email`   | `string` | Bare local-part@domain address to check against the bundled domain list. |
-
-Checks a bare `local-part@domain` address for a match in the bundled temporary-email domain list.
-The local part is an ASCII dot-atom of 1–64 characters, including forms such as `user+tag` and
-`first.last`. The domain uses ASCII DNS labels of 1–63 characters and at most 253 characters in
-total. ASCII Punycode can match a listed name. Quoted local parts, display names, a trailing root
-dot, whitespace, and Unicode input are unsupported. The function performs no trimming,
-IDNA conversion or runtime coercion.
 
 The lookup lowercases the domain and tests it and its parent domains at label boundaries. For
 example, `sub.mailinator.com` matches `mailinator.com`. The same rule works for listed domains
 under multi-label suffixes such as `10minutemail.co.uk`. Malformed inputs, non-string inputs and
 unmatched domains return `false`. A result describes membership in the bundled dataset. Unlisted
-domains can still offer temporary mail, and the function performs no DNS or mailbox checks.
+domains can still offer temporary mail. The function performs no DNS or mailbox checks and does
+not establish mailbox existence, ownership or deliverability.
 
 The package ships a snapshot of **10,829 domains** from **2026-12-07**, pinned to upstream
 revision `353631867792d206c572654b617241d6352ac28b`. Lookups use the bundled data offline.
@@ -3764,6 +3750,18 @@ type UsernameOptions = {
 function isValidUsername(username: string, options?: UsernameOptions): boolean;
 ```
 
+Trims the username before length and character checks. Always permits ASCII letters in either
+case and digits. allowedSymbols lists literal permitted punctuation, replacing the underscore
+default; an empty string permits no symbols. Symbols must be among the 32 printable ASCII
+punctuation characters. Length defaults to 3–32; minLength must be a positive safe integer and
+maxLength a safe integer or Infinity. Reversed bounds fail; symbol placement and composition are
+unchecked. Interior spaces and Unicode always fail. Malformed fields and null/array/non-object
+options fail without coercion; getter errors propagate. Does not check availability,
+case-insensitive uniqueness, reserved names or impersonation.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks a username against a configurable length range and a configurable set of permitted
 symbols. ASCII letters in either case and ASCII digits are always permitted.
 
@@ -3792,13 +3790,6 @@ Symbol placement and composition are not checked. With `allowedSymbols: '._-'`, 
 `.alice`, `alice.`, `al..ice`, `-rf` and `...` all pass; check placement separately if your
 platform restricts it. The 3–32 character default range is a conventional choice rather than
 a standard; platforms commonly cap usernames between 15 and 39 characters.
-
-Spaces, control characters, non-ASCII letters and digits, lookalike characters such as
-Cyrillic `а`, invisible characters such as zero-width spaces, emoji and lone surrogates always
-fail; space and non-ASCII characters cannot be permitted as symbols. Restricting usernames to
-ASCII prevents Unicode lookalikes from impersonating other accounts. Every accepted character
-is a single ASCII code unit, so lengths count characters. There is no trimming, case folding,
-Unicode normalization or truncation.
 
 Each missing or explicitly `undefined` field uses its default independently. `minLength` must
 be a positive safe integer, so empty usernames always fail. `maxLength` must be a safe integer
@@ -3970,6 +3961,13 @@ meetsPasswordPolicy('Tr0ub4dor 3x', legacyPolicy); // false: space is not a symb
 function isValidPhone(phone: string): boolean;
 ```
 
+Requires 2–15 ASCII digits after trimming, with optional leading + and a first digit from 1 to 9. Interior whitespace, hyphens, parentheses, extensions and Unicode digits fail. Does not
+convert international dialling prefixes or check calling codes, national rules, allocation,
+number existence, ownership or reachability.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks the implemented phone-number string format.
 
 | Parameter | Type     | Description                                                            |
@@ -3979,24 +3977,6 @@ Checks the implemented phone-number string format.
 Requires 2–15 ASCII digits, optionally preceded by a single ASCII plus sign (`+`). The first
 digit must be `1`–`9`, including after a plus sign; later digits may be zero. The plus sign
 does not count toward the digit limit. The complete string must match.
-
-Whitespace is not trimmed, separators are not removed, Unicode is not normalized, and
-international dialing prefixes are not converted. Spaces, hyphens, parentheses, extension
-syntax and line breaks are rejected. Leading zeros are rejected, including after a plus
-sign. The original string is unchanged.
-
-**Returns:** a plain boolean: `true` when the complete string after runtime conversion matches
-the supported format; otherwise, `false`, including for an empty string. Country calling
-codes, national numbering plans, allocation, ownership and reachability are not checked.
-Passing does not establish that the number is dialable.
-
-Runtime type validation is not performed. `RegExp.test` implicitly converts runtime inputs
-to strings, so matching numbers, bigints, boxed strings, single-element arrays and custom
-objects can pass. Nullish values and other inputs whose converted strings do not match
-return `false`.
-
-**Throws:** `TypeError` if a runtime input is a Symbol or cannot be converted to a string.
-Errors from custom string-conversion hooks, including property access, propagate unchanged.
 
 ```ts
 import { isValidPhone } from '@mother-ofall-demos/custom-validators';
@@ -4012,7 +3992,7 @@ isValidPhone('+0123456789'); // false: leading zero after plus
 isValidPhone('+1234567890123456'); // false: 16 digits
 isValidPhone('+1 202 555 0123'); // false: spaces are not removed
 isValidPhone('+1-202-555-0123'); // false: hyphens are not removed
-isValidPhone(' +12025550123 '); // false: no trimming
+isValidPhone(' +12025550123 '); // true (surrounding whitespace is trimmed)
 isValidPhone('+１２０２５５５０１２３'); // false: non-ASCII digits
 isValidPhone(''); // false
 ```
@@ -4025,6 +4005,13 @@ isValidPhone(''); // false
 function isValidE164(value: string): boolean;
 ```
 
+Requires 2–15 ASCII digits after trimming, optionally preceded by +, with a first digit from 1
+to 9. Interior whitespace, separators, extensions and non-ASCII digits fail. Does not check
+calling-code assignment, national rules, allocation, existence, ownership or reachability.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks whether a phone number matches the supported E.164-style format.
 
 | Parameter | Type     | Description                                                      |
@@ -4033,16 +4020,11 @@ Checks whether a phone number matches the supported E.164-style format.
 
 The first digit must be `1`–`9`. Later digits may be zero. A single leading ASCII `+` is
 optional and excluded from the digit count. The entire string must match as supplied.
-Whitespace, separators, extensions, and non-ASCII digits cause the check to fail.
+Interior whitespace, separators, extensions and non-ASCII digits cause the check to fail.
 
 The function returns `true` for a full match and `false` for a mismatch, including an empty
 string. The check covers syntax only. Country calling code assignment, national numbering
-rules, number allocation, and reachability are outside its scope.
-
-At runtime, `RegExp.test` converts non-string arguments to strings. A number or string-like
-object can pass if the converted string matches. A Symbol or an argument that cannot be
-converted to a string throws a `TypeError`. Errors from custom string conversion hooks
-propagate unchanged.
+rules, number allocation, existence, ownership and reachability are outside its scope.
 
 ```ts
 import { isValidE164 } from '@mother-ofall-demos/custom-validators';
@@ -4067,6 +4049,13 @@ isValidE164(''); // false
 function isValidHexColor(hexColor: string): boolean;
 ```
 
+Requires a literal # and exactly three or six ASCII hexadecimal digits after trimming, accepting
+either case. Four/eight-digit alpha forms, bare digits, 0x prefixes, named colors and functional
+notation are unsupported. Checks syntax without decoding or shorthand expansion.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks a hexadecimal color string in `#RGB` or `#RRGGBB` format.
 
 | Parameter  | Type     | Description                                                                 |
@@ -4076,22 +4065,6 @@ Checks a hexadecimal color string in `#RGB` or `#RRGGBB` format.
 Requires a literal ASCII hash (`#`) followed by exactly three or six ASCII hexadecimal
 digits: `0`–`9`, `a`–`f` or `A`–`F`. Mixed letter case, leading zeros and all-zero values
 are accepted. The complete string must match.
-
-Whitespace is not trimmed, Unicode is not normalized, and shorthand is not expanded.
-Four- and eight-digit alpha forms (`#RGBA` and `#RRGGBBAA`), bare hexadecimal digits,
-`0x` prefixes, named colors and functional color notation are unsupported. The original
-string is unchanged.
-
-**Returns:** a plain boolean: `true` when the complete string after runtime conversion
-matches a supported format; otherwise, `false`, including for an empty string. This checks
-only the supported syntax; it does not parse or convert the color.
-
-Runtime type validation is not performed. `RegExp.test` implicitly converts runtime inputs
-to strings, so matching boxed strings, single-element arrays and custom objects can pass.
-Nullish values and other inputs whose converted strings do not match return `false`.
-
-**Throws:** `TypeError` if a runtime input is a Symbol or cannot be converted to a string.
-Errors from custom string-conversion hooks, including property access, propagate unchanged.
 
 ```ts
 import { isValidHexColor } from '@mother-ofall-demos/custom-validators';
@@ -4107,7 +4080,7 @@ isValidHexColor('#11223344'); // false: eight-digit alpha form unsupported
 isValidHexColor('#12'); // false: too few digits
 isValidHexColor('#12345'); // false: five digits are unsupported
 isValidHexColor('#ggg'); // false: non-hexadecimal characters
-isValidHexColor(' #fff '); // false: no trimming
+isValidHexColor(' #fff '); // true (surrounding whitespace is trimmed)
 isValidHexColor('#ＦＦＦ'); // false: non-ASCII letters
 isValidHexColor(''); // false
 ```
@@ -4120,6 +4093,16 @@ isValidHexColor(''); // false
 function isValidSemver(version: string): boolean;
 ```
 
+Checks SemVer 2.0.0 syntax after trimming, including optional prerelease and build metadata.
+Core numbers and entirely numeric prerelease identifiers reject leading zeros except 0; numeric
+build identifiers permit them. Identifiers use nonempty dot-separated ASCII
+letters/digits/hyphens. No numeric conversion or length cap occurs. Interior whitespace,
+prefixes and version ranges fail. Does not check release existence, precedence or release-policy
+compliance.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks complete [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html) syntax.
 
 | Parameter | Type     | Description                                              |
@@ -4131,14 +4114,6 @@ order. Core numbers and entirely numeric prerelease identifiers forbid leading z
 the digit `0`. Prerelease and build fields are nonempty dot-separated ASCII alphanumeric/hyphen
 identifiers. Build identifiers may have leading zeros; nonnumeric prerelease identifiers such
 as `01a` and hyphen-only identifiers are allowed.
-
-**Returns:** a plain boolean: `true` for matching syntax, otherwise `false`, including for
-non-string runtime inputs without coercion. Whitespace is not trimmed, Unicode is not
-normalized, and case and spelling are unchanged. Prefixes such as `v`, shortened versions,
-wildcards and version ranges are rejected. Numeric components remain strings, without a
-safe-integer bound or length cap. No exceptions are intentionally thrown for invalid input.
-Release existence, version precedence and compliance of release changes with SemVer policy
-are outside this syntax check.
 
 ```ts
 import { isValidSemver } from '@mother-ofall-demos/custom-validators';
@@ -4156,7 +4131,7 @@ isValidSemver('1.2.3+build..42'); // false: empty build identifier
 isValidSemver('1.2.3+'); // false: missing build identifier
 isValidSemver('v1.2.3'); // false: prefix
 isValidSemver('^1.2.3'); // false: range
-isValidSemver('1.2.3 '); // false: no trimming
+isValidSemver('1.2.3 '); // true (surrounding whitespace is trimmed)
 isValidSemver(''); // false
 ```
 
@@ -4167,6 +4142,16 @@ isValidSemver(''); // false
 ```ts
 function isValidCronExpression(expression: string): boolean;
 ```
+
+Checks five-field crontab syntax in minute, hour, day-of-month, month and weekday order. After
+trimming, fields use ASCII spaces or tabs as delimiters. Accepts values, wildcards, lists,
+ascending ranges and positive safe-integer steps on wildcards or ranges. Numeric items permit
+leading zeros. Three-letter English month and weekday names ignore case; 0 and 7 both mean
+Sunday. Interior line breaks and other whitespace, macros, commands and other dialects fail.
+Fields are checked independently without finding matching dates.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 | Parameter    | Type     | Description                                        |
 | ------------ | -------- | -------------------------------------------------- |
@@ -4190,11 +4175,6 @@ or more items. Each item can be a single value, a wildcard (`*`), or an inclusiv
 numbers can be mixed where names are supported. A wildcard or range can add a step
 (`*/step` or `start-end/step`). A step is a positive safe integer and may exceed the span
 of its range. Values and steps use ASCII decimal digits and allow leading zeros.
-
-One or more ASCII spaces or tabs delimit fields. These characters may also surround
-the schedule. Newlines, other whitespace, seconds and year fields, macros such as
-`@daily`, commands, comments, and operators such as `L`, `W`, `#`, `?`, and `~` return
-`false`. Non-string runtime inputs return `false` without coercion.
 
 **Returns:** a plain boolean. Ordinary malformed inputs return `false` without throwing.
 
@@ -4223,6 +4203,16 @@ isValidCronExpression('@daily'); // false (macro)
 function isValidJson(value: string): boolean;
 ```
 
+Checks one complete RFC 8259 JSON text with native JSON.parse and no reviver after trimming. Any
+top-level value passes, including scalars and null. Surrounding ECMAScript whitespace, including
+a byte-order mark, is removed; only JSON whitespace is accepted between tokens. JSON5/JSONC,
+empty strings and multiple values fail. Duplicate keys, numbers outside double range and lone
+surrogates can pass. Parses the whole value without a size/depth cap; does not validate schema,
+UTF-8 transport, key uniqueness or numeric precision.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 Checks whether a string is a complete, syntactically valid JSON text, using the platform's
 `JSON.parse`. That parser implements the JSON grammar of
 [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259) and
@@ -4233,10 +4223,8 @@ Checks whether a string is a complete, syntactically valid JSON text, using the 
 | `value`   | `string` | Candidate JSON text, already decoded to a string. |
 
 Any JSON value is accepted at the top level, including strings, numbers, `true`, `false` and
-`null`, not only objects and arrays. Exactly one value is permitted. Only the four JSON
-whitespace characters, space, tab, line feed and carriage return, may surround it or appear
-between tokens; a byte order mark, nonbreaking space, line separator and other Unicode
-whitespace fail, so strip a byte order mark from file contents before calling. Empty and
+`null`, not only objects and arrays. Exactly one value is permitted. Surrounding ECMAScript whitespace is trimmed first. Between JSON tokens, only space, tab,
+line feed and carriage return are allowed; other whitespace still fails there. Empty and
 whitespace-only strings fail.
 
 | Category | Accepted                                                             | Rejected                                                         |
@@ -4251,12 +4239,6 @@ JSON5 and JSONC extensions are therefore unsupported. Some texts pass because th
 permits them, although RFC 8259 discourages them for interoperability: duplicate object keys,
 numbers outside the range or precision of a double such as `1e400`, and lone surrogates,
 escaped or raw. Check these separately if a consumer will reject them.
-
-**Returns:** a plain boolean: `true` when the whole string is one valid JSON value with optional
-surrounding JSON whitespace; otherwise, `false`. Non-string runtime inputs, including numbers,
-`null`, booleans, bigints, boxed strings, arrays and already-parsed objects, return `false`
-without coercion or calls to conversion hooks. Without this check, `JSON.parse` would convert
-`123`, `null` or `['1']` to text and accept it. No exceptions are thrown for invalid inputs.
 
 The whole value is parsed into memory and then discarded, so time and memory grow with the
 input size. There is no size or depth limit; deeply nested values such as 100,000 nested arrays
@@ -4287,7 +4269,7 @@ isValidJson('NaN'); // false
 isValidJson('01'); // false: leading zero
 isValidJson('"a\tb"'); // false: raw tab inside a string
 isValidJson('[1] [2]'); // false: two top-level values
-isValidJson('﻿{}'); // false: byte order mark
+isValidJson('﻿{}'); // true (surrounding whitespace is trimmed)
 ```
 
 Check the type of unknown input before calling, or rely on the runtime check:
@@ -4304,6 +4286,15 @@ isValidJson(body as string); // false: not coerced to "123"
 ```ts
 function isValidBase64(value: string): boolean;
 ```
+
+Checks padded RFC 4648 section 4 base64 using ASCII letters, digits, + and / in whole
+four-character quanta, with = or == only at the end. The empty string, including trimmed
+whitespace-only input, passes as zero bytes. Interior whitespace, unpadded forms, base64url and
+data: prefixes fail. Nonzero padding bits pass; nothing is decoded. The length check stays
+outside the regular expression to avoid stack overflow on large strings.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 Checks whether a string is padded base64 text in the standard alphabet of
 [RFC 4648, section 4](https://www.rfc-editor.org/rfc/rfc4648#section-4).
@@ -4329,16 +4320,6 @@ empty values are not allowed.
 | `Zg==Zg==`, `A=AA`                 | `false` | Padding before the end, including concatenated encodings. |
 | `data:text/plain;base64,Zm9v`      | `false` | `data:` URL prefix.                                       |
 
-There is no trimming, line-break removal, URL-safe conversion, padding repair, Unicode
-normalization or coercion. Non-ASCII characters, including fullwidth letters, and lone
-surrogates fail. To check MIME base64 wrapped at 76 characters, remove its CRLF line breaks
-first; to check base64url, convert `-` and `_` to `+` and `/` and restore the padding first.
-
-**Returns:** a plain boolean: `true` when the string consists of whole padded base64 quanta in the
-standard alphabet, including the empty string; otherwise, `false`. Non-string runtime inputs,
-including boxed strings, Buffers, `Uint8Array` instances and arrays, return `false` without
-coercion or calls to conversion hooks. No exceptions are thrown for invalid inputs.
-
 Passing establishes syntax only. Many ordinary words, such as `test`, `user` and `null`, are
 also valid base64, so this cannot tell whether text was intended as base64. The value is not
 decoded, so its content, type and decoded size are not checked. Nonzero padding bits are
@@ -4363,7 +4344,7 @@ isValidBase64('YR=='); // true: nonzero padding bits are not checked
 isValidBase64('Zm9vYg'); // false: padding is required
 isValidBase64('Zm9v-_8='); // false: URL-safe alphabet
 isValidBase64('Zm9v\nYmFy'); // false: line break
-isValidBase64(' Zm9v'); // false: no trimming
+isValidBase64(' Zm9v'); // true (surrounding whitespace is trimmed)
 isValidBase64('Zm9vYg='); // false: incomplete padding
 isValidBase64('Zg==Zg=='); // false: padding before the end
 isValidBase64('data:text/plain;base64,Zm9v'); // false: data URL prefix
@@ -4376,6 +4357,17 @@ isValidBase64('data:text/plain;base64,Zm9v'); // false: data URL prefix
 ```ts
 function isValidJwt(value: string): boolean;
 ```
+
+Checks the three-part JWS compact JWT format after trimming the whole token. Segments require
+canonical unpadded base64url with zero unused bits and no interior whitespace. The protected
+header and claims must decode to UTF-8 JSON objects without a leading byte-order mark. The
+header requires visible ASCII alg and permits b64 only as true. The signature is empty exactly
+for alg none. Encrypted, nested and detached-payload forms fail. Signature bytes are opaque:
+algorithm support, signature verification, claims and authenticity are outside this format
+check.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 | Parameter | Type     | Description                                        |
 | --------- | -------- | -------------------------------------------------- |
@@ -4393,13 +4385,11 @@ requires an empty signature segment, including the final period. Other algorithm
 a nonempty signature segment. If `b64` is present, it must be `true`. [RFC 7515 §4.1.1][jws-alg],
 [RFC 7519 §6][jwt-unsecured], [RFC 7797 §7][jws-b64].
 
-Returns `true` when the supported format passes. Non-string runtime inputs, padding, whitespace
-in the encoded token, and `Bearer ` prefixes return `false` without trimming or coercion.
-Five-part encrypted tokens, nested token payloads and detached payloads are unsupported.
-
-The signature bytes are opaque. Passing establishes format only. The validator has no key or
-algorithm allowlist and performs no signature or claim verification, including expiry, issuer
-and audience checks.
+The signature bytes are opaque. Passing establishes format only. Arbitrary canonical signature
+bytes, unsupported algorithm labels and expired claims can pass. The validator has no key or
+algorithm allowlist and performs no cryptographic signature or claim verification, including
+expiry, issuer and audience checks. A passing result does not establish token authenticity,
+ownership or the existence of the claimed subject.
 
 ```ts
 import { isValidJwt } from '@mother-ofall-demos/custom-validators';
@@ -4431,6 +4421,17 @@ type HexOptions = {
 function isValidHex(value: string, options?: HexOptions): boolean;
 ```
 
+Requires nonempty ASCII hexadecimal digits in either case after trimming. The prefix option
+defaults to forbidden and permits optional or required for one leading 0x or 0X. Inclusive
+minLength/maxLength count digits, including leading zeros and excluding the prefix; defaults are
+1 and Infinity. Finite limits must be positive safe integers; reversed bounds fail. Odd and even
+lengths are supported. Signs, separators, #, interior whitespace and Unicode digits fail.
+Malformed options and null/array/non-object options fail; getter errors propagate. No numeric
+conversion or decoding occurs.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
+
 | Parameter | Type         | Description                                                   |
 | --------- | ------------ | ------------------------------------------------------------- |
 | `value`   | `string`     | Hexadecimal digits, with a prefix only as allowed by options. |
@@ -4447,15 +4448,6 @@ an exact length. A maximum below the minimum fails every input.
 | `maxLength` | `Infinity`    | Positive safe integer giving the maximum digit count, or `Infinity` for no cap.                                          |
 | `prefix`    | `'forbidden'` | `'forbidden'` accepts bare digits. `'optional'` also accepts `0x` and `0X`. `'required'` requires one of those prefixes. |
 
-Each omitted or `undefined` field uses its default. Empty strings, prefix-only strings and
-repeated or misplaced prefixes fail. Signs, `#`, whitespace, separators and non-ASCII characters
-fail without trimming or normalization. The check works on text without numeric conversion or
-decoding, so digit sequences can exceed safe-integer precision.
-
-Returns `true` when the digit, length and prefix rules all pass. Non-string runtime inputs,
-malformed fields, and null, array or non-object options return `false` without coercion.
-Errors thrown while reading option properties propagate.
-
 ```ts
 import { isValidHex, type HexOptions } from '@mother-ofall-demos/custom-validators';
 
@@ -4464,7 +4456,7 @@ isValidHex('f'); // true (one digit)
 isValidHex('0xAf'); // false (prefix forbidden by default)
 isValidHex('0XAf', { prefix: 'optional' }); // true
 isValidHex('0x', { prefix: 'optional' }); // false (no digits)
-isValidHex('af\n'); // false (whitespace)
+isValidHex('af\n'); // true (surrounding whitespace is trimmed)
 isValidHex('#af'); // false (hash prefix)
 
 const options: HexOptions = { minLength: 2, maxLength: 2, prefix: 'required' };
@@ -4528,12 +4520,20 @@ isValidCoordinates(0, Infinity); // false
 ## isValidCurrencyCode
 
 ```ts
-function isValidCurrencyCode(code: string): code is CurrencyCode;
+function isValidCurrencyCode(code: string): boolean;
 ```
+
+Trims the code, applies JavaScript toUpperCase() and checks membership in CURRENCY_CODES.
+Lowercase, mixed case and Unicode uppercase mappings can match the bundled list; there is no
+separate ASCII or length check. Returns a plain boolean because the original string retains its
+spelling and whitespace. Does not check a live registry or acceptance by payment services.
+
+Uses the [shared input normalization rules](#shared-input-normalization); non-string inputs
+are rejected without coercion.
 
 Checks whether the input, converted with JavaScript's `toUpperCase()`, is an entry in
 [`CURRENCY_CODES`](#currency_codes). Lowercase and mixed-case input are accepted. The original
-string is unchanged; whitespace and separators are not removed.
+string is unchanged; surrounding whitespace is trimmed for checking and interior separators remain.
 
 | Parameter | Type     | Description                                       |
 | --------- | -------- | ------------------------------------------------- |
@@ -4541,10 +4541,6 @@ string is unchanged; whitespace and separators are not removed.
 
 **Returns:** `true` when the uppercased input matches an entry in the bundled list; otherwise,
 `false`, including for an empty string or an unlisted code.
-
-**Throws:** `TypeError` if a non-string runtime input lacks a callable `toUpperCase` method,
-for example `null`, `undefined`, numbers, or plain objects. Runtime type validation is not
-provided.
 
 JavaScript's Unicode uppercase mappings apply. There is no separate ASCII or length check:
 the long s in `'uſd'` becomes ASCII `S`, and the ligature in `'ﬆn'` expands to `ST`, so these
@@ -4561,17 +4557,12 @@ isValidCurrencyCode('XAU'); // true: also accepts bundled special-purpose codes
 isValidCurrencyCode('uſd'); // true: Unicode uppercase mapping produces USD
 isValidCurrencyCode('ﬆn'); // true: Unicode uppercase mapping produces STN
 isValidCurrencyCode('ＵＳＤ'); // false: full-width letters do not match
-isValidCurrencyCode(' USD '); // false: whitespace is not removed
+isValidCurrencyCode(' USD '); // true (surrounding whitespace is trimmed)
 isValidCurrencyCode('U-SD'); // false: separators are not removed
 isValidCurrencyCode('840'); // false: numeric codes are not listed
 isValidCurrencyCode('ZZZ'); // false: not in the bundled list
 isValidCurrencyCode(''); // false
 ```
-
-The declared type predicate narrows the input to [`CurrencyCode`](#currencycode) in TypeScript,
-but the original value may still contain lowercase or non-ASCII characters. A `true` result
-does not guarantee that the original string equals an uppercase literal in that union.
-Uppercase the input explicitly when an uppercase value is needed.
 
 This checks the bundled list without querying a live registry. It does not establish current
 legal-tender status or acceptance by a payment service.
@@ -4624,6 +4615,23 @@ const specialCode: CurrencyCode = 'XAU';
 
 These functions support the validators inside this repository. Import them directly from their
 source files when working on the library, as shown below. They are not public package APIs.
+
+### normalizeString
+
+```ts
+function normalizeString(value: unknown): string | null;
+```
+
+Returns the input string after ECMAScript `trim()`, or `null` for a non-string value without
+coercion or method access. Empty strings are preserved. Case, interior characters, separators
+and Unicode spelling are unchanged. This internal helper is shared by string validators.
+
+```ts
+normalizeString('\t 00123 \n'); // '00123'
+normalizeString(123); // null
+```
+
+[Source](../src/utilities/normalize-string/normalize-string.utility.ts)
 
 ### isCanonicalBase64Url and parseBase64UrlJsonObject
 
@@ -5168,8 +5176,8 @@ function dateToInstant(value: unknown): DateInstant | null;
 function compareDateInstants(left: DateInstant, right: DateInstant): -1 | 0 | 1;
 ```
 
-`dateToInstant` converts a valid `Date` or a string accepted by `isValidIsoDate` into Unix
-epoch milliseconds plus any fractional-second digits beyond the millisecond. Date-only strings
+`dateToInstant` trims string inputs, then converts a valid `Date` or a string accepted by
+`isValidIsoDate` into Unix epoch milliseconds plus any fractional-second digits beyond the millisecond. Date-only strings
 mean midnight UTC; timestamps subtract their written offset. Years `0000`–`0099` stay literal
 rather than mapping to the 1900s. Extra fractional digits are kept as an ASCII string without
 rounding, conversion or trailing-zero removal. Invalid Dates, strings rejected by

@@ -1,3 +1,4 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import { convertLettersToNumbers } from '../../utilities/convert-letters-to-numbers/convert-letters-to-numbers.utility.ts';
 
 const CUSIP_LENGTH = 9;
@@ -6,22 +7,19 @@ const CUSIP_FORMAT_REGEX = /^[A-Z0-9]{8}[0-9]$/;
 /**
  * Checks a CUSIP security identifier's implemented format and checksum.
  *
- * Requires eight uppercase ASCII letters or digits followed by one ASCII check
- * digit. Does not trim whitespace, remove separators, or convert lowercase.
- * Leading zeros are preserved; an all-zero identifier passes the checksum.
- * Letters map to values A=10 through Z=35. Values at positions 2, 4, 6 and 8
- * are doubled, then each product's decimal digits are summed. The final digit
- * must make the total divisible by ten.
+ * Requires eight uppercase ASCII letters or digits followed by a decimal control digit, nine
+ * characters total after trimming. Uses the CUSIP alternating 1/2 weighted digit sum modulo ten.
+ * Leading zeros are preserved. Lowercase, interior separators and special payload characters *,
+ * @ and # are unsupported. Does not check allocation, issuance or security existence.
  *
- * Special payload characters such as *, @ and # are not supported. This checks
- * structure and mathematical consistency, not issuer/issue assignment, security
- * existence, or issuance. Input must be a string; runtime type validation is
- * not performed.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param cusip - Complete nine-character CUSIP including its numeric check digit.
- * @returns `true` if the implemented structure and checksum pass; otherwise, `false`.
- * @throws {TypeError} If a non-string input causes access to required string
- * properties or methods to fail at runtime.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -35,16 +33,21 @@ const CUSIP_FORMAT_REGEX = /^[A-Z0-9]{8}[0-9]$/;
  * ```
  */
 export function isValidCusip(cusip: string): boolean {
-    // check the length of the CUSIP string
-    if (cusip.length !== CUSIP_LENGTH || !CUSIP_FORMAT_REGEX.test(cusip)) {
+    const normalizedCusip = normalizeString(cusip);
+    if (normalizedCusip === null) {
         return false;
     }
 
-    const checkDigit = Number(cusip.charAt(CUSIP_LENGTH - 1));
+    // check the length of the CUSIP string
+    if (normalizedCusip.length !== CUSIP_LENGTH || !CUSIP_FORMAT_REGEX.test(normalizedCusip)) {
+        return false;
+    }
+
+    const checkDigit = Number(normalizedCusip.charAt(CUSIP_LENGTH - 1));
 
     let sum = 0;
     for (let i = 0; i < CUSIP_LENGTH - 1; i++) {
-        const character = cusip.charAt(i);
+        const character = normalizedCusip.charAt(i);
         let value = Number(convertLettersToNumbers(character));
 
         // if the position is odd, then multiply the value by 2

@@ -100,10 +100,6 @@ describe('isValidAbaRouting', () => {
         { name: 'nine ones', value: '111111111' },
         { name: 'nine nines', value: '999999999' },
         { name: 'only spaces', value: '         ' },
-        { name: 'a leading extra space', value: ' 021000021' },
-        { name: 'a trailing extra space', value: '021000021 ' },
-        { name: 'a trailing extra tab', value: '021000021\t' },
-        { name: 'a trailing extra newline', value: '021000021\n' },
         { name: 'hyphen separators', value: '021-000-021' },
         { name: 'space separators', value: '021 000 021' },
     ])('rejects $name without normalization', ({ value }) => {
@@ -145,15 +141,6 @@ describe('isValidAbaRouting', () => {
     });
 
     it.each<{ name: string; value: unknown }>([
-        { name: 'null', value: null },
-        { name: 'undefined', value: undefined },
-        { name: 'a nine-element array', value: Array.from('021000021') },
-        { name: 'a matching-length object', value: { length: 9, toString: () => '021000021' } },
-    ])('throws TypeError for $name supplied at runtime', ({ value }) => {
-        expect(() => Reflect.apply(isValidAbaRouting, undefined, [value])).toThrow(TypeError);
-    });
-
-    it.each<{ name: string; value: unknown }>([
         { name: 'a number', value: 21000021 },
         { name: 'a bigint', value: 21000021n },
         { name: 'a boolean', value: false },
@@ -166,5 +153,43 @@ describe('isValidAbaRouting', () => {
 
     it('accepts a string and returns a plain boolean', () => {
         expectTypeOf(isValidAbaRouting).toEqualTypeOf<(abaNumber: string) => boolean>();
+    });
+});
+
+describe('isValidAbaRouting input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from abaNumber',
+        (whitespace) => {
+            const value = '021000021';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidAbaRouting(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['021000021'],
+        new String('021000021'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string abaNumber (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidAbaRouting, undefined, [value])).toBe(false);
     });
 });

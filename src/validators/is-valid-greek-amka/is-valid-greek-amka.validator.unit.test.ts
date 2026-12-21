@@ -125,10 +125,6 @@ describe('isValidGreekAmka', () => {
         { name: 'all zeros, despite their valid Luhn checksum', value: '00000000000' },
         { name: 'an incorrect check digit', value: '01013099999' },
         { name: 'a country prefix', value: 'GR01013099997' },
-        { name: 'a leading extra space', value: ' 01013099997' },
-        { name: 'a trailing extra space', value: '01013099997 ' },
-        { name: 'a trailing extra tab', value: '01013099997\t' },
-        { name: 'a trailing extra newline', value: '01013099997\n' },
         { name: 'hyphen-separated groups', value: '010130-99997' },
         { name: 'space-separated groups', value: '010130 99997' },
     ])('rejects $name without normalization', ({ value }) => {
@@ -185,17 +181,6 @@ describe('isValidGreekAmka', () => {
     });
 
     it.each<{ name: string; value: unknown }>([
-        { name: 'null', value: null },
-        { name: 'undefined', value: undefined },
-        {
-            name: 'a format-matching object without string methods',
-            value: { length: 11, toString: () => '01013099997' },
-        },
-    ])('throws TypeError for $name supplied at runtime', ({ value }) => {
-        expect(() => Reflect.apply(isValidGreekAmka, undefined, [value])).toThrow(TypeError);
-    });
-
-    it.each<{ name: string; value: unknown }>([
         { name: 'a number', value: 1013099997 },
         { name: 'a bigint', value: 1013099997n },
         { name: 'a boolean', value: false },
@@ -209,5 +194,43 @@ describe('isValidGreekAmka', () => {
 
     it('accepts a string and returns a plain boolean', () => {
         expectTypeOf(isValidGreekAmka).toEqualTypeOf<(amka: string) => boolean>();
+    });
+});
+
+describe('isValidGreekAmka input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from amka',
+        (whitespace) => {
+            const value = '01013099997';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidGreekAmka(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['01013099997'],
+        new String('01013099997'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string amka (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidGreekAmka, undefined, [value])).toBe(false);
     });
 });

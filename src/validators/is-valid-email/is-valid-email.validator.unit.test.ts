@@ -3,7 +3,6 @@ import { isValidEmail as publicIsValidEmail } from '../../../index.ts';
 import { isValidEmail } from './is-valid-email.validator.ts';
 
 type RuntimeEmailCase = { name: string; value: unknown };
-type ThrowingEmailCase = { name: string; createInput: (error: Error) => unknown };
 
 const EMAIL = 'user@example.com';
 
@@ -152,13 +151,7 @@ describe('isValidEmail', () => {
     });
 
     it.each([
-        { name: 'a space', character: ' ' },
-        { name: 'a tab', character: '\t' },
-        { name: 'a vertical tab', character: '\v' },
-        { name: 'a form feed', character: '\f' },
-        { name: 'a nonbreaking space', character: '\u00a0' },
         { name: 'a zero-width space', character: '\u200b' },
-        { name: 'a byte-order mark', character: '\ufeff' },
         { name: 'a null character', character: '\0' },
     ])('skips leading $name but does not trim it from a line ending', ({ character }) => {
         expect(isValidEmail(character + EMAIL)).toBe(true);
@@ -213,89 +206,6 @@ describe('isValidEmail', () => {
         expect(Reflect.apply(isValidEmail, undefined, [value])).toBe(false);
     });
 
-    it.each<RuntimeEmailCase>([
-        { name: 'a boxed string', value: Object.freeze(new String(EMAIL)) },
-        { name: 'a single-element array', value: Object.freeze([EMAIL]) },
-        { name: 'a multi-element array', value: Object.freeze(['invalid', EMAIL]) },
-        { name: 'a string-like object', value: { toString: () => EMAIL } },
-        {
-            name: 'an object with primitive conversion',
-            value: { [Symbol.toPrimitive]: () => EMAIL },
-        },
-        {
-            name: 'an object falling back to valueOf',
-            value: { toString: () => ({}), valueOf: () => EMAIL },
-        },
-    ])('accepts $name when runtime conversion yields a matching substring', ({ value }) => {
-        expect(Reflect.apply(isValidEmail, undefined, [value])).toBe(true);
-    });
-
-    it.each<RuntimeEmailCase>([
-        { name: 'a Symbol', value: Symbol('email') },
-        { name: 'a boxed Symbol', value: Object(Symbol('email')) },
-        { name: 'an object without conversion methods', value: Object.create(null) },
-        { name: 'an object converting to a Symbol', value: { toString: () => Symbol('email') } },
-        {
-            name: 'an object converting to a nonprimitive',
-            value: { [Symbol.toPrimitive]: () => ({}) },
-        },
-    ])('throws TypeError when $name cannot be converted to a string', ({ value }) => {
-        expect(() => Reflect.apply(isValidEmail, undefined, [value])).toThrow(TypeError);
-    });
-
-    it.each<ThrowingEmailCase>([
-        {
-            name: 'primitive-conversion property access',
-            createInput: (error) => ({
-                get [Symbol.toPrimitive]() {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'primitive conversion',
-            createInput: (error) => ({
-                [Symbol.toPrimitive]: () => {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'toString property access',
-            createInput: (error) => ({
-                get toString() {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'a toString call',
-            createInput: (error) => ({
-                toString: () => {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'a valueOf fallback',
-            createInput: (error) => ({
-                toString: () => ({}),
-                valueOf: () => {
-                    throw error;
-                },
-            }),
-        },
-    ])('propagates the original error from $name', ({ createInput }) => {
-        const conversionError = new Error('Cannot convert email');
-        let receivedError: unknown;
-        try {
-            Reflect.apply(isValidEmail, undefined, [createInput(conversionError)]);
-        } catch (error) {
-            receivedError = error;
-        }
-        expect(receivedError).toBe(conversionError);
-    });
-
     it('does not share global regular-expression state across repeated calls', () => {
         for (let call = 0; call < 3; call++) {
             expect(isValidEmail(EMAIL)).toBe(true);
@@ -311,5 +221,43 @@ describe('isValidEmail', () => {
         expect(publicIsValidEmail('invalid')).toBe(false);
         expectTypeOf(publicIsValidEmail).toEqualTypeOf<(email: string) => boolean>();
         expectTypeOf(isValidEmail(EMAIL)).toEqualTypeOf<boolean>();
+    });
+});
+
+describe('isValidEmail input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from email',
+        (whitespace) => {
+            const value = 'user@example.com';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidEmail(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['user@example.com'],
+        new String('user@example.com'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string email (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidEmail, undefined, [value])).toBe(false);
     });
 });

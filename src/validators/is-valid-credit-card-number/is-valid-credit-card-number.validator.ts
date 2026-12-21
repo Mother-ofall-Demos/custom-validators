@@ -1,18 +1,24 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import { removeCharacterFromStringUtility } from '../../utilities/remove-character-from-strings/remove-character-from-strings.utility.ts';
 import { luhnChecksum } from '../../utilities/luhn/luhn.utility.ts';
 
 /**
  * Checks exactly 16 ASCII digits using the shared decimal Luhn checksum.
  *
- * Removes all ASCII spaces (` `) and hyphens (`-`) before validating. Other
- * characters, including tabs, newlines, and Unicode digits, return `false`.
- * Card numbers with any other digit count return `false`, even if their checksum
- * is valid. This only checks the format and checksum; it does not verify that a
- * card was issued or is usable. An all-zero 16-digit string passes the checksum.
+ * After trimming, removes every ASCII space and hyphen and requires exactly sixteen ASCII
+ * decimal digits with a matching Luhn checksum. Leading zeros and sixteen zeros are supported.
+ * Interior tabs, newlines, nonbreaking spaces and Unicode dashes or digits fail. Other digit
+ * counts fail even with a valid checksum. Does not check brand, issuance, expiry, ownership or
+ * usability.
+ *
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param cardNumber - The card number, optionally separated by spaces or hyphens.
- * @returns `true` if the sanitized number has 16 digits and passes the Luhn check;
- * otherwise, `false`.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -24,7 +30,12 @@ import { luhnChecksum } from '../../utilities/luhn/luhn.utility.ts';
  * ```
  */
 export function isValidCreditCardNumber(cardNumber: string): boolean {
-    const sanitizedCardNumber = removeCharacterFromStringUtility(cardNumber, [' ', '-']);
+    const normalizedCardNumber = normalizeString(cardNumber);
+    if (normalizedCardNumber === null) {
+        return false;
+    }
+
+    const sanitizedCardNumber = removeCharacterFromStringUtility(normalizedCardNumber, [' ', '-']);
 
     // Require exactly 16 digits after removing spaces and hyphens.
     if (sanitizedCardNumber.length !== 16) {

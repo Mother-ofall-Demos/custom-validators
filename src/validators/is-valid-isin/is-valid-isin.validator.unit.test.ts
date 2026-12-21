@@ -64,14 +64,11 @@ describe('isValidIsin', () => {
         { name: 'a mixed-case prefix', value: 'Us0378331005' },
         { name: 'a lowercase national-identifier letter', value: 'GB00bYXJL758' },
         { name: 'an entirely lowercase identifier', value: 'gb00byxjl758' },
-        { name: 'a leading space', value: ' US0378331005' },
-        { name: 'a trailing space', value: 'US0378331005 ' },
         { name: 'a space between prefix and national identifier', value: 'US 0378331005' },
         { name: 'an embedded ASCII space', value: 'US03783310 5' },
         { name: 'an embedded tab', value: 'US03783310\t5' },
         { name: 'an embedded newline', value: 'US03783310\n5' },
         { name: 'an embedded carriage return', value: 'US03783310\r5' },
-        { name: 'a trailing newline after a complete identifier', value: 'US0378331005\n' },
         { name: 'a newline instead of the check digit', value: 'US037833100\n' },
         { name: 'a nonbreaking space', value: 'US03783310\u00a05' },
         { name: 'a zero-width space', value: 'US03783310\u200b5' },
@@ -95,17 +92,6 @@ describe('isValidIsin', () => {
     });
 
     it.each([
-        { name: 'null', value: null },
-        { name: 'undefined', value: undefined },
-        {
-            name: 'a format-matching object without a replace method',
-            value: { length: 12, toString: () => 'US0378331005' },
-        },
-    ])('throws TypeError for $name supplied at runtime', ({ value }) => {
-        expect(() => Reflect.apply(isValidIsin, undefined, [value])).toThrow(TypeError);
-    });
-
-    it.each([
         { name: 'a number', value: 378331005 },
         { name: 'a bigint', value: 378331005n },
         { name: 'a boolean', value: false },
@@ -124,5 +110,43 @@ describe('isValidIsin', () => {
         expectTypeOf(publicIsValidIsin).toEqualTypeOf<(isin: string) => boolean>();
         expect(publicIsValidIsin('US0378331005')).toBe(true);
         expect(publicIsValidIsin('US0378331006')).toBe(false);
+    });
+});
+
+describe('isValidIsin input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from isin',
+        (whitespace) => {
+            const value = 'US0378331005';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidIsin(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['US0378331005'],
+        new String('US0378331005'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string isin (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidIsin, undefined, [value])).toBe(false);
     });
 });

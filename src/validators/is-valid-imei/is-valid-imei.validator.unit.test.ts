@@ -66,26 +66,13 @@ describe('isValidImei', () => {
     });
 
     it.each([
-        { name: 'a leading ASCII space', value: ' 490154203237518' },
-        { name: 'a trailing ASCII space', value: '490154203237518 ' },
-        { name: 'surrounding spaces', value: ' 490154203237518 ' },
         { name: 'an inserted space', value: '49015420 3237518' },
         { name: 'a space replacing a payload digit', value: '49 154203237518' },
         { name: 'an inserted hyphen', value: '49015420-3237518' },
         { name: 'a hyphen replacing a payload digit', value: '49-154203237518' },
-        { name: 'a leading tab', value: '\t490154203237518' },
         { name: 'an embedded tab', value: '49\t154203237518' },
-        { name: 'a trailing tab', value: '490154203237518\t' },
-        { name: 'a leading newline', value: '\n490154203237518' },
         { name: 'an embedded newline', value: '49\n154203237518' },
-        { name: 'a trailing newline', value: '490154203237518\n' },
-        { name: 'a trailing carriage return', value: '490154203237518\r' },
-        { name: 'a trailing CRLF', value: '490154203237518\r\n' },
-        { name: 'a trailing Unicode line separator', value: '490154203237518\u2028' },
-        { name: 'a trailing Unicode paragraph separator', value: '490154203237518\u2029' },
-        { name: 'a trailing nonbreaking space', value: '490154203237518\u00a0' },
         { name: 'an embedded nonbreaking space', value: '49\u00a0154203237518' },
-        { name: 'a byte-order mark', value: '\ufeff490154203237518' },
         { name: 'a zero-width space', value: '49\u200b154203237518' },
         { name: 'a null character', value: '49\u0000154203237518' },
         { name: 'a Unicode dash', value: '49\u2013154203237518' },
@@ -119,18 +106,45 @@ describe('isValidImei', () => {
         expect(Reflect.apply(isValidImei, undefined, [value])).toBe(false);
     });
 
-    it.each([
-        { name: 'a symbol', value: Symbol('imei') },
-        { name: 'an array coercible to a matching string', value: ['490154203237518'] },
-        {
-            name: 'a format-matching object without a charAt method',
-            value: { length: 15, toString: (): string => '490154203237518' },
-        },
-    ])('throws TypeError for $name supplied at runtime', ({ value }) => {
-        expect(() => Reflect.apply(isValidImei, undefined, [value])).toThrow(TypeError);
-    });
-
     it('accepts a string and returns a plain boolean', () => {
         expectTypeOf(isValidImei).toEqualTypeOf<(imei: string) => boolean>();
+    });
+});
+
+describe('isValidImei input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from imei',
+        (whitespace) => {
+            const value = '490154203237518';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidImei(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['490154203237518'],
+        new String('490154203237518'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string imei (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidImei, undefined, [value])).toBe(false);
     });
 });

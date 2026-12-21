@@ -2,7 +2,6 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import { isValidHexColor } from './is-valid-hex-color.validator.ts';
 
 type RuntimeHexColorCase = { name: string; value: unknown };
-type ThrowingHexColorCase = { name: string; createInput: (error: Error) => unknown };
 
 const HEX_COLOR = '#aBc123';
 
@@ -93,18 +92,7 @@ describe('isValidHexColor', () => {
     });
 
     it.each([
-        { name: 'an ASCII space', character: ' ' },
-        { name: 'a tab', character: '\t' },
-        { name: 'a newline', character: '\n' },
-        { name: 'a carriage return', character: '\r' },
-        { name: 'CRLF', character: '\r\n' },
-        { name: 'a vertical tab', character: '\v' },
-        { name: 'a form feed', character: '\f' },
-        { name: 'a nonbreaking space', character: '\u00a0' },
         { name: 'a zero-width space', character: '\u200b' },
-        { name: 'a Unicode line separator', character: '\u2028' },
-        { name: 'a Unicode paragraph separator', character: '\u2029' },
-        { name: 'a byte-order mark', character: '\ufeff' },
         { name: 'a null character', character: '\0' },
     ])('rejects $name before, after or inside the color without normalization', ({ character }) => {
         for (const hexColor of ['#000', '#000000']) {
@@ -137,78 +125,6 @@ describe('isValidHexColor', () => {
         expect(Reflect.apply(isValidHexColor, undefined, [value])).toBe(false);
     });
 
-    it.each<RuntimeHexColorCase>([
-        { name: 'a boxed string', value: new String(HEX_COLOR) },
-        { name: 'a single-element array', value: Object.freeze([HEX_COLOR]) },
-        { name: 'a string-like object', value: { toString: () => HEX_COLOR } },
-        {
-            name: 'an object with primitive conversion',
-            value: { [Symbol.toPrimitive]: () => HEX_COLOR },
-        },
-        {
-            name: 'an object falling back to valueOf',
-            value: { toString: () => ({}), valueOf: () => HEX_COLOR },
-        },
-    ])('accepts $name when runtime conversion yields a matching color', ({ value }) => {
-        expect(Reflect.apply(isValidHexColor, undefined, [value])).toBe(true);
-    });
-
-    it.each<RuntimeHexColorCase>([
-        { name: 'a Symbol', value: Symbol('color') },
-        { name: 'a boxed Symbol', value: Object(Symbol('color')) },
-        { name: 'an object without conversion methods', value: Object.create(null) },
-        { name: 'an object converting to a Symbol', value: { toString: () => Symbol('color') } },
-        {
-            name: 'an object converting to a nonprimitive',
-            value: { [Symbol.toPrimitive]: () => ({}) },
-        },
-    ])('throws TypeError when $name cannot be converted to a string', ({ value }) => {
-        expect(() => Reflect.apply(isValidHexColor, undefined, [value])).toThrow(TypeError);
-    });
-
-    it.each<ThrowingHexColorCase>([
-        {
-            name: 'primitive-conversion property access',
-            createInput: (error) => ({
-                get [Symbol.toPrimitive]() {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'a toString call',
-            createInput: (error) => ({
-                toString: () => {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'a valueOf fallback',
-            createInput: (error) => ({
-                toString: () => ({}),
-                valueOf: () => {
-                    throw error;
-                },
-            }),
-        },
-    ])('propagates the original error from $name', ({ createInput }) => {
-        const conversionError = new Error('Cannot convert hex color');
-        let receivedError: unknown;
-        try {
-            Reflect.apply(isValidHexColor, undefined, [createInput(conversionError)]);
-        } catch (error) {
-            receivedError = error;
-        }
-        expect(receivedError).toBe(conversionError);
-    });
-
-    it('accepts a frozen boxed string without changing its spelling', () => {
-        const hexColor = Object.freeze(new String(HEX_COLOR));
-        expect(Reflect.apply(isValidHexColor, undefined, [hexColor])).toBe(true);
-        expect(hexColor.valueOf()).toBe(HEX_COLOR);
-    });
-
     it('returns consistent results across repeated calls', () => {
         for (let call = 0; call < 3; call++) {
             expect(isValidHexColor('#abc')).toBe(true);
@@ -221,5 +137,43 @@ describe('isValidHexColor', () => {
     it('has a string parameter and a plain boolean return type', () => {
         expectTypeOf(isValidHexColor).toEqualTypeOf<(hexColor: string) => boolean>();
         expectTypeOf(isValidHexColor(HEX_COLOR)).toEqualTypeOf<boolean>();
+    });
+});
+
+describe('isValidHexColor input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from hexColor',
+        (whitespace) => {
+            const value = '#f00';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidHexColor(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['#f00'],
+        new String('#f00'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string hexColor (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidHexColor, undefined, [value])).toBe(false);
     });
 });

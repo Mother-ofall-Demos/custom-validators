@@ -37,9 +37,6 @@ describe('isValidMacAddress', () => {
         '02:1a:2b:3c:4d:5g',
         '021a.2b3c.4d5g',
         '02 1a 2b 3c 4d 5e',
-        ' 02:1a:2b:3c:4d:5e',
-        '02-1a-2b-3c-4d-5e\n',
-        '021a2b3c4d5e\u00a0',
         '０２:1a:2b:3c:4d:5e',
         '02–1a–2b–3c–4d–5e',
         '0x021a2b3c4d5e',
@@ -62,5 +59,43 @@ describe('isValidMacAddress', () => {
     it('exports the boolean validator from the package entry point', () => {
         expect(publicIsValidMacAddress).toBe(isValidMacAddress);
         expectTypeOf(publicIsValidMacAddress).toEqualTypeOf<(address: string) => boolean>();
+    });
+});
+
+describe('isValidMacAddress input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from address',
+        (whitespace) => {
+            const value = '02:1A:2B:3C:4D:5E';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidMacAddress(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['02:1A:2B:3C:4D:5E'],
+        new String('02:1A:2B:3C:4D:5E'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string address (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidMacAddress, undefined, [value])).toBe(false);
     });
 });

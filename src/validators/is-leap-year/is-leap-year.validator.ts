@@ -1,27 +1,24 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
+
 const LEAP_YEAR_LENGTH = 4;
 const LEAP_YEAR_REGEX = /^(?:[0-9]{4})$/;
 
 /**
  * Checks whether a four-digit year satisfies the Gregorian leap-year rule.
  *
- * Requires exactly four ASCII digits, representing years 0000–9999. Leading
- * zeros are accepted and interpreted in base ten, without century inference.
- * A year is leap when divisible by four, except century years must also be
- * divisible by 400. These arithmetic rules apply throughout the accepted range,
- * so 0000 is accepted as a leap year, without historical-calendar restrictions.
+ * Requires exactly four ASCII decimal digits after trimming, including leading zeros and year
+ * 0000. Applies Gregorian divisibility by 4, with century exceptions unless divisible by 400.
+ * Short, signed, expanded and complete date representations are unsupported. This is an
+ * arithmetic calendar check without a clock lookup.
  *
- * Does not trim whitespace, normalize Unicode, accept signed or expanded years,
- * consult the current date or modify the input string. Runtime type validation
- * is not performed: matching boxed strings and objects with length 4 and suitable
- * string conversion can pass. Other non-string inputs may return false or throw.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param year - Exactly four ASCII decimal digits representing the year.
- * @returns True for a supported year string satisfying the leap-year rule;
- * otherwise, false for string inputs, including an empty string.
- * @throws {TypeError} If input is null or undefined, or a runtime input cannot be
- * converted to a string when the regular-expression or decimal parsing step is reached.
- * @throws If custom length-property access or string-conversion hooks throw;
- * their errors propagate unchanged.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -36,21 +33,26 @@ const LEAP_YEAR_REGEX = /^(?:[0-9]{4})$/;
  * isLeapYear('9999'); // false
  * isLeapYear('24'); // false (four digits required)
  * isLeapYear('10000'); // false (expanded year unsupported)
- * isLeapYear(' 2024 '); // false (no trimming)
+ * isLeapYear(' 2024 '); // true (surrounding whitespace is trimmed)
  * isLeapYear('２０２４'); // false (non-ASCII digits)
  * isLeapYear(''); // false
  * ```
  */
 export function isLeapYear(year: string): boolean {
-    if (year.length !== LEAP_YEAR_LENGTH) {
+    const normalizedYear = normalizeString(year);
+    if (normalizedYear === null) {
         return false;
     }
 
-    if (!LEAP_YEAR_REGEX.test(year)) {
+    if (normalizedYear.length !== LEAP_YEAR_LENGTH) {
         return false;
     }
 
-    const yearNumber = parseInt(year, 10);
+    if (!LEAP_YEAR_REGEX.test(normalizedYear)) {
+        return false;
+    }
+
+    const yearNumber = parseInt(normalizedYear, 10);
 
     if (yearNumber % 4 !== 0) {
         return false;

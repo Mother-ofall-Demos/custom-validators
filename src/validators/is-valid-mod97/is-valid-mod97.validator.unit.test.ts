@@ -82,7 +82,7 @@ describe('isValidMod97', () => {
         expect(isValidMod97(value)).toBe(false);
     });
 
-    it.each(['1a', '1 ', '1\n', '\n1', '+1', '98a', '01a', '970001a'])(
+    it.each(['1a', '+1', '98a', '01a', '970001a'])(
         'rejects malformed input %j even if the unchecked utility partially parses it as valid',
         (input) => {
             expect(mod97Utility.mod97(input)).toBe(1);
@@ -91,17 +91,8 @@ describe('isValidMod97', () => {
     );
 
     it.each([
-        { name: 'an ASCII space', character: ' ' },
         { name: 'a hyphen', character: '-' },
-        { name: 'a tab', character: '\t' },
-        { name: 'a newline', character: '\n' },
-        { name: 'a carriage return', character: '\r' },
-        { name: 'CRLF', character: '\r\n' },
-        { name: 'a nonbreaking space', character: '\u00a0' },
-        { name: 'a Unicode line separator', character: '\u2028' },
-        { name: 'a Unicode paragraph separator', character: '\u2029' },
         { name: 'a zero-width space', character: '\u200b' },
-        { name: 'a byte-order mark', character: '\ufeff' },
         { name: 'a null character', character: '\u0000' },
         { name: 'an uppercase letter', character: 'A' },
         { name: 'a lowercase letter', character: 'a' },
@@ -165,7 +156,7 @@ describe('isValidMod97', () => {
 
     it('rejects malformed input before calling the unchecked utility', () => {
         const checksum = vi.spyOn(mod97Utility, 'mod97');
-        for (const input of ['', '1a', '1 ', '+1']) {
+        for (const input of ['', '1a', '1 1', '+1']) {
             expect(isValidMod97(input)).toBe(false);
         }
         expect(checksum).not.toHaveBeenCalled();
@@ -184,5 +175,43 @@ describe('isValidMod97', () => {
         expect(publicIsValidMod97('98')).toBe(true);
         expect(publicIsValidMod97('97')).toBe(false);
         expectTypeOf(publicIsValidMod97).toEqualTypeOf<(input: string) => boolean>();
+    });
+});
+
+describe('isValidMod97 input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from input',
+        (whitespace) => {
+            const value = '1';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidMod97(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['1'],
+        new String('1'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string input (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidMod97, undefined, [value])).toBe(false);
     });
 });

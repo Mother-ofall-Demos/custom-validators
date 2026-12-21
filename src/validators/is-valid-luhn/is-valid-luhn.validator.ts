@@ -1,22 +1,24 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import { luhnChecksum } from '../../utilities/luhn/luhn.utility.ts';
 
 /**
  * Checks a nonempty ASCII decimal string using the shared Luhn checksum.
  *
- * The input includes its final check digit. The rightmost digit has weight one,
- * then weights alternate two and one; doubled products have their decimal digits
- * summed. Delegates to luhnChecksum with its default decimal alphabet and accepts
- * exactly a zero remainder. Invalid utility inputs produce NaN and return false.
+ * Delegates to the shared decimal luhnChecksum after trimming. Requires nonempty ASCII digits of
+ * any length, including the final control digit; zero and all-zero strings pass. Leading zeros
+ * and arbitrary lengths are supported without whole-number conversion. Interior whitespace,
+ * separators and Unicode digits fail. Checks mathematical consistency without
+ * identifier-specific structure or issuance checks; generalized alphabet utilities remain
+ * internal.
  *
- * No identifier length, prefix or issuance rules are imposed. A single zero and
- * all-zero strings pass. Does not trim whitespace, remove spaces/hyphens, convert
- * Unicode digits, coerce runtime inputs or change the original string. Leading
- * zeros are preserved, without whole-number conversion or safe-integer limits.
- * Passing checks mathematical consistency, not issuance, ownership or usability.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param input - Complete nonempty ASCII digit string including its check digit.
- * @returns True when the decimal Luhn checksum is zero; otherwise, false,
- * including for empty strings, unsupported characters and non-string runtime inputs.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -32,5 +34,10 @@ import { luhnChecksum } from '../../utilities/luhn/luhn.utility.ts';
  * ```
  */
 export function isValidLuhn(input: string): boolean {
-    return typeof input === 'string' && luhnChecksum(input) === 0;
+    const normalizedInput = normalizeString(input);
+    if (normalizedInput === null) {
+        return false;
+    }
+
+    return luhnChecksum(normalizedInput) === 0;
 }

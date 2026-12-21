@@ -39,8 +39,6 @@ describe('isValidBic', () => {
         { name: 'an unknown country code', value: 'ABCDZZ12' },
         { name: 'a country absent from the IBAN mapping', value: 'ABCDUS12' },
         { name: 'a numeric country code', value: 'ABCD0012' },
-        { name: 'a leading space', value: ' ABCDDE12' },
-        { name: 'a trailing space', value: 'ABCDDE12 ' },
         { name: 'a separator between components', value: 'ABCD-DE12' },
         { name: 'a space in the bank code', value: 'ABC DE12' },
         { name: 'a space in the country code', value: 'ABCDD 12' },
@@ -62,15 +60,6 @@ describe('isValidBic', () => {
         expect(isValidBic(value)).toBe(false);
     });
 
-    it.each([
-        { name: 'null', value: null },
-        { name: 'undefined', value: undefined },
-        { name: 'an object with length 8 and no slice method', value: { length: 8 } },
-        { name: 'an object with length 11 and no slice method', value: { length: 11 } },
-    ])('throws TypeError for $name supplied at runtime', ({ value }) => {
-        expect(() => Reflect.apply(isValidBic, undefined, [value])).toThrow(TypeError);
-    });
-
     it('accepts a string and returns a plain boolean', () => {
         expectTypeOf(isValidBic).toEqualTypeOf<(bic: string) => boolean>();
     });
@@ -80,5 +69,43 @@ describe('isValidBic', () => {
         expectTypeOf(publicIsValidBic).toEqualTypeOf<(bic: string) => boolean>();
         expect(publicIsValidBic('ABCDDE12')).toBe(true);
         expect(publicIsValidBic('ABCDUS12')).toBe(false);
+    });
+});
+
+describe('isValidBic input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from bic',
+        (whitespace) => {
+            const value = 'ABCDDE12';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidBic(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['ABCDDE12'],
+        new String('ABCDDE12'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string bic (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidBic, undefined, [value])).toBe(false);
     });
 });

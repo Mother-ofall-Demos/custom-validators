@@ -11,7 +11,8 @@ const TOTAL_IPV6_GROUPS = 8;
  * IPv6 syntax delegates to isValidIPv6, accepting full, compressed and mixed
  * notation in either hexadecimal case, but this utility rejects all %zone suffixes.
  * IPv4-mapped IPv6 retains version 6. No whitespace is trimmed, Unicode normalized,
- * or URL/bracket/port/CIDR wrapper removed. The input is unchanged.
+ * or URL/bracket/port/CIDR wrapper removed. Surrounding whitespace is rejected even
+ * though the public isValidIPv6 validator trims. The input is unchanged.
  *
  * BigInt preserves all 32 or 128 address bits. Parsing establishes syntax only,
  * without checking assignment, routing, reachability or address-range membership.
@@ -50,7 +51,8 @@ export function ipAddressToInteger(ip: string): ParsedIpAddress | undefined {
         };
     }
 
-    if (!isValidIPv6(ip)) {
+    // Keep this parser's strict precondition when the public validator trims its input.
+    if (ip !== ip.trim() || !isValidIPv6(ip)) {
         return undefined;
     }
 

@@ -108,14 +108,7 @@ describe('isValidDomainName', () => {
         'ｅxample.com',
         'example。com',
         'example．com',
-        ' example.com',
-        'example.com ',
         'exam ple.com',
-        '\texample.com',
-        'example.com\n',
-        'example.com\r\n',
-        'example.com\u2028',
-        '\u00a0example.com',
         'example.com\u0000',
         'https://example.com',
         'example.com/path',
@@ -149,26 +142,6 @@ describe('isValidDomainName', () => {
         expect(Reflect.apply(isValidDomainName, undefined, [value])).toBe(false);
     });
 
-    it.each([
-        { name: 'null', value: null },
-        { name: 'undefined', value: undefined },
-        { name: 'a symbol', value: Symbol('domain') },
-        { name: 'a domain array', value: ['example.com'] },
-        { name: 'a string-like object', value: { toString: (): string => 'example.com' } },
-    ])('throws TypeError for the unsupported runtime input $name', ({ value }) => {
-        expect(() => Reflect.apply(isValidDomainName, undefined, [value])).toThrow(TypeError);
-    });
-
-    it('propagates errors thrown by a runtime input during string conversion', () => {
-        const error = new Error('Cannot convert domain');
-        const value = {
-            toString: (): string => {
-                throw error;
-            },
-        };
-        expect(() => Reflect.apply(isValidDomainName, undefined, [value])).toThrow(error);
-    });
-
     it('rejects a string-like runtime input whose split method returns no extension', () => {
         const value = {
             toString: (): string => 'example.com',
@@ -186,5 +159,43 @@ describe('isValidDomainName', () => {
         expectTypeOf(publicIsValidDomainName).toEqualTypeOf<(domain: string) => boolean>();
         expectTypeOf(DOMAIN_NAMES_EXTENSIONS).toEqualTypeOf<string[]>();
         expectTypeOf<DomainNamesExtensions>().toEqualTypeOf<string>();
+    });
+});
+
+describe('isValidDomainName input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from domain',
+        (whitespace) => {
+            const value = 'example.com';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidDomainName(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['example.com'],
+        new String('example.com'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string domain (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidDomainName, undefined, [value])).toBe(false);
     });
 });

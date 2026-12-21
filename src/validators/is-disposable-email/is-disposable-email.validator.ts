@@ -1,3 +1,4 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import { DISPOSABLE_EMAIL_DOMAINS } from '../../enums/disposable-email-domains.enum.ts';
 import { urlHostnameChecks } from '../../utilities/url-hostname-checks/url-hostname-checks.utility.ts';
 
@@ -7,18 +8,19 @@ const DOT_ATOM_LOCAL_PART = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=
 /**
  * Checks whether a bare email address uses a domain in the bundled disposable-domain dataset.
  *
- * Accepts an unquoted ASCII dot-atom local part of 1–64 characters and an ASCII DNS name
- * without a trailing dot. ASCII Punycode spellings can match listed entries. Input is used
- * without whitespace trimming, Unicode conversion or coercion. Domain matching ignores ASCII
- * letter case and checks the full name and its parent domains at dot boundaries.
+ * Checks a bare address with a 1–64 character ASCII dot-atom local part and an ASCII DNS domain
+ * without a trailing dot. Looks up the domain and its parents at label boundaries, ignoring
+ * domain case, in the bundled CC0 snapshot. Performs no IDNA conversion or network lookup; a
+ * match does not establish mailbox existence or deliverability.
  *
- * The check is synchronous and offline. A positive result is a dataset match. An unlisted
- * domain can still be disposable. Mailbox existence, deliverability and current DNS records
- * are outside the check.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param email - Candidate email address in bare local-part@domain form.
- * @returns `true` for a supported address whose domain or parent domain is listed, otherwise
- * `false`, including for malformed or non-string inputs.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -29,16 +31,21 @@ const DOT_ATOM_LOCAL_PART = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=
  * ```
  */
 export function isDisposableEmail(email: string): boolean {
-    if (typeof email !== 'string') {
+    const normalizedEmail = normalizeString(email);
+    if (normalizedEmail === null) {
         return false;
     }
 
-    const at = email.indexOf('@');
-    if (at < 1 || at > MAX_LOCAL_PART_LENGTH || !DOT_ATOM_LOCAL_PART.test(email.slice(0, at))) {
+    const at = normalizedEmail.indexOf('@');
+    if (
+        at < 1 ||
+        at > MAX_LOCAL_PART_LENGTH ||
+        !DOT_ATOM_LOCAL_PART.test(normalizedEmail.slice(0, at))
+    ) {
         return false;
     }
 
-    const hostname = email.slice(at + 1);
+    const hostname = normalizedEmail.slice(at + 1);
     if (hostname.endsWith('.') || !urlHostnameChecks(hostname)) {
         return false;
     }

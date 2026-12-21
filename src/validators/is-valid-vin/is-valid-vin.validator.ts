@@ -1,3 +1,5 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
+
 const VIN_LENGTH = 17;
 const EXCLUDED_CHARACTERS = ['I', 'O', 'Q'];
 const ALPHABET_TO_DIGIT: Record<string, number> = {
@@ -30,25 +32,20 @@ const POSITIONAL_WEIGHTS = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2];
 /**
  * Checks a Vehicle Identification Number's format and weighted modulo-11 checksum.
  *
- * Requires exactly 17 uppercase ASCII letters or digits, excluding I, O, and Q.
- * The ninth character must be a check digit from 0 to 9, or X for remainder ten.
- * Does not trim whitespace, remove separators, convert lowercase, or normalize
- * Unicode characters. Leading zeros are preserved.
+ * Requires seventeen characters after trimming, using uppercase VIN letters excluding I, O and
+ * Q, and decimal digits. Uses the positional transliteration/weighted MOD 11 check with X for a
+ * control of ten. Leading zeros are preserved. Interior separators, lowercase and Unicode
+ * lookalikes fail. Does not check regional checksum applicability, allocation, registration,
+ * vehicle existence or ownership.
  *
- * Letters use the VIN transliteration table. Positional weights are applied to
- * all characters, with weight zero for the ninth position; the sum modulo eleven
- * must match the check digit. This rule is always required, so VINs that do not
- * use this check-digit convention are unsupported.
- *
- * Manufacturer assignments, model-year codes, plant codes, and serial-number
- * field restrictions are not checked. Passing does not establish vehicle existence,
- * issuance, authenticity, or history. An all-zero string passes the checksum.
- * Input must be a string; runtime type validation is not performed.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param vin - Complete 17-character uppercase VIN including its ninth-position check digit.
- * @returns `true` if the required length, characters, and checksum pass; otherwise, `false`.
- * @throws {TypeError} If a non-string input causes access to required properties,
- * iteration, or string methods to fail at runtime, such as null or undefined.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -58,26 +55,31 @@ const POSITIONAL_WEIGHTS = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2];
  * isValidVin('1M8GDM9AIKP042788'); // false (I is excluded)
  * isValidVin('1m8gdm9axkp042788'); // false (no case conversion)
  * isValidVin('1M8GDM9AXKP04278'); // false (16 characters)
- * isValidVin(' 1M8GDM9AXKP042788 '); // false (whitespace is not removed)
+ * isValidVin(' 1M8GDM9AXKP042788 '); // true (surrounding whitespace is trimmed)
  * isValidVin('00000000000000000'); // true (synthetic checksum example)
  * isValidVin(''); // false
  * ```
  */
 export function isValidVin(vin: string): boolean {
+    const normalizedVin = normalizeString(vin);
+    if (normalizedVin === null) {
+        return false;
+    }
+
     // check the length here
-    if (vin.length !== VIN_LENGTH) {
+    if (normalizedVin.length !== VIN_LENGTH) {
         return false;
     }
 
     // check for excluded characters here
-    for (const char of vin) {
+    for (const char of normalizedVin) {
         if (EXCLUDED_CHARACTERS.includes(char)) {
             return false;
         }
     }
 
     // exchange chars with their corresponding digits here
-    const vinDigits = vin.split('').map((char) => {
+    const vinDigits = normalizedVin.split('').map((char) => {
         if (ALPHABET_TO_DIGIT[char] !== undefined) {
             return ALPHABET_TO_DIGIT[char];
         }
@@ -89,6 +91,6 @@ export function isValidVin(vin: string): boolean {
         return sum + digit * POSITIONAL_WEIGHTS[index]!;
     }, 0);
 
-    const checkDigit = vin[8] === 'X' ? 10 : parseInt(vin[8]!, 10);
+    const checkDigit = normalizedVin[8] === 'X' ? 10 : parseInt(normalizedVin[8]!, 10);
     return weightedSum % 11 === checkDigit;
 }

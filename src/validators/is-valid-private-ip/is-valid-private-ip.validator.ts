@@ -1,3 +1,4 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import { ipAddressToInteger } from '../../utilities/ip-address-to-integer/ip-address-to-integer.utility.ts';
 
 // Inclusive endpoints of the three private-use IPv4 blocks in RFC 1918 section 3.
@@ -10,25 +11,21 @@ const PRIVATE_IPV4_RANGES = [
 /**
  * Checks whether a bare IP literal belongs to the supported private address ranges.
  *
- * Matches RFC 1918 IPv4 blocks 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16,
- * and RFC 4193 IPv6 unique-local block fc00::/7, including both fc00::/8 and
- * fd00::/8. This is range membership, not validation of ULA allocation or Global
- * ID generation. Every address in each block, including its endpoints, can pass.
- * RFC 4291 IPv4-mapped IPv6 addresses are classified by their embedded IPv4 value.
+ * Trims the literal and checks strict decimal IPv4, or full/compressed/mixed IPv6, for RFC 1918
+ * IPv4 ranges or RFC 4193 fc00::/7. Both fc00::/8 and fd00::/8 are accepted without
+ * ULA-allocation or Global-ID checks. IPv4-mapped IPv6 follows its embedded IPv4 value; other
+ * transition forms do not. Leading-zero octets, interior whitespace, zones and wrappers fail.
+ * Loopback, link-local, CGNAT and other special ranges outside those blocks fail; rejection does
+ * not establish public routability. Does not check assignment or safety.
  *
- * IPv4 requires four ASCII decimal octets from 0 to 255 without leading zeros.
- * IPv6 accepts full, compressed and mixed notation in either hexadecimal case.
- * Does not trim whitespace, normalize Unicode, coerce runtime inputs or change
- * the input. Brackets, URLs, ports, CIDR prefixes and %zone suffixes are unsupported.
- *
- * Loopback, link-local, shared CGNAT, documentation, multicast, unspecified and
- * other reserved ranges are excluded unless they belong to the blocks above.
- * A false result does not establish that an address is public or reachable.
- * Assignment, ownership, routing, reachability and access safety are not checked.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param ip - Bare IPv4 or IPv6 address string without a zone identifier.
- * @returns True for valid syntax in a supported private range; otherwise, false,
- * including for non-string runtime inputs and malformed addresses.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -46,7 +43,12 @@ const PRIVATE_IPV4_RANGES = [
  * ```
  */
 export function isValidPrivateIp(ip: string): boolean {
-    const parsed = ipAddressToInteger(ip);
+    const normalizedIp = normalizeString(ip);
+    if (normalizedIp === null) {
+        return false;
+    }
+
+    const parsed = ipAddressToInteger(normalizedIp);
     if (parsed === undefined) {
         return false;
     }

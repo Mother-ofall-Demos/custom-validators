@@ -101,6 +101,9 @@ Follow the existing validator documentation and include:
   where applicable. Use synthetic or established test data.
 - Important limitations: safe-integer precision, ASCII versus Unicode handling, unchecked
   utility preconditions, and the distinction between checksum validity and real-world existence.
+  Syntax and checksum checks must never claim ownership, real-world existence or digital
+  signature verification. Document JWT validation as a format check without signature or claim
+  verification.
 
 Use TypeScript signatures for types rather than duplicating them in JSDoc type annotations.
 Document observable behavior accurately; do not promise validation or coercion the function
@@ -111,6 +114,23 @@ exceptions, or behavior changes. Include new public exports and internal utiliti
 Update `README.md` for changes affecting consumer installation or public usage.
 Keep development commands and release conventions in this file aligned with the project.
 Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
+
+## Shared input normalization
+
+- String-valued validators use the internal `normalizeString` helper to reject non-string
+  runtime inputs without coercion and trim surrounding ECMAScript whitespace. This includes
+  secondary country/jurisdiction arguments, card-expiry reference strings and date-range bounds.
+  Preserve leading zeros and do not mutate caller-owned values.
+- `meetsPasswordPolicy`, `isUnicodeNormalized` and `hasConfusableCharacters` inspect exact
+  content and must not trim. Numeric validators retain their documented numeric contracts.
+  Configuration tokens, units, forms, option values and allowed-symbol strings remain exact.
+- Case folding, separator handling and Unicode conversion remain format-specific. Do not apply
+  global interior-whitespace removal, case folding, Unicode normalization or decoding. Internal
+  algorithms keep their documented preconditions; public trimming must not accidentally broaden
+  strict component parsers. Empty strings retain each validator's format rule.
+- Document normalization changes in JSDoc, the API reference and scheme guides; test boundary
+  whitespace and non-string values in the validator's colocated suite. Validators return results,
+  not normalized strings; consumers must trim accepted values before storing or using them.
 
 ## Existing contracts to preserve
 
@@ -138,55 +158,52 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   use their decimal spelling, so `1e23` counts 24 integer digits. Non-number values, NaN,
   infinities, malformed limits and null/array/non-object options return `false` without
   coercion; errors from option getters propagate. Strings are unsupported.
-- `isValidCreditCardNumber` and `isValidIban` accept strings. They remove every ASCII space and hyphen;
-  tabs, newlines, nonbreaking spaces, Unicode dashes, and non-ASCII digits are rejected.
-  They do not provide runtime type validation for non-string arguments.
-- `isValidCreditCardNumber` requires exactly 16 ASCII digits after normalization and a
-  valid Luhn checksum. Other lengths fail even with a valid checksum; 16 zeros pass.
-- `detectCardBrand(cardNumber: string): CardBrand | undefined` matches complete leading
-  digit prefixes in the bundled IIN/BIN ranges. It removes every ASCII space and hyphen,
-  preserves leading zeros, and requires ASCII digits throughout the remaining input. Short
-  prefixes can match when enough digits are present for a rule. Malformed, incomplete or
-  unsupported inputs, including non-strings, return `undefined` without coercion. The result
-  identifies a brand prefix without a length or Luhn check, issuer lookup or routing decision.
-  Preserve the documented prefix sources and test range boundaries when changing coverage.
-- `isValidEan8(ean: string): boolean` requires exactly eight ASCII digits, including the
-  final check digit. It uses `weightedModulus` with weights 3, 1, 3, 1, 3, 1, 3, 1 and
-  requires remainder zero modulo ten. Leading zeros are preserved; an all-zero value passes.
-  No trimming, separator removal, Unicode conversion or runtime coercion is performed.
-  Non-string runtime inputs return `false`. GS1 prefix allocation, registration, assignment
-  and product existence are not checked; other barcode formats are not expanded or inferred.
-- `isValidLuhn(input: string): boolean` delegates to the shared decimal `luhnChecksum`
-  utility. It accepts nonempty ASCII digit strings of any length, including `0` and all-zero
-  strings, with the final check digit included. No trimming, separator removal, Unicode
-  conversion or runtime coercion is performed; non-string inputs return `false`. Leading
-  zeros are preserved without whole-number conversion. This checks only mathematical
-  consistency, without identifier-specific structure or issuance checks. Numeric Luhn
-  utilities and their generalized alphabet support remain internal.
-- `isValidCardExpiry` accepts exact ASCII `MM/YY`, `MM/YYYY`, `YYYY-MM`, or `YYYY-MM-DD`
-  strings and valid Dates. It rejects invalid calendar dates without rollover, interprets
-  two-digit years as 2000–2099, and includes the entire expiry month. Date inputs use the
-  host's local calendar month. Its optional reference defaults to the current date on each
-  call; supply it explicitly for reproducible results. Unsupported runtime types return `false`.
-- `isValidIsoDate(value: string): boolean` accepts exact ASCII `YYYY-MM-DD` calendar dates
-  and `YYYY-MM-DDTHH:mm:ss[.digits](Z|+HH:mm|-HH:mm)` timestamps, with lowercase `t`/`z`
-  also accepted. Years are 0000–9999; year zero uses year 400 with `isValidDateParts` to
-  preserve Gregorian leap rules without changing that utility's positive-year contract.
-  Hours and offset hours are 00–23; minutes, seconds and offset minutes are 00–59.
-  Fractions have one or more digits without conversion, rounding or a length cap. No UTC
-  conversion, clock lookup, zone resolution, trimming or coercion is performed. Non-string
-  runtime inputs return `false`. Other ISO representations, leap seconds and 24:00 are
-  unsupported; keep this profile, examples and tests aligned when extending it.
-- `isValidDateRange(value: string | Date, options?: DateRangeOptions): boolean` accepts valid
-  Dates and `isValidIsoDate` strings for the value and the optional `min`/`max` bounds.
-  `minInclusive` and `maxInclusive` default to `true`; an omitted or undefined bound leaves
-  that side open. Date-only strings mean midnight UTC, not a whole day; timestamps apply their
-  written offsets; Dates use their millisecond time value. Comparison uses exact instants via
-  the internal `dateToInstant`/`compareDateInstants` utilities, keeping every fractional digit
-  without rounding. Equal bounds pass only when both are inclusive; reversed bounds fail.
-  There is no clock or host time-zone dependency, trimming or coercion. Invalid dates, malformed
-  bounds or flags, null/array/non-object options and other runtime types return `false`.
-  Errors from option getters propagate. This checks range membership only.
+- `isValidCreditCardNumber`: After trimming, removes every ASCII space and hyphen and requires
+  exactly sixteen ASCII decimal digits with a matching Luhn checksum. Leading zeros and sixteen
+  zeros are supported. Interior tabs, newlines, nonbreaking spaces and Unicode dashes or digits
+  fail. Other digit counts fail even with a valid checksum. Does not check brand, issuance, expiry,
+  ownership or usability. `isValidIban`: After trimming, removes every ASCII space and hyphen.
+  Requires ASCII letters in either case, a supported country, its configured length and two numeric
+  check digits. Rearranges the first four characters and expands letters before requiring mod97
+  remainder one. Leading zeros are preserved without whole-number conversion. Interior tabs,
+  newlines, nonbreaking spaces and Unicode dashes/digits fail. Country-specific account patterns and
+  domestic checksums are not enforced. Does not establish account existence, ownership or usability.
+- `detectCardBrand`: Matches complete leading digit prefixes against the bundled IIN/BIN ranges.
+  After trimming, removes every ASCII space and hyphen and requires ASCII digits throughout. Leading
+  zeros are preserved, and short prefixes can match when enough digits are present for a rule.
+  Returns undefined for malformed, incomplete or unsupported inputs. This identifies a brand prefix
+  without a length or Luhn check, issuer lookup or routing decision. Preserve the documented prefix
+  sources and test range boundaries when changing coverage.
+- `isValidEan8`: Requires exactly eight ASCII decimal digits after trimming, including the control
+  digit. Uses weightedModulus with weights 3, 1, 3, 1, 3, 1, 3, 1 and requires remainder zero modulo
+  ten. Leading zeros and all-zero values are supported. Interior separators and Unicode digits fail.
+  Does not check GS1 allocation, registration, assignment or product existence, or infer other
+  barcode representations.
+- `isValidLuhn`: Delegates to the shared decimal luhnChecksum after trimming. Requires nonempty
+  ASCII digits of any length, including the final control digit; zero and all-zero strings pass.
+  Leading zeros and arbitrary lengths are supported without whole-number conversion. Interior
+  whitespace, separators and Unicode digits fail. Checks mathematical consistency without
+  identifier-specific structure or issuance checks; generalized alphabet utilities remain internal.
+- `isValidCardExpiry`: Accepts ASCII MM/YY, MM/YYYY, YYYY-MM or YYYY-MM-DD strings after trimming,
+  and valid Dates. Rejects impossible calendar dates without rollover and interprets two-digit years
+  as 2000–2099. Comparison includes the entire expiry month; Dates use the host's local calendar
+  month. Both string arguments are trimmed. The reference defaults to a new current Date on each
+  call; supply it explicitly for reproducibility. Checks expiry-month comparison without issuance or
+  account verification.
+- `isValidIsoDate`: Accepts exact ASCII YYYY-MM-DD dates or
+  YYYY-MM-DDTHH:mm:ss[.digits](Z|+HH:mm|-HH:mm) timestamps after trimming, with lowercase t/z also
+  supported. Years are 0000–9999 with Gregorian leap rules; hours and offset hours are 00–23 and
+  minutes/seconds are 00–59. Fractions have one or more digits without conversion, rounding or a
+  cap. No UTC conversion, clock lookup or zone resolution occurs. Other ISO forms, leap seconds,
+  24:00, interior whitespace and rollover dates fail. Checks calendar and syntax only.
+- `isValidDateRange`: Accepts valid Dates and isValidIsoDate strings for the value and optional
+  min/max bounds. All date strings are trimmed before parsing. Date-only strings mean midnight UTC;
+  timestamps apply their written offsets; Dates use their millisecond time value. Exact comparison
+  preserves every fractional digit without rounding or host-zone dependence. Inclusive flags default
+  to true; omitted or undefined bounds leave a side open. Equal bounds pass only with both endpoints
+  inclusive; reversed bounds fail. Malformed bounds, flags and null/array/non-object options fail
+  without coercion. Option getter errors propagate. Checks range membership without issuance or
+  event verification.
 - `isValidUnixTimestamp(timestamp: number, unit?: UnixTimestampUnit): boolean` requires an
   integer number primitive counting whole `seconds` (default) or `milliseconds` since the
   epoch, within ECMAScript's Date range: ±8.64e12 seconds or ±8.64e15 milliseconds inclusive.
@@ -194,76 +211,74 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   truncation. Non-number runtime inputs fail without coercion. Unsupported runtime units,
   including `s`, `ms` and inherited property names, return `false` rather than throwing.
   The range cannot detect a unit mix-up or establish that an event occurred.
-- `isValidIban` accepts ASCII letters in either case, requires a supported code, the
-  configured country length, two numeric check digits, and a mod-97 remainder of one.
-  It does not enforce country-specific account patterns or domestic checksums.
-- `isValidIbanCountryCode(countryCode: string): boolean` performs a case-sensitive `in`
-  lookup in `IBAN_CODE_LENGTHS`, without normalization. Callers should supply a two-letter
-  uppercase ASCII code; the function does not enforce that format, and inherited property
-  names such as `toString` also return `true`. It does not validate a complete IBAN.
-- `isValidBic(bic: string): boolean` requires 8 or 11 characters without normalization.
-  Bank, location, and optional branch codes accept uppercase ASCII letters and digits,
-  including digits in the bank code. Country support follows `IBAN_CODE_LENGTHS` through
-  `isValidIbanCountryCode`. This checks the implemented format, not BIC registration or
-  institution existence; non-string inputs may throw because runtime types are not checked.
-- `isValidVat(vat: string): boolean` requires a recognized prefix from `VAT_PREFIXES`,
-  uppercase ASCII letters/digits, country-specific structure and a verified checksum.
-  It performs no normalization or country inference. Unverified schemes and variants
-  without a reliable checksum return `false`; see `docs/VAT.md`. National rules tested
-  internally do not authorize new prefixes. This does not establish registration status.
-- `isValidPassportNumber` requires a two-letter `PASSPORT_COUNTRIES` code (ISO alpha-2 plus
-  `XK`), trims both inputs, and accepts ASCII letters in either case. Internal whitespace,
-  punctuation, MRZ fillers, and Unicode lookalikes are rejected. Countries with a national
-  `PASSPORT_NUMBER_FORMATS` profile must match it; other recognized countries use a broad,
-  nonempty ASCII-alphanumeric fallback with no length limit. This fallback is explicitly
-  requested and does not establish national-format validity. Preserve source/scope metadata,
-  legacy shapes, and the matrix in `docs/PASSPORTS.md` when changing profiles. Unsupported
-  runtime types return `false`; issuance, expiry, identity, and checksums are not checked.
-- `isValidNationalId` and `getNationalIdCoverage` require exact uppercase ISO alpha-2 codes;
-  `XK` is excluded. Values must match a profile's character set and positional separators;
-  there is no global trimming, case folding, separator removal or Unicode digit conversion.
-  Greek and Mongolian profiles explicitly permit native letters; case variants are accepted
-  only where documented. Non-string inputs return `false` or `undefined`. Implemented profiles
-  have partial coverage; assigned codes without a verified profile return `false` and
-  `unsupported`. Some profiles are format-only; controls and encoded fields are checked only
-  as documented. A passing result does not establish issuance, current status, ownership,
-  nationality or identity. Preserve profile sources, limits and the complete 249-code matrix
-  in `docs/NATIONAL-IDS.md` when adding or changing schemes. Never substitute unrelated
-  credential categories or introduce a generic fallback for an unsupported country.
-- `isValidDriverLicenseNumber(value: string, jurisdictionCode: string): boolean` requires
-  an exact uppercase implemented national or qualified code. US, Canadian and Australian
-  numbers require state/province/territory codes such as `US-CA`, `CA-ON` and `AU-NSW`;
-  `US`, `CA` and `AU` return `false`. `GB` selects DVLA; `GB-NIR` selects DVA. There is no
-  global trimming, case folding, separator removal, Unicode conversion or generic fallback.
-  Unknown jurisdictions and non-string runtime inputs return `false`. Additional fields and
-  controls are checked only as documented; many profiles are format-only. Card, issue/version
-  and driver numbers remain distinct. A passing result does not establish issuance, identity,
-  expiry, revocation or entitlement to drive. Preserve sources, scoped generations and the
-  jurisdiction matrix in `docs/DRIVER-LICENSES.md` when extending profiles.
-- `isValidIPv6` accepts full, compressed, and mixed IPv4/IPv6 address strings in either
-  hexadecimal case. A single `::` must replace at least one group. Embedded IPv4 octets
-  require ASCII decimal 0–255 without leading zeros; do not reuse the more permissive
-  `isValidIPv4` validator for these tails. An optional literal `%zone` uses
-  `[0-9A-Za-z_.:~-]+`, without interface lookup, percent decoding, or scope enforcement.
-  There is no whitespace trimming or Unicode normalization. Bracketed literals, address/port
-  wrappers, CIDR prefixes, and URLs are unsupported; non-string runtime inputs return `false`.
-  Passing establishes syntax only, not assignment, reachability, or interface existence.
-- `isValidUrl` accepts absolute HTTP/HTTPS URLs with an explicit `://`, a nonempty host,
-  optional credentials, port, path, query and fragment. It rejects raw whitespace, C0/C1
-  controls, backslashes, the documented forbidden ASCII characters, lone surrogates and
-  malformed percent escapes. There is no trimming or runtime coercion. Native WHATWG parsing
-  handles IDNA, IP syntax, ports and other normalization, including legacy IPv4 spellings.
-  Domain labels use DNS-style syntax and length limits after IDNA conversion, allowing
-  single-label hosts and a final root dot without the domain validator's TLD allowlist.
-  Relative URLs, other schemes and IPv6 zone identifiers are unsupported; non-string inputs
-  and parse failures return `false`. Passing establishes the implemented syntax only, without
-  registration, reachability, ownership, content-safety or canonical-spelling checks.
-- `isValidSlug(slug: string): boolean` accepts nonempty strings containing only ASCII letters
-  in either case, ASCII digits and hyphen-minus. Hyphen placement is not checked, so leading,
-  trailing, consecutive and hyphen-only values pass; there is no lowercase requirement or
-  length limit. There is no trimming, case folding, transliteration, Unicode normalization or
-  percent decoding. Empty strings and non-string runtime inputs return `false` without
-  coercion. This checks the character set only, not uniqueness, reserved words or routes.
+- `isValidIbanCountryCode`: Performs the existing case-sensitive in lookup in IBAN_CODE_LENGTHS
+  after trimming. Callers should supply two uppercase ASCII letters; the function does not enforce
+  that format. Inherited property names such as toString and constructor still return true. Does not
+  validate a complete IBAN or establish account existence.
+- `isValidBic`: Requires 8 or 11 characters after trimming. Bank, location and optional branch codes
+  accept uppercase ASCII letters and digits, including digits in the bank code. Country support
+  follows IBAN_CODE_LENGTHS through isValidIbanCountryCode. Lowercase and interior whitespace remain
+  unsupported. Checks implemented syntax without BIC registration or institution lookup.
+- `isValidVat`: Trims the complete VAT identifier, then requires a recognized VAT_PREFIXES prefix,
+  uppercase ASCII letters/digits, country-specific structure and a verified checksum. Prefixes
+  resolve longest first; arbitrary ISO codes are not inferred. Interior whitespace, separators,
+  lowercase and Unicode lookalikes fail. Unverified schemes and variants without a reliable checksum
+  fail; see docs/VAT.md for country coverage and sources. National rules tested internally do not
+  authorize new prefixes. Does not establish registration status, activity or ownership.
+- `isValidPassportNumber`: Trims both arguments and requires a two-letter PASSPORT_COUNTRIES code
+  (ISO alpha-2 plus XK), accepting ASCII letters in either case. Numbers require ASCII
+  letters/digits; interior whitespace, punctuation, MRZ fillers and Unicode lookalikes fail.
+  Profiled countries must match PASSPORT_NUMBER_FORMATS. Other recognized countries use the
+  explicitly requested nonempty ASCII-alphanumeric fallback without a length limit; this does not
+  establish national-format validity. Leading zeros are preserved. See docs/PASSPORTS.md for
+  sources, generations and limitations. Does not check issuance, expiry, identity or checksums.
+  Preserve source/scope metadata, legacy shapes, and the matrix in `docs/PASSPORTS.md` when changing
+  profiles.
+- `getNationalIdCoverage`: Trims the country code before requiring exact uppercase assigned ISO
+  3166-1 alpha-2 membership; XK is excluded. Returns partial for an implemented profile, unsupported
+  for an assigned code without a verified applicable profile, and undefined for unknown codes or
+  non-string inputs. Unsupported does not imply that no identity documents exist.
+  `isValidNationalId`: Trims the identifier and country code, then requires exact uppercase assigned
+  ISO alpha-2 membership, excluding XK. Values must match their profile's character set and
+  positional separators; no global case folding, separator removal or Unicode digit conversion
+  occurs. Greek and Mongolian profiles explicitly permit native letters; case variants are accepted
+  only where documented. Unsupported countries fail without a generic fallback. Profiles have
+  partial coverage and can be format-only; controls and fields are checked only as documented in
+  docs/NATIONAL-IDS.md. Does not establish issuance, current status, ownership, nationality or
+  identity. Preserve profile sources, limits and the complete 249-code matrix in
+  `docs/NATIONAL-IDS.md` when adding or changing schemes. Never substitute unrelated credential
+  categories or introduce a generic fallback for an unsupported country.
+- `isValidDriverLicenseNumber`: Trims the number and jurisdiction code, then selects an exact
+  uppercase implemented national or qualified jurisdiction. US, CA and AU require
+  state/province/territory codes such as US-CA, CA-ON and AU-NSW. GB selects DVLA; GB-NIR selects
+  DVA. Numbers retain their profile's character set, positional separators and padding; no case
+  folding or general separator removal occurs. Unknown jurisdictions fail. Profiles can be
+  format-only or cover limited generations; encoded fields and controls are checked only as
+  documented in docs/DRIVER-LICENSES.md. Does not establish issuance, identity, expiry, revocation
+  or entitlement to drive. Preserve sources, scoped generations and the jurisdiction matrix in
+  `docs/DRIVER-LICENSES.md` when extending profiles.
+- `isValidIPv4`: Trims the whole address, then checks exactly four nonblank dot-separated parts
+  using the existing Number() conversion and inclusive range 0–255. Parts can retain leading zeros,
+  surrounding whitespace, signs, numeric-base prefixes and exponent notation. Values need not be
+  integers after conversion; prior rounding or underflow is not repaired. This permissive profile is
+  broader than canonical dotted decimal and is not shared by strict private/public IP checks or
+  embedded IPv4 tails. Does not check assignment or reachability. `isValidIPv6`: Accepts full,
+  compressed and mixed IPv4/IPv6 strings in either hexadecimal case after trimming. One :: must
+  replace at least one group. Embedded IPv4 octets require ASCII decimal 0–255 without leading
+  zeros. An optional literal %zone uses [0-9A-Za-z_.:~-]+ without interface lookup, decoding or
+  scope enforcement. Interior whitespace, bracketed literals, ports, CIDR wrappers and URLs fail.
+  Checks syntax without assignment, reachability or interface-existence checks.
+- `isValidUrl`: Accepts absolute HTTP(S) URLs with explicit :// and a nonempty host after trimming.
+  Credentials, ports, paths, queries and fragments are supported. Rejects interior raw whitespace,
+  C0/C1 controls, backslashes, forbidden ASCII punctuation, lone surrogates and malformed percent
+  escapes. Native WHATWG parsing handles IDNA, IP syntax, ports and normalization, including legacy
+  IPv4 forms. DNS-style host labels are checked after IDNA conversion, permitting single-label hosts
+  and a final root dot without a TLD allowlist. Relative URLs, other schemes and IPv6 zones fail.
+  Does not establish registration, reachability, ownership, content safety or canonical spelling.
+- `isValidSlug`: Requires nonempty ASCII letters in either case, digits and hyphen-minus after
+  trimming. Hyphen placement is unchecked, so leading, trailing, repeated and hyphen-only inputs
+  pass without a length cap. Interior whitespace, Unicode, transliteration and percent-encoded forms
+  are unsupported. Does not check uniqueness, reserved words or route availability.
 - `hasConfusableCharacters(value: string): boolean` flags any non-ASCII code point in the
   bundled Unicode 17.0.0 confusables subset with entirely printable ASCII mapping targets,
   plus all fullwidth ASCII forms U+FF01–U+FF5E. ASCII-only and empty strings and non-string
@@ -271,85 +286,72 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   requirement. This heuristic can flag legitimate text and does not implement full UTS #39
   comparison, invisible detection or a safety verdict. Keep the pinned source, license,
   selection policy, counts and digest tests aligned with `docs/API.md` when refreshing data.
-- `isDisposableEmail(email: string): boolean` checks a bare address with a 1–64 character ASCII
-  dot-atom local part and an ASCII DNS name without a trailing dot. It performs a case-insensitive
-  lookup of the domain and its parents at label boundaries in the bundled CC0 domain snapshot.
-  Malformed and non-string inputs return `false` without trimming, IDNA conversion or coercion.
-  The check performs no network lookups. Keep the upstream revision, dataset and refresh
-  instructions in `docs/API.md` aligned when updating the snapshot.
-- `isValidPrivateIp` matches RFC 1918 IPv4 ranges and RFC 4193 `fc00::/7`, including both
-  `fc00::/8` and `fd00::/8`, without checking ULA allocation or Global ID generation.
-  IPv4-mapped IPv6 addresses follow their embedded IPv4 value; other transition formats
-  do not. IPv4 requires four ASCII decimal octets from 0 to 255 without leading zeros.
-  IPv6 supports full, compressed and mixed notation in either hexadecimal case. No trimming,
-  Unicode conversion, brackets, ports, URLs, CIDR suffixes or zone identifiers are supported.
-  Non-string runtime inputs return `false`. Loopback, link-local, shared CGNAT and other
-  special-purpose ranges outside those blocks return `false`; rejection does not establish
-  public routability. Passing checks syntax and range membership, not assignment or safety.
-- `isValidPublicIp` uses the offline IANA snapshot in `public-ip-ranges.enum.ts`. IPv4 excludes
-  every special-purpose parent block, multicast and reserved space. IPv6 requires a bundled
-  allocation to a regional registry and excludes its special-purpose subranges. Special-purpose
-  blocks are excluded even when IANA marks them globally reachable. IPv4-mapped IPv6 follows
-  its embedded IPv4 value, consistently with `isValidPrivateIp`; other transition forms do not.
-  Input syntax follows `ipAddressToInteger`, including strict decimal IPv4, full/compressed/mixed
-  IPv6, no normalization or wrappers, and no zones. Non-string inputs return `false`. Keep
-  the snapshot, sources, API policy and boundary tests aligned when updating registry data.
-  Passing establishes the bundled prefix policy, not individual assignment or current routing.
-- `isValidSemver` checks exact SemVer 2.0.0 syntax, including optional prerelease and build
-  metadata. Core numbers and entirely numeric prerelease identifiers reject leading zeros
-  except `0`; numeric build identifiers allow them. Identifiers use nonempty dot-separated
-  ASCII letters/digits/hyphens. There is no trimming, Unicode normalization, prefix/range
-  support, numeric conversion or length cap. Non-string runtime inputs return `false`.
-  Passing checks syntax only, not release existence, precedence or release-policy compliance.
-- `isValidCronExpression` checks five-field crontab syntax in minute, hour, day-of-month,
-  month and weekday order. ASCII spaces and tabs delimit fields and may surround the schedule.
-  It accepts values, wildcards, lists, ascending ranges, and positive safe-integer steps on
-  wildcards or ranges. Numeric items allow leading zeros. Month and weekday names accept
-  three-letter English abbreviations in either case, and 0 and 7 both represent Sunday.
-  Other cron dialects, macros, commands and non-string runtime inputs are unsupported.
-  Fields are checked independently without looking for matching dates.
-- `isValidJson(value: string): boolean` checks one complete RFC 8259 JSON text with the native
-  `JSON.parse` and no reviver. Any top-level value passes, including scalars and `null`; only
-  space, tab, line feed and carriage return may surround tokens, so a byte order mark or other
-  Unicode whitespace fails. JSON5/JSONC extensions, empty strings and multiple top-level values
-  fail. Duplicate keys, numbers beyond double range and lone surrogates pass because the grammar
-  permits them. Non-string runtime inputs return `false` before parsing, because `JSON.parse`
-  would coerce them. The whole value is parsed without a size or depth limit. Passing checks
-  syntax only, not a schema, top-level type, UTF-8 transport encoding or key uniqueness.
-- `isValidBase64(value: string): boolean` checks padded RFC 4648 section 4 base64: ASCII letters,
-  digits, `+` and `/` in whole 4-character quanta, with `=` or `==` only at the end. The empty
-  string passes as the encoding of zero bytes. Unpadded text, the URL-safe alphabet, whitespace,
-  line breaks, `data:` prefixes and non-ASCII characters fail without trimming or conversion;
-  non-string runtime inputs return `false`. Nonzero padding bits pass and nothing is decoded.
-  Keep the length check outside the regular expression: repeating 4-character groups in the
-  pattern throws a RangeError from about 3.7 million characters. Passing checks syntax only.
-- `isValidJwt(value: string): boolean` checks the three-part JWS compact JWT format. Segments
-  use canonical unpadded base64url, with zero unused bits and no whitespace, trimming or
-  coercion. The protected header and claims set must decode to UTF-8 JSON objects without a
-  leading byte order mark. The header requires a visible ASCII `alg` string and allows `b64`
-  only with the value `true`. The signature segment is empty exactly when `alg` is `none`.
-  Non-string runtime inputs return `false`. Encrypted, nested and detached-payload forms are
-  unsupported. Signature bytes are opaque, and algorithm support, claims and authenticity are
-  outside the check.
-- `isValidHex(value: string, options?: HexOptions): boolean` checks nonempty ASCII hexadecimal
-  digits in either case. `prefix` defaults to `'forbidden'` and can be `'optional'` or `'required'`
-  for one leading `0x` or `0X`. Inclusive `minLength` and `maxLength` count digits including
-  leading zeros and excluding the prefix. They default to 1 and `Infinity`, and finite bounds
-  must be positive safe integers. Both odd and even digit counts are supported. Whitespace,
-  signs, separators, `#`, non-ASCII characters and bare prefixes fail. Non-string inputs and
-  malformed options return `false` without coercion. Option getter errors propagate. The value
-  is checked as text without trimming, normalization or decoding.
-- `isValidUsername(username: string, options?: UsernameOptions): boolean` always permits ASCII
-  letters in either case and ASCII digits. `allowedSymbols` lists the only other permitted
-  characters, compared literally, and replaces the `'_'` default rather than extending it;
-  `''` permits none. It must be a string of the 32 printable ASCII punctuation characters, so
-  space and non-ASCII characters can never be permitted. Lengths default to 3–32 characters;
-  `minLength` must be a positive safe integer, so empty usernames always fail, and `maxLength`
-  a safe integer or `Infinity`. A maximum below the minimum fails every username. Symbol
-  placement and composition are not checked. There is no trimming, case folding or Unicode
-  normalization. Malformed fields, null/array/non-object options and non-string usernames
-  return `false` without coercion; errors from option getters propagate. Passing checks syntax,
-  not availability, case-insensitive uniqueness, reserved names or impersonation.
+- `isDisposableEmail`: Checks a bare address with a 1–64 character ASCII dot-atom local part and an
+  ASCII DNS domain without a trailing dot. Looks up the domain and its parents at label boundaries,
+  ignoring domain case, in the bundled CC0 snapshot. Performs no IDNA conversion or network lookup;
+  a match does not establish mailbox existence or deliverability. Keep the upstream revision,
+  dataset and refresh instructions in `docs/API.md` aligned when updating the snapshot.
+- `isValidPrivateIp`: Trims the literal and checks strict decimal IPv4, or full/compressed/mixed
+  IPv6, for RFC 1918 IPv4 ranges or RFC 4193 fc00::/7. Both fc00::/8 and fd00::/8 are accepted
+  without ULA-allocation or Global-ID checks. IPv4-mapped IPv6 follows its embedded IPv4 value;
+  other transition forms do not. Leading-zero octets, interior whitespace, zones and wrappers fail.
+  Loopback, link-local, CGNAT and other special ranges outside those blocks fail; rejection does not
+  establish public routability. Does not check assignment or safety.
+- `isValidPublicIp`: Trims the literal and uses the offline IANA snapshot in
+  public-ip-ranges.enum.ts. IPv4 excludes all special-purpose parent blocks, multicast and reserved
+  space. IPv6 requires a bundled regional-registry allocation and excludes special-purpose
+  subranges, even when marked globally reachable. IPv4-mapped IPv6 follows the embedded IPv4 value;
+  other transition forms do not. Syntax follows strict ipAddressToInteger rules, without zones or
+  wrappers. Passing establishes the bundled prefix policy without individual assignment, current
+  routing or reachability checks. Keep the snapshot, sources, API policy and boundary tests aligned
+  when updating registry data.
+- `isValidSemver`: Checks SemVer 2.0.0 syntax after trimming, including optional prerelease and
+  build metadata. Core numbers and entirely numeric prerelease identifiers reject leading zeros
+  except 0; numeric build identifiers permit them. Identifiers use nonempty dot-separated ASCII
+  letters/digits/hyphens. No numeric conversion or length cap occurs. Interior whitespace, prefixes
+  and version ranges fail. Does not check release existence, precedence or release-policy
+  compliance.
+- `isValidCronExpression`: Checks five-field crontab syntax in minute, hour, day-of-month, month and
+  weekday order. After trimming, fields use ASCII spaces or tabs as delimiters. Accepts values,
+  wildcards, lists, ascending ranges and positive safe-integer steps on wildcards or ranges. Numeric
+  items permit leading zeros. Three-letter English month and weekday names ignore case; 0 and 7 both
+  mean Sunday. Interior line breaks and other whitespace, macros, commands and other dialects fail.
+  Fields are checked independently without finding matching dates.
+- `isValidJson`: Checks one complete RFC 8259 JSON text with native JSON.parse and no reviver after
+  trimming. Any top-level value passes, including scalars and null. Surrounding ECMAScript
+  whitespace, including a byte-order mark, is removed; only JSON whitespace is accepted between
+  tokens. JSON5/JSONC, empty strings and multiple values fail. Duplicate keys, numbers outside
+  double range and lone surrogates can pass. Parses the whole value without a size/depth cap; does
+  not validate schema, UTF-8 transport, key uniqueness or numeric precision.
+- `isValidBase64`: Checks padded RFC 4648 section 4 base64 using ASCII letters, digits, + and / in
+  whole four-character quanta, with = or == only at the end. The empty string, including trimmed
+  whitespace-only input, passes as zero bytes. Interior whitespace, unpadded forms, base64url and
+  data: prefixes fail. Nonzero padding bits pass; nothing is decoded. The length check stays outside
+  the regular expression to avoid stack overflow on large strings. Keep the length check outside the
+  regular expression: repeating 4-character groups in the pattern throws a RangeError from about 3.7
+  million characters.
+- `isValidJwt`: Checks the three-part JWS compact JWT format after trimming the whole token.
+  Segments require canonical unpadded base64url with zero unused bits and no interior whitespace.
+  The protected header and claims must decode to UTF-8 JSON objects without a leading byte-order
+  mark. The header requires visible ASCII alg and permits b64 only as true. The signature is empty
+  exactly for alg none. Encrypted, nested and detached-payload forms fail. Signature bytes are
+  opaque: algorithm support, signature verification, claims and authenticity are outside this format
+  check.
+- `isValidHex`: Requires nonempty ASCII hexadecimal digits in either case after trimming. The prefix
+  option defaults to forbidden and permits optional or required for one leading 0x or 0X. Inclusive
+  minLength/maxLength count digits, including leading zeros and excluding the prefix; defaults are 1
+  and Infinity. Finite limits must be positive safe integers; reversed bounds fail. Odd and even
+  lengths are supported. Signs, separators, #, interior whitespace and Unicode digits fail.
+  Malformed options and null/array/non-object options fail; getter errors propagate. No numeric
+  conversion or decoding occurs.
+- `isValidUsername`: Trims the username before length and character checks. Always permits ASCII
+  letters in either case and digits. allowedSymbols lists literal permitted punctuation, replacing
+  the underscore default; an empty string permits no symbols. Symbols must be among the 32 printable
+  ASCII punctuation characters. Length defaults to 3–32; minLength must be a positive safe integer
+  and maxLength a safe integer or Infinity. Reversed bounds fail; symbol placement and composition
+  are unchecked. Interior spaces and Unicode always fail. Malformed fields and null/array/non-object
+  options fail without coercion; getter errors propagate. Does not check availability,
+  case-insensitive uniqueness, reserved names or impersonation.
 - `meetsPasswordPolicy(password: string, policy?: PasswordPolicy): boolean` defaults to
   8–64 Unicode code points with no composition rules, following NIST SP 800-63B-4 section
   3.1.1.2; `maxLength: Infinity` removes the upper limit. Optional `minLowercase`,
@@ -360,19 +362,16 @@ Keep examples, JSDoc, tests, and actual behavior consistent in the same change.
   truncation. Malformed fields, null/array/non-object policies and non-string passwords return
   `false` without coercion; unsatisfiable policies fail every password. Errors from policy
   getters propagate. This does not check blocklists or estimate strength.
-- `isValidMod97(input: string): boolean` validates nonempty ASCII digits before delegating
-  to the existing `mod97` utility, requiring remainder `1` as in the IBAN and LEI checks.
-  Zero and multiples of 97 fail. Leading zeros, arbitrary digit counts and values beyond
-  safe-integer precision are supported without whole-number conversion. There is no trimming,
-  separator removal, letter conversion, rearrangement or Unicode normalization. Non-string
-  inputs return `false` without coercion. Callers prepare the sequence for their scheme;
-  the primitive checks mathematical consistency without identifier-specific structure.
-- `isValidMod11(input: string): boolean` delegates to `decimalModulus(input, 11)` and
-  requires remainder `0`. It checks unweighted whole-number divisibility, with nonempty
-  ASCII digits only; zero and all-zero strings pass. Leading zeros and arbitrary lengths
-  are preserved without whole-number conversion. No trimming, separators, letter conversion,
-  Unicode normalization or runtime coercion is supported; non-string inputs return `false`.
-  Weighted checksum schemes, X check characters and hybrid MOD 11,10 rules remain separate.
+- `isValidMod97`: Validates nonempty ASCII digits after trimming before delegating to mod97 and
+  requiring remainder one. Zero and multiples of 97 fail. Leading zeros, arbitrary lengths and
+  values beyond safe-integer precision are supported without whole-number conversion. Interior
+  whitespace, separators, letters, rearrangement and Unicode conversion are unsupported. Callers
+  prepare their scheme's decimal sequence; passing establishes only mathematical consistency.
+- `isValidMod11`: Delegates to decimalModulus(input, 11) after trimming and requires remainder zero.
+  Requires nonempty ASCII decimal digits; zero and all-zero strings pass. Leading zeros and
+  arbitrary lengths are preserved without whole-number conversion. Interior whitespace, separators,
+  letters and Unicode digits fail. This is unweighted whole-number divisibility; weighted schemes, X
+  controls and hybrid MOD 11,10 are separate. Does not establish identifier structure or issuance.
 - `mod97` expects a decimal digit string and processes it in chunks to preserve precision.
   It returns `NaN` for an empty string and does not validate or normalize arbitrary input.
 - `removeCharacterFromStringUtility` treats entries as regex source patterns. It applies

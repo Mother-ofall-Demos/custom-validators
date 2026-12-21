@@ -1,3 +1,4 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import { urlHostnameChecks } from '../../utilities/url-hostname-checks/url-hostname-checks.utility.ts';
 
 const ABSOLUTE_WEB_URL_REGEX = /^https?:\/\/[^/?#]/i;
@@ -7,28 +8,23 @@ const INVALID_PERCENT_ESCAPE_REGEX = /%(?![0-9a-f]{2})/i;
 /**
  * Checks an absolute HTTP or HTTPS URL's syntax and hostname structure offline.
  *
- * Requires an explicit http:// or https:// prefix, in either ASCII case, and a
- * nonempty host. Accepts domain names, single-label hosts such as localhost, IPv4,
- * and bracketed IPv6, with optional credentials, port, path, query and fragment.
- * Ports follow the WHATWG parser: decimal 0–65535, including an empty port field.
- * Domains use DNS-style labels of 1–63 ASCII characters after IDNA processing,
- * with at most 253 characters excluding an optional final root dot; no TLD list
- * or DNS lookup is used. IPv6 zone identifiers are unsupported by the URL parser.
+ * Accepts absolute HTTP(S) URLs with explicit :// and a nonempty host after trimming.
+ * Credentials, ports, paths, queries and fragments are supported. Rejects interior raw
+ * whitespace, C0/C1 controls, backslashes, forbidden ASCII punctuation, lone surrogates and
+ * malformed percent escapes. Native WHATWG parsing handles IDNA, IP syntax, ports and
+ * normalization, including legacy IPv4 forms. DNS-style host labels are checked after IDNA
+ * conversion, permitting single-label hosts and a final root dot without a TLD allowlist.
+ * Relative URLs, other schemes and IPv6 zones fail. Does not establish registration,
+ * reachability, ownership, content safety or canonical spelling.
  *
- * No whitespace is trimmed. Raw whitespace, controls, backslashes, < > " ` { } | ^,
- * lone UTF-16 surrogates and malformed percent escapes are rejected. Unicode
- * domains and components otherwise follow the WHATWG parser, including IDNA
- * mapping, encoded hosts and legacy IPv4 forms such as 127.1 or 0x7f000001.
- * Percent escapes are checked as byte pairs, without decoding component contents
- * or verifying UTF-8. Other parser normalization, including dot segments and
- * credentials, is accepted; this is not a canonical-spelling or RFC-conformance check.
- * The original input is unchanged. Relative URLs and other schemes are unsupported.
- * Passing does not establish registration, reachability, ownership or content safety.
- * Non-string runtime inputs return false without coercion; parse errors return false.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param url - Absolute HTTP(S) URL string, without unescaped whitespace.
- * @returns True if the URL satisfies the implemented syntax and hostname rules;
- * otherwise, false, including for unsupported runtime types.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -39,21 +35,25 @@ const INVALID_PERCENT_ESCAPE_REGEX = /%(?![0-9a-f]{2})/i;
  * isValidUrl('example.com'); // false (scheme required)
  * isValidUrl('https://example.com/%zz'); // false (malformed escape)
  * isValidUrl('https://example.com:65536'); // false (port out of range)
- * isValidUrl(' https://example.com '); // false (whitespace)
+ * isValidUrl(' https://example.com '); // true (surrounding whitespace is trimmed)
  * ```
  */
 export function isValidUrl(url: string): boolean {
+    const normalizedUrl = normalizeString(url);
+    if (normalizedUrl === null) {
+        return false;
+    }
+
     if (
-        typeof url !== 'string' ||
-        !ABSOLUTE_WEB_URL_REGEX.test(url) ||
-        INVALID_URL_CHARACTER_REGEX.test(url) ||
-        INVALID_PERCENT_ESCAPE_REGEX.test(url)
+        !ABSOLUTE_WEB_URL_REGEX.test(normalizedUrl) ||
+        INVALID_URL_CHARACTER_REGEX.test(normalizedUrl) ||
+        INVALID_PERCENT_ESCAPE_REGEX.test(normalizedUrl)
     ) {
         return false;
     }
 
     try {
-        const parsed = new URL(url);
+        const parsed = new URL(normalizedUrl);
         // Successful HTTP(S) parsing has already validated bracketed IPv6 hosts.
         return parsed.hostname.startsWith('[') || urlHostnameChecks(parsed.hostname);
     } catch {

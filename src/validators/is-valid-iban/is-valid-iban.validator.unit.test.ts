@@ -93,13 +93,10 @@ describe('isValidIban', () => {
             name: 'a nonbreaking space that would pass a partial numeric parse',
             value: 'DE63\u00a070400440532013000',
         },
-        { name: 'a leading tab', value: '\tDE89370400440532013000' },
-        { name: 'a trailing newline', value: 'DE89370400440532013000\n' },
         {
             name: 'a trailing newline at the expected country length',
             value: 'DE8937040044053201300\n',
         },
-        { name: 'surrounding nonbreaking spaces', value: '\u00a0DE89370400440532013000\u00a0' },
         { name: 'a Unicode dash', value: 'DE8937040044053201300\u2013' },
         { name: 'full-width Unicode check digits', value: 'DE\uff18\uff19370400440532013000' },
         {
@@ -112,5 +109,43 @@ describe('isValidIban', () => {
         },
     ])('rejects $name', ({ value }) => {
         expect(isValidIban(value)).toBe(false);
+    });
+});
+
+describe('isValidIban input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from iban',
+        (whitespace) => {
+            const value = 'DE89370400440532013000';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidIban(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['DE89370400440532013000'],
+        new String('DE89370400440532013000'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string iban (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidIban, undefined, [value])).toBe(false);
     });
 });

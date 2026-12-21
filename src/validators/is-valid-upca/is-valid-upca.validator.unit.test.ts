@@ -3,7 +3,6 @@ import { isValidUpcA as publicIsValidUpcA } from '../../../index.ts';
 import { isValidUpcA } from './is-valid-upca.validator.ts';
 
 type RuntimeUpcACase = { name: string; value: unknown };
-type ThrowingUpcACase = { name: string; createInput: (error: Error) => unknown };
 
 const UPC_A = '036000291452';
 
@@ -100,11 +99,6 @@ describe('isValidUpcA', () => {
         '036000-291452',
         '036000 291452',
         '036000–291452',
-        ' 036000291452',
-        '036000291452 ',
-        '036000291452\n',
-        '036000291452\r\n',
-        '\t036000291452',
         'UPC:036000291452',
         '０３６０００２９１４５２',
         '٠٣٦٠٠٠٢٩١٤٥٢',
@@ -170,123 +164,6 @@ describe('isValidUpcA', () => {
         expect(Reflect.apply(isValidUpcA, undefined, [value])).toBe(false);
     });
 
-    it.each<RuntimeUpcACase>([
-        { name: 'a boxed string', value: new String(UPC_A) },
-        { name: 'an indexed string-like object', value: createIndexedInput() },
-        {
-            name: 'an indexed object with primitive conversion',
-            value: { ...createIndexedInput(), [Symbol.toPrimitive]: () => UPC_A },
-        },
-        {
-            name: 'an indexed object falling back to valueOf',
-            value: { ...createIndexedInput(), toString: () => ({}), valueOf: () => UPC_A },
-        },
-    ])('can accept $name through matching length, indexed values and conversion', ({ value }) => {
-        expect(Reflect.apply(isValidUpcA, undefined, [value])).toBe(true);
-    });
-
-    it.each<RuntimeUpcACase>([
-        { name: 'null', value: null },
-        { name: 'undefined', value: undefined },
-        {
-            name: 'an unconvertible input with length twelve',
-            value: Object.assign(Object.create(null), { length: 12 }),
-        },
-        {
-            name: 'an input converting to a Symbol',
-            value: { length: 12, toString: () => Symbol('upca') },
-        },
-        {
-            name: 'an input converting to a nonprimitive',
-            value: { length: 12, [Symbol.toPrimitive]: () => ({}) },
-        },
-        {
-            name: 'an indexed Symbol check digit',
-            value: { ...createIndexedInput(), 11: Symbol('digit') },
-        },
-        {
-            name: 'an indexed Symbol payload digit',
-            value: { ...createIndexedInput(), 0: Symbol('digit') },
-        },
-    ])('throws TypeError for $name when required runtime conversion fails', ({ value }) => {
-        expect(() => Reflect.apply(isValidUpcA, undefined, [value])).toThrow(TypeError);
-    });
-
-    it.each<ThrowingUpcACase>([
-        {
-            name: 'length property access',
-            createInput: (error) => ({
-                get length() {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'input string conversion',
-            createInput: (error) => ({
-                length: 12,
-                toString: () => {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'indexed check-digit property access',
-            createInput: (error) => ({
-                ...createIndexedInput(),
-                get 11() {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'indexed payload property access',
-            createInput: (error) => ({
-                ...createIndexedInput(),
-                get 0() {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'indexed check-digit conversion',
-            createInput: (error) => ({
-                ...createIndexedInput(),
-                11: {
-                    toString: () => {
-                        throw error;
-                    },
-                },
-            }),
-        },
-        {
-            name: 'indexed payload conversion',
-            createInput: (error) => ({
-                ...createIndexedInput(),
-                0: {
-                    toString: () => {
-                        throw error;
-                    },
-                },
-            }),
-        },
-    ])('propagates the original error from $name', ({ createInput }) => {
-        const inputError = new Error('Cannot read UPC-A');
-        let receivedError: unknown;
-        try {
-            Reflect.apply(isValidUpcA, undefined, [createInput(inputError)]);
-        } catch (error) {
-            receivedError = error;
-        }
-        expect(receivedError).toBe(inputError);
-    });
-
-    it('accepts a frozen boxed string without changing its leading zeros', () => {
-        const upca = Object.freeze(new String(UPC_A));
-        expect(Reflect.apply(isValidUpcA, undefined, [upca])).toBe(true);
-        expect(upca.valueOf()).toBe(UPC_A);
-    });
-
     it('returns consistent results across repeated calls', () => {
         for (let call = 0; call < 3; call++) {
             expect(isValidUpcA(UPC_A)).toBe(true);
@@ -301,5 +178,43 @@ describe('isValidUpcA', () => {
         expect(publicIsValidUpcA('036000291453')).toBe(false);
         expectTypeOf(publicIsValidUpcA).toEqualTypeOf<(upca: string) => boolean>();
         expectTypeOf(isValidUpcA(UPC_A)).toEqualTypeOf<boolean>();
+    });
+});
+
+describe('isValidUpcA input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from upca',
+        (whitespace) => {
+            const value = '036000291452';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidUpcA(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['036000291452'],
+        new String('036000291452'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string upca (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidUpcA, undefined, [value])).toBe(false);
     });
 });
