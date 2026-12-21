@@ -126,7 +126,7 @@ describe('isValidBase64', () => {
         let accepted = 0;
 
         for (const text of [...allStrings(wideSymbols, 4), ...allStrings(narrowSymbols, 8)]) {
-            const expected = isPaddedBase64(text);
+            const expected = isPaddedBase64(text.replace(/^[ \n]+|[ \n]+$/g, ''));
 
             if (isValidBase64(text) !== expected) {
                 expect.fail(`${JSON.stringify(text)} should give ${String(expected)}`);
@@ -166,8 +166,8 @@ describe('isValidBase64', () => {
                     false
                 );
             }
-            expect(isValidBase64(` ${encoded}`), `${label} leading space`).toBe(false);
-            expect(isValidBase64(`${encoded}\n`), `${label} trailing line feed`).toBe(false);
+            expect(isValidBase64(` ${encoded}`), `${label} leading space`).toBe(true);
+            expect(isValidBase64(`${encoded}\n`), `${label} trailing line feed`).toBe(true);
             expect(isValidBase64(`data:;base64,${encoded}`), `${label} data URL`).toBe(false);
         }
     });
@@ -177,7 +177,6 @@ describe('isValidBase64', () => {
         { name: 'a CRLF line break between quanta', text: 'Zm9v\r\nYmFy' },
         { name: 'a space between quanta', text: 'Zm9v YmFy' },
         { name: 'a tab between quanta', text: 'Zm9v\tYmFy' },
-        { name: 'a trailing CRLF', text: 'Zm9vYmFy\r\n' },
         { name: 'a nonbreaking space', text: 'Zm9v YmFy' },
         { name: 'URL-safe hyphen-minus', text: 'Zm9v-A==' },
         { name: 'URL-safe underscore', text: 'Zm9v_A==' },
@@ -271,5 +270,43 @@ describe('isValidBase64', () => {
         expectTypeOf(publicIsValidBase64).toEqualTypeOf<(value: string) => boolean>();
         expect(publicIsValidBase64('Zm9vYg==')).toBe(true);
         expect(publicIsValidBase64('Zm9vYg')).toBe(false);
+    });
+});
+
+describe('isValidBase64 input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from value',
+        (whitespace) => {
+            const value = 'Zm9vYmFy';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidBase64(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['Zm9vYmFy'],
+        new String('Zm9vYmFy'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string value (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidBase64, undefined, [value])).toBe(false);
     });
 });
