@@ -57,7 +57,7 @@ describe('isValidSlug', () => {
 
     it('rejects every non-ASCII code unit in the Basic Multilingual Plane', () => {
         for (let codeUnit = 0x80; codeUnit <= 0xffff; codeUnit++) {
-            if (isValidSlug(`a${String.fromCharCode(codeUnit)}`)) {
+            if (isValidSlug(`a${String.fromCharCode(codeUnit)}b`)) {
                 expect.fail(`U+${codeUnit.toString(16)} was accepted`);
             }
         }
@@ -66,10 +66,7 @@ describe('isValidSlug', () => {
     it.each([
         { name: 'an empty string', slug: '' },
         { name: 'a space', slug: 'hello world' },
-        { name: 'leading whitespace', slug: ' hello' },
-        { name: 'trailing whitespace', slug: 'hello ' },
         { name: 'a tab', slug: 'hello\tworld' },
-        { name: 'a newline', slug: 'hello\n' },
         { name: 'a nonbreaking space', slug: 'hello world' },
         { name: 'an underscore', slug: 'hello_world' },
         { name: 'a dot', slug: 'hello.world' },
@@ -97,7 +94,6 @@ describe('isValidSlug', () => {
         { name: 'a minus sign', slug: 'hello−world' },
         { name: 'a soft hyphen', slug: 'hello­world' },
         { name: 'a zero-width space', slug: 'hello​world' },
-        { name: 'a byte order mark', slug: '﻿hello' },
         { name: 'an emoji', slug: 'hello-\u{1F600}' },
         { name: 'an astral letter', slug: 'hello-\u{1D400}' },
         { name: 'a lone high surrogate', slug: 'hello\ud800' },
@@ -146,5 +142,43 @@ describe('isValidSlug', () => {
         expect(publicIsValidSlug('hello-world')).toBe(true);
         expect(publicIsValidSlug('hello_world')).toBe(false);
         expectTypeOf(publicIsValidSlug).toEqualTypeOf<(slug: string) => boolean>();
+    });
+});
+
+describe('isValidSlug input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from slug',
+        (whitespace) => {
+            const value = 'hello-world';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidSlug(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['hello-world'],
+        new String('hello-world'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string slug (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidSlug, undefined, [value])).toBe(false);
     });
 });
