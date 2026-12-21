@@ -1,3 +1,4 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 // 9 digits plus 2 dashes (format: XXX-XX-XXXX)
 const SSN_LENGTH = 9 + 2;
 const SSN_REGEX = /^\d{3}-\d{2}-\d{4}$/;
@@ -5,27 +6,20 @@ const SSN_REGEX = /^\d{3}-\d{2}-\d{4}$/;
 /**
  * Checks a US Social Security number against the implemented format and rules.
  *
- * Trims leading and trailing ECMAScript whitespace and line terminators using
- * String.prototype.trim(), including tabs, newlines, nonbreaking spaces, and
- * byte-order marks. Internal whitespace and zero-width spaces are not removed.
- * The trimmed value must contain exactly eleven characters in XXX-XX-XXXX
- * format, using ASCII digits and hyphens. Leading zeros and the caller's original
- * string are preserved. Alternative separators, non-ASCII digits, and
- * unhyphenated input are rejected.
- * The first group must be 001–899 except 666, the second 01–99, and the third
- * 0001–9999. As an extra implementation rule, all nine digits cannot be identical.
- * The format check guarantees group widths before their values are inspected.
+ * Trims surrounding whitespace and requires nine ASCII digits in XXX-XX-XXXX format. Rejects
+ * first groups 000, 666 or 900–999, second group 00, final group 0000 and all-identical digits.
+ * Leading zeros are preserved. Interior whitespace, unhyphenated forms, alternative separators
+ * and Unicode digits fail. Does not verify issuance, identity, activity or ownership. Use
+ * synthetic data when testing.
  *
- * This checks local structure and exclusions only. It performs no checksum or
- * registry lookup and does not confirm issuance, historical allocation, the
- * holder's identity, or active status. Input must be a string; runtime type
- * validation is not provided.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param ssn - Complete hyphenated SSN string, optionally padded with whitespace.
- * @returns `true` when the trimmed value passes the format, group-value, and
- * repeated-digit checks; otherwise, `false`, including whitespace-only input.
- * @throws {TypeError} If a runtime input does not support trim() or subsequent
- * required string operations. Runtime types are not checked.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -47,7 +41,12 @@ const SSN_REGEX = /^\d{3}-\d{2}-\d{4}$/;
  * ```
  */
 export function isValidUsSsn(ssn: string): boolean {
-    const trimmedSsn = ssn.trim();
+    const normalizedSsn = normalizeString(ssn);
+    if (normalizedSsn === null) {
+        return false;
+    }
+
+    const trimmedSsn = normalizedSsn;
 
     // check the length first
     if (trimmedSsn.length !== SSN_LENGTH) {
