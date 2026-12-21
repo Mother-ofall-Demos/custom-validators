@@ -1,3 +1,4 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import { DOMAIN_NAMES_EXTENSIONS } from '../../enums/domain-names-extensions.enum.ts';
 
 // The 255-octet DNS wire limit permits 253 ASCII characters without a trailing root dot.
@@ -9,29 +10,20 @@ const DOMAIN_SPLITTER = '.';
 /**
  * Checks an ASCII domain name's hostname format and bundled top-level extension.
  *
- * Requires at least two dot-separated labels and at most 253 characters overall.
- * Each label contains 1–63 ASCII letters, digits, or hyphens and starts and ends
- * with a letter or digit. The final label must be an alphabetic extension or an
- * ASCII xn-- form present in DOMAIN_NAMES_EXTENSIONS. Matching is case-insensitive;
- * only the extension is lowercased for lookup, and the original input is unchanged.
+ * Requires a dotted ASCII domain, with DNS-style labels of 1–63 characters and at most 253 total
+ * characters after trimming. Labels cannot start or end with hyphens; the final extension must
+ * occur in DOMAIN_NAMES_EXTENSIONS, compared in lowercase. ASCII Punycode is accepted as text
+ * without IDNA conversion. Single labels, a trailing root dot, Unicode input and URL wrappers
+ * are unsupported. Does not check DNS, registration, availability, ownership or reachability.
  *
- * Does not trim whitespace, remove a trailing root dot, normalize Unicode, or
- * convert internationalized names to ASCII. ASCII xn-- labels are checked for
- * structure only; Punycode decoding and full IDNA validation are not performed.
- * Single-label names, IP addresses, underscores, wildcards, URLs, email addresses,
- * and port/path wrappers are unsupported.
- *
- * The extension list is bundled, without a live registry or DNS lookup. Passing
- * does not establish registration, availability, ownership, or reachability, and
- * public-suffix or registry-specific registration rules are not checked.
- * Input must be a string; runtime type validation is not performed.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param domain - ASCII domain name without a trailing dot or URL components.
- * @returns `true` if the name matches the supported format and length limits and
- * its final label is in the bundled extension list; otherwise, `false` for strings.
- * @throws {TypeError} If runtime input is null, undefined, or a Symbol, or passes
- * the format check after string coercion but lacks a callable split method.
- * @throws If a non-string runtime input's string-conversion method throws.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -44,7 +36,7 @@ const DOMAIN_SPLITTER = '.';
  * isValidDomainName('-example.com'); // false (leading hyphen)
  * isValidDomainName('example..com'); // false (empty label)
  * isValidDomainName('example.com.'); // false (trailing root dot)
- * isValidDomainName(' example.com'); // false (no whitespace trimming)
+ * isValidDomainName(' example.com'); // true (surrounding whitespace is trimmed)
  * isValidDomainName('bücher.de'); // false (Unicode is not converted)
  * isValidDomainName('https://example.com'); // false (URL wrapper)
  * isValidDomainName('localhost'); // false (single label)
@@ -52,21 +44,23 @@ const DOMAIN_SPLITTER = '.';
  * ```
  */
 export function isValidDomainName(domain: string): boolean {
-    if (domain.length > TOTAL_LENGTH) {
+    const normalizedDomain = normalizeString(domain);
+    if (normalizedDomain === null) {
+        return false;
+    }
+
+    if (normalizedDomain.length > TOTAL_LENGTH) {
         return false;
     }
 
     // test the domain against the regex
-    if (!DOMAIN_REGEX.test(domain)) {
+    if (!DOMAIN_REGEX.test(normalizedDomain)) {
         return false;
     }
 
     // test the domain against the allowed extensions
-    const extension = domain.split(DOMAIN_SPLITTER).pop();
-    // check that the extension exists
-    if (!extension) {
-        return false;
-    }
+    // The complete format check guarantees a nonempty extension after the final dot.
+    const extension = normalizedDomain.slice(normalizedDomain.lastIndexOf(DOMAIN_SPLITTER) + 1);
 
     // check that extension is in the allowed domain names extensions (not case-sensitive)
     if (!DOMAIN_NAMES_EXTENSIONS.includes(extension.toLowerCase())) {
