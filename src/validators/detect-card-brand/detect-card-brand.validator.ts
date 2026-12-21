@@ -1,3 +1,4 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import {
     CARD_BRAND_PREFIX_RANGES,
     type CardBrand,
@@ -7,17 +8,20 @@ import { removeCharacterFromStringUtility } from '../../utilities/remove-charact
 /**
  * Identifies a payment card brand from a complete leading prefix in the bundled IIN/BIN ranges.
  *
- * Accepts an ASCII digit string containing a prefix or the full number. Removes every ASCII
- * space and hyphen. Other characters, including Unicode digits and masked digits, fail without
- * coercion. Each rule requires all of its prefix digits. Leading zeros are preserved, and
- * prefix comparisons use strings to avoid numeric precision limits.
+ * Matches complete leading digit prefixes against the bundled IIN/BIN ranges. After trimming,
+ * removes every ASCII space and hyphen and requires ASCII digits throughout. Leading zeros are
+ * preserved, and short prefixes can match when enough digits are present for a rule. Returns
+ * undefined for malformed, incomplete or unsupported inputs. This identifies a brand prefix
+ * without a length or Luhn check, issuer lookup or routing decision.
  *
- * The result is a brand guess from an offline table. Account number length, Luhn checksum,
- * issuer assignment, co-badging and payment routing are outside the check.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
- * @param cardNumber - Leading card digits or a full card number, with optional spaces or hyphens.
- * @returns The matching brand, or `undefined` for unrecognized, incomplete or malformed
- * input, including non-string runtime values.
+ * @param cardNumber - Leading card digits or a full card number, with optional spaces or
+ * @returns The matched brand, or undefined for malformed, incomplete, unsupported or non-string
+ * inputs.
  *
  * @example
  * ```ts
@@ -29,11 +33,12 @@ import { removeCharacterFromStringUtility } from '../../utilities/remove-charact
  * ```
  */
 export function detectCardBrand(cardNumber: string): CardBrand | undefined {
-    if (typeof cardNumber !== 'string') {
+    const normalizedCardNumber = normalizeString(cardNumber);
+    if (normalizedCardNumber === null) {
         return undefined;
     }
 
-    const digits = removeCharacterFromStringUtility(cardNumber, [' ', '-']);
+    const digits = removeCharacterFromStringUtility(normalizedCardNumber, [' ', '-']);
     if (!/^[0-9]+$/.test(digits)) {
         return undefined;
     }
