@@ -116,18 +116,8 @@ describe('isValidVin', () => {
         { name: 'a lowercase check character', value: '1M8GDM9AxKP042788' },
         { name: 'an entirely lowercase VIN', value: '1m8gdm9axkp042788' },
         { name: 'one lowercase payload letter', value: '1m8GDM9AXKP042788' },
-        { name: 'a leading ASCII space', value: ' 1M8GDM9AXKP042788' },
-        { name: 'a trailing ASCII space', value: '1M8GDM9AXKP042788 ' },
-        { name: 'surrounding spaces', value: ' 1M8GDM9AXKP042788 ' },
         { name: 'an inserted space', value: '1M8GDM9AX KP042788' },
         { name: 'an inserted hyphen', value: '1M8GDM9AX-KP042788' },
-        { name: 'a leading tab', value: '\t1M8GDM9AXKP042788' },
-        { name: 'a trailing tab', value: '1M8GDM9AXKP042788\t' },
-        { name: 'a trailing newline', value: '1M8GDM9AXKP042788\n' },
-        { name: 'a trailing carriage return', value: '1M8GDM9AXKP042788\r' },
-        { name: 'a trailing CRLF', value: '1M8GDM9AXKP042788\r\n' },
-        { name: 'a leading nonbreaking space', value: '\u00a01M8GDM9AXKP042788' },
-        { name: 'a leading byte-order mark', value: '\ufeff1M8GDM9AXKP042788' },
         { name: 'a VIN label', value: 'VIN:1M8GDM9AXKP042788' },
         { name: 'a full-width digit', value: '１M8GDM9AXKP042788' },
         { name: 'an Arabic-Indic digit', value: '١M8GDM9AXKP042788' },
@@ -168,18 +158,6 @@ describe('isValidVin', () => {
     );
 
     it.each([
-        { name: 'null', value: null },
-        { name: 'undefined', value: undefined },
-        {
-            name: 'an array with 17 characters but no split method',
-            value: Array<string>(17).fill('0'),
-        },
-        { name: 'a noniterable object with length 17', value: { length: 17 } },
-    ])('throws TypeError for $name supplied at runtime', ({ value }) => {
-        expect(() => Reflect.apply(isValidVin, undefined, [value])).toThrow(TypeError);
-    });
-
-    it.each([
         { name: 'a number', value: 12345 },
         { name: 'a bigint', value: 12345678901234567n },
         { name: 'a boolean', value: true },
@@ -194,5 +172,43 @@ describe('isValidVin', () => {
 
     it('accepts a string and returns a plain boolean', () => {
         expectTypeOf(isValidVin).toEqualTypeOf<(vin: string) => boolean>();
+    });
+});
+
+describe('isValidVin input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from vin',
+        (whitespace) => {
+            const value = '1G4AH59H45G118341';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidVin(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['1G4AH59H45G118341'],
+        new String('1G4AH59H45G118341'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string vin (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidVin, undefined, [value])).toBe(false);
     });
 });
