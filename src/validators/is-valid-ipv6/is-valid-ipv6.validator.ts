@@ -1,3 +1,5 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
+
 const TOTAL_HEXADECIMAL_PARTS = 8;
 const HEXADECIMAL_PART_REGEX = /^[0-9a-fA-F]{1,4}$/;
 const DECIMAL_OCTET_REGEX = /^(?:0|[1-9][0-9]{0,2})$/;
@@ -6,24 +8,21 @@ const ZONE_ID_REGEX = /^[0-9A-Za-z_.:~-]+$/;
 /**
  * Checks an IPv6 address's hexadecimal, compressed, or mixed IPv4/IPv6 syntax.
  *
- * Accepts eight 1–4-digit ASCII hexadecimal groups in either case, or one ::
- * replacing at least one group of zeros. A final dotted-decimal IPv4 address
- * occupies two groups; its four octets must be 0–255 without leading zeros.
- * Leading zeros in hexadecimal groups and noncanonical compression are accepted.
+ * Accepts full, compressed and mixed IPv4/IPv6 strings in either hexadecimal case after
+ * trimming. One :: must replace at least one group. Embedded IPv4 octets require ASCII decimal
+ * 0–255 without leading zeros. An optional literal %zone uses [0-9A-Za-z_.:~-]+ without
+ * interface lookup, decoding or scope enforcement. Interior whitespace, bracketed literals,
+ * ports, CIDR wrappers and URLs fail. Checks syntax without assignment, reachability or
+ * interface-existence checks.
  *
- * An optional %zone suffix accepts a nonempty string of ASCII letters, digits,
- * underscores, periods, colons, tildes, or hyphens. Zone identifiers are taken
- * literally, without percent decoding or checking local interfaces or scope.
- * Does not trim whitespace or normalize Unicode. The input is unchanged.
- * Bracketed literals, CIDR prefixes, plain IPv4 addresses, and URLs are unsupported;
- * ports are not parsed separately from address or zone text.
- *
- * This checks syntax, not address assignment, reachability, or interface existence.
- * Unsupported runtime types return false without coercion.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param ip - IPv6 address string, optionally followed by a literal %zone identifier.
- * @returns `true` if the address and optional zone match the supported syntax;
- * otherwise, `false`, including for non-string runtime inputs.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -38,15 +37,16 @@ const ZONE_ID_REGEX = /^[0-9A-Za-z_.:~-]+$/;
  * isValidIPv6('::ffff:192.0.02.1'); // false (leading zero in an IPv4 octet)
  * isValidIPv6('[::1]'); // false (bracketed literal)
  * isValidIPv6('2001:db8::/32'); // false (CIDR prefix)
- * isValidIPv6(' ::1 '); // false (no whitespace trimming)
+ * isValidIPv6(' ::1 '); // true (surrounding whitespace is trimmed)
  * ```
  */
 export function isValidIPv6(ip: string): boolean {
-    if (typeof ip !== 'string') {
+    const normalizedIp = normalizeString(ip);
+    if (normalizedIp === null) {
         return false;
     }
 
-    let address = ip;
+    let address = normalizedIp;
     const zoneSeparator = address.indexOf('%');
     if (zoneSeparator !== -1) {
         if (!ZONE_ID_REGEX.test(address.slice(zoneSeparator + 1))) {
