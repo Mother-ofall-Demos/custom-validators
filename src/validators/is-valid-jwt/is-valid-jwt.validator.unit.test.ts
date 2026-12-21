@@ -42,9 +42,7 @@ describe('isValidJwt', () => {
         { name: 'four segments', value: `${COMPACT_TOKEN}.` },
         { name: 'a five-part JWE', value: 'eyJhbGciOiJkaXIiLCJlbmMiOiJBMTI4R0NNIn0..AA.AA.AA' },
         { name: 'an authorization scheme prefix', value: `Bearer ${COMPACT_TOKEN}` },
-        { name: 'leading whitespace', value: ` ${COMPACT_TOKEN}` },
         { name: 'internal whitespace', value: `${SIGNED_HEADER}.e 30.AA` },
-        { name: 'a trailing line feed', value: `${COMPACT_TOKEN}\n` },
         { name: 'padding in the payload', value: `${SIGNED_HEADER}.${EMPTY_CLAIMS}=.AA` },
         { name: 'nonzero unused payload bits', value: `${SIGNED_HEADER}.e31.AA` },
         { name: 'a malformed header', value: `${encodeJsonText('{')}.${EMPTY_CLAIMS}.AA` },
@@ -87,5 +85,43 @@ describe('isValidJwt', () => {
             expect(isValidJwt(value as string)).toBe(false);
         }
         expect(toString).not.toHaveBeenCalled();
+    });
+});
+
+describe('isValidJwt input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from value',
+        (whitespace) => {
+            const value = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.AA';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidJwt(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.AA'],
+        new String('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.AA'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string value (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidJwt, undefined, [value])).toBe(false);
     });
 });

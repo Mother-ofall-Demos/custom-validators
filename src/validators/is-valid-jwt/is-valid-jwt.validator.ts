@@ -1,3 +1,4 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import {
     isCanonicalBase64Url,
     parseBase64UrlJsonObject,
@@ -8,19 +9,21 @@ const JWT_ALGORITHM = /^[!-~]+$/;
 /**
  * Checks the three-part JWS compact format of a JWT with a JSON claims object.
  *
- * Segments use canonical unpadded base64url without whitespace, trimming, or coercion.
- * The protected header and payload decode to UTF-8 JSON objects. The header must contain
- * an `alg` string of visible ASCII characters. The signature is empty exactly when `alg`
- * is `none`. If the header contains `b64`, its value must be `true`.
+ * Checks the three-part JWS compact JWT format after trimming the whole token. Segments require
+ * canonical unpadded base64url with zero unused bits and no interior whitespace. The protected
+ * header and claims must decode to UTF-8 JSON objects without a leading byte-order mark. The
+ * header requires visible ASCII alg and permits b64 only as true. The signature is empty exactly
+ * for alg none. Encrypted, nested and detached-payload forms fail. Signature bytes are opaque:
+ * algorithm support, signature verification, claims and authenticity are outside this format
+ * check.
  *
- * A passing result establishes format only. Signature bytes are opaque: no cryptographic
- * signature or claim verification is performed. Arbitrary canonical signature bytes,
- * unsupported algorithm labels and expired claims can pass. Passing does not establish
- * token authenticity, ownership or the existence of the claimed subject. Five-part
- * encrypted tokens, nested token payloads, and detached payloads are unsupported.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param value - Candidate compact JWT string, without an authorization scheme prefix.
- * @returns `true` when the supported format passes, otherwise `false`, including for
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
  * non-string runtime inputs.
  *
  * @example
@@ -31,11 +34,12 @@ const JWT_ALGORITHM = /^[!-~]+$/;
  * ```
  */
 export function isValidJwt(value: string): boolean {
-    if (typeof value !== 'string') {
+    const normalizedValue = normalizeString(value);
+    if (normalizedValue === null) {
         return false;
     }
 
-    const [encodedHeader, encodedPayload, signature, extra] = value.split('.', 4);
+    const [encodedHeader, encodedPayload, signature, extra] = normalizedValue.split('.', 4);
     if (!encodedHeader || !encodedPayload || signature === undefined || extra !== undefined) {
         return false;
     }
