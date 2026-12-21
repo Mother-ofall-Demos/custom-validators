@@ -81,20 +81,8 @@ describe('isValidLei', () => {
         { name: 'an alphabetic last check character', value: '506700GE1G29325QX36A' },
         { name: 'an entirely lowercase LEI', value: '506700ge1g29325qx363' },
         { name: 'a single lowercase letter', value: '506700gE1G29325QX363' },
-        { name: 'a leading ASCII space', value: ' 506700GE1G29325QX363' },
-        { name: 'a trailing ASCII space', value: '506700GE1G29325QX363 ' },
-        { name: 'surrounding spaces', value: ' 506700GE1G29325QX363 ' },
         { name: 'an inserted space', value: '506700GE1G 29325QX363' },
         { name: 'an inserted hyphen', value: '506700GE1G-29325QX363' },
-        { name: 'a leading tab', value: '\t506700GE1G29325QX363' },
-        { name: 'a trailing tab', value: '506700GE1G29325QX363\t' },
-        { name: 'a leading newline', value: '\n506700GE1G29325QX363' },
-        { name: 'a trailing newline', value: '506700GE1G29325QX363\n' },
-        { name: 'a trailing carriage return', value: '506700GE1G29325QX363\r' },
-        { name: 'a trailing CRLF', value: '506700GE1G29325QX363\r\n' },
-        { name: 'a trailing Unicode line separator', value: '506700GE1G29325QX363\u2028' },
-        { name: 'a leading nonbreaking space', value: '\u00a0506700GE1G29325QX363' },
-        { name: 'a leading byte-order mark', value: '\ufeff506700GE1G29325QX363' },
         { name: 'a full-width payload digit', value: '５06700GE1G29325QX363' },
         { name: 'an Arabic-Indic payload digit', value: '٥06700GE1G29325QX363' },
         { name: 'an extended Arabic-Indic payload digit', value: '۵06700GE1G29325QX363' },
@@ -134,17 +122,6 @@ describe('isValidLei', () => {
     });
 
     it.each([
-        { name: 'null', value: null },
-        { name: 'undefined', value: undefined },
-        {
-            name: 'a format-matching object without a toUpperCase method',
-            value: { length: 20, toString: (): string => '506700GE1G29325QX363' },
-        },
-    ])('throws TypeError for $name supplied at runtime', ({ value }) => {
-        expect(() => Reflect.apply(isValidLei, undefined, [value])).toThrow(TypeError);
-    });
-
-    it.each([
         { name: 'a number', value: 12345 },
         { name: 'a bigint', value: 50670012345678901234n },
         { name: 'a boolean', value: true },
@@ -168,5 +145,43 @@ describe('isValidLei', () => {
         expectTypeOf(publicIsValidLei).toEqualTypeOf<(lei: string) => boolean>();
         expect(publicIsValidLei('506700GE1G29325QX363')).toBe(true);
         expect(publicIsValidLei('506700GE1G29325QX364')).toBe(false);
+    });
+});
+
+describe('isValidLei input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from lei',
+        (whitespace) => {
+            const value = '506700GE1G29325QX363';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidLei(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['506700GE1G29325QX363'],
+        new String('506700GE1G29325QX363'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string lei (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidLei, undefined, [value])).toBe(false);
     });
 });

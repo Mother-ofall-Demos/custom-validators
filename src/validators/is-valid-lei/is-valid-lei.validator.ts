@@ -1,3 +1,4 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import { convertLettersToNumbers } from '../../utilities/convert-letters-to-numbers/convert-letters-to-numbers.utility.ts';
 import { mod97 } from '../../utilities/mod-97/mod-97.utility.ts';
 
@@ -7,30 +8,26 @@ const LEI_REGEX = /^[A-Z0-9]{18}[0-9]{2}$/;
 /**
  * Checks a Legal Entity Identifier's implemented format and modulo-97 checksum.
  *
- * Requires exactly 20 characters: 18 uppercase ASCII letters or digits followed
- * by two ASCII digits. The format check precedes uppercasing, so lowercase is
- * rejected. Does not trim whitespace, remove separators, or normalize Unicode.
- * Leading zeros are preserved.
+ * Requires twenty characters after trimming: eighteen uppercase ASCII letters/digits and two
+ * decimal control digits. Expands letters A=10 through Z=35 and requires mod97 remainder one.
+ * Leading zeros are preserved without whole-number conversion. Lowercase, interior whitespace
+ * and separators fail. Does not verify allocation, registration, status or entity existence.
  *
- * Letters expand to decimal values A=10 through Z=35. The complete expanded
- * identifier, without rearranging its characters, must have a remainder of one
- * modulo 97. The shared utility processes digit chunks to preserve precision.
- *
- * This checks format and the checksum remainder, not issuer-prefix allocation,
- * reserved-position rules, registration, legal-entity existence, or current status.
- * Input must be a string; runtime type validation is not performed.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param lei - Complete 20-character uppercase LEI including its final two check digits.
- * @returns `true` if the required format and modulo-97 remainder pass; otherwise, `false`.
- * @throws {TypeError} If a non-string input causes access to required properties
- * or string methods to fail at runtime, such as null or undefined.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
  * isValidLei('506700GE1G29325QX363'); // true
  * isValidLei('506700GE1G29325QX364'); // false (checksum)
  * isValidLei('506700ge1g29325qx363'); // false (lowercase is rejected)
- * isValidLei(' 506700GE1G29325QX363 '); // false (whitespace is not removed)
+ * isValidLei(' 506700GE1G29325QX363 '); // true (surrounding whitespace is trimmed)
  * isValidLei('506700GE1G29325QX36'); // false (19 characters)
  * isValidLei('506700GE1G29325QX36A'); // false (check digits must be numeric)
  * isValidLei('00000000000000000001'); // true (synthetic checksum example)
@@ -39,19 +36,24 @@ const LEI_REGEX = /^[A-Z0-9]{18}[0-9]{2}$/;
  * ```
  */
 export function isValidLei(lei: string): boolean {
+    const normalizedLei = normalizeString(lei);
+    if (normalizedLei === null) {
+        return false;
+    }
+
     // check the length of the LEI number
-    if (lei.length !== LEI_LENGTH) {
+    if (normalizedLei.length !== LEI_LENGTH) {
         return false;
     }
 
     // check that the LEI number matches the required pattern
-    if (!LEI_REGEX.test(lei)) {
+    if (!LEI_REGEX.test(normalizedLei)) {
         return false;
     }
 
     // make all characters uppercase before final validation and
     // and make all the ALPHABETIC characters to numbers (ASCII)
-    const uppercaseLei = convertLettersToNumbers(lei.toUpperCase());
+    const uppercaseLei = convertLettersToNumbers(normalizedLei.toUpperCase());
 
     // the mod97 should be equal to 1 for a valid LEI
     return mod97(uppercaseLei) === 1;
