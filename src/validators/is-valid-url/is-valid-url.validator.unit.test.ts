@@ -117,15 +117,10 @@ describe('isValidUrl', () => {
         'https://example.com/?q=%GG',
         'https://example.com/#%0X',
         'https://user:%zz@example.com/',
-        ' https://example.com',
-        'https://example.com ',
         'https://example.com/a b',
         'https://example.com/?q=a b',
         'https://example.com/#a b',
         'https://exa\tmple.com',
-        'https://example.com\n',
-        'https://example.com\r\n',
-        'https://example.com/\u00a0',
         'https://example.com/\u0000',
         'https://example.com/\u007f',
         'https://example.com/\u0080',
@@ -200,5 +195,43 @@ describe('isValidUrl', () => {
         expect(publicIsValidUrl).toBe(isValidUrl);
         expect(publicIsValidUrl('https://example.com')).toBe(true);
         expectTypeOf(isValidUrl).toEqualTypeOf<(url: string) => boolean>();
+    });
+});
+
+describe('isValidUrl input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from url',
+        (whitespace) => {
+            const value = 'https://example.com/path?q=hello%20world#section';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidUrl(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['https://example.com/path?q=hello%20world#section'],
+        new String('https://example.com/path?q=hello%20world#section'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string url (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidUrl, undefined, [value])).toBe(false);
     });
 });
