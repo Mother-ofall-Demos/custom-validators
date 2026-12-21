@@ -1,24 +1,23 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
+
 const ABA_NUMBER_LENGTH = 9;
 const MULTIPLIERS = [3, 7, 1];
 
 /**
  * Checks an ABA routing number's nine ASCII digits and 3-7-1 checksum.
  *
- * Requires a string of exactly nine digits, preserving leading zeros. No
- * normalization is performed: whitespace, separators, letters, and non-ASCII
- * digits are rejected. Digits are weighted by 3, 7, and 1 in repeating order;
- * their weighted sum must be divisible by ten.
+ * Requires exactly nine ASCII decimal digits after trimming and a remainder of zero for the
+ * repeating 3, 7, 1 weighted sum modulo ten. Leading zeros and all-zero values are supported.
+ * Does not check assigned routing prefixes, registration, account existence or bank activity.
  *
- * Prefix eligibility, assignment, institution existence, and active status are
- * not checked. An all-zero string passes the mathematical checksum.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param abaNumber - Complete nine-digit routing-number string to check.
- * @returns `true` when the length, ASCII digits, and checksum pass; otherwise,
- * `false`.
- * @throws {TypeError} If a non-string runtime input causes access to required
- * string properties or methods to fail, such as null, undefined, or a value
- * with length nine but no callable split method. Runtime types are not checked;
- * some non-string values instead return false at the length check.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -31,11 +30,16 @@ const MULTIPLIERS = [3, 7, 1];
  * ```
  */
 export function isValidAbaRouting(abaNumber: string): boolean {
-    if (abaNumber.length !== ABA_NUMBER_LENGTH) {
+    const normalizedAbaNumber = normalizeString(abaNumber);
+    if (normalizedAbaNumber === null) {
         return false;
     }
 
-    const numbers = abaNumber.split('').map((number) => parseInt(number, 10));
+    if (normalizedAbaNumber.length !== ABA_NUMBER_LENGTH) {
+        return false;
+    }
+
+    const numbers = normalizedAbaNumber.split('').map((number) => parseInt(number, 10));
     if (numbers.some(isNaN)) {
         return false;
     }
