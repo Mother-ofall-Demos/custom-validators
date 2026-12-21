@@ -1,3 +1,5 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
+
 const HOSTNAME_LABEL_MIN_LENGTH = 1;
 const HOSTNAME_LABEL_MAX_LENGTH = 63;
 const HOSTNAME_REGEX = /^[a-zA-Z0-9-]+$/;
@@ -8,28 +10,20 @@ const FORBIDDEN_LABEL_CHARACTER_START_END = ['-', '_'];
 /**
  * Checks the implemented single-label ASCII hostname format.
  *
- * Accepts 1–63 ASCII letters, digits or hyphens, with a letter or digit at both
- * ends. Letters are accepted in either case; entirely numeric labels and
- * consecutive internal hyphens can pass. Although the function checks a total
- * length limit of 253 and splits on dots, its character check rejects every dot,
- * so dotted hostnames and a trailing root dot are currently unsupported.
+ * Checks a single ASCII hostname label after trimming, with 1–63 letters, digits or hyphens and
+ * no leading/trailing hyphen. The current character check rejects dots, so multi-label names and
+ * a root dot remain unsupported. Numeric labels and ASCII xn-- text can pass without Punycode
+ * decoding or IDNA validation. Underscores, Unicode, wrappers and interior whitespace fail. Does
+ * not check DNS, assignment, ownership or reachability.
  *
- * Does not trim whitespace, normalize Unicode or convert internationalized names
- * to ASCII. Underscores, wildcards, dotted IPv4 addresses, IPv6 literals and
- * URL/port/path wrappers are rejected. ASCII xn-- labels receive character and
- * length checks only, without Punycode decoding or IDNA validation. The input is
- * unchanged; no top-level extension lookup or DNS resolution is performed.
- * Passing does not establish assignment, ownership or reachability.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
- * Input must be a string; runtime type validation is not performed. Boxed strings
- * can pass, while other non-string inputs may throw during string operations.
- *
- * @param hostname - Single ASCII hostname label without dots or surrounding whitespace.
- * @returns True for a string matching the supported format and length limits;
- * otherwise, false for string inputs.
- * @throws {TypeError} If runtime input is null or undefined, or lacks a callable
- * includes or split method when that operation is reached.
- * @throws If a runtime input's custom property access, methods or string conversion throw.
+ * @param hostname - Single ASCII hostname label without dots, optionally surrounded by
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -46,28 +40,33 @@ const FORBIDDEN_LABEL_CHARACTER_START_END = ['-', '_'];
  * isValidHostname('server-'); // false (trailing hyphen)
  * isValidHostname('server_01'); // false (underscore)
  * isValidHostname('bücher'); // false (Unicode is not converted)
- * isValidHostname(' localhost '); // false (no whitespace trimming)
+ * isValidHostname(' localhost '); // true (surrounding whitespace is trimmed)
  * isValidHostname(''); // false
  * ```
  */
 export function isValidHostname(hostname: string): boolean {
+    const normalizedHostname = normalizeString(hostname);
+    if (normalizedHostname === null) {
+        return false;
+    }
+
     // check the full length of the hostname
-    if (hostname.length < 1 || hostname.length > HOSTNAME_MAX_LENGTH) {
+    if (normalizedHostname.length < 1 || normalizedHostname.length > HOSTNAME_MAX_LENGTH) {
         return false;
     }
 
     // check for spaces exists in hostname
-    if (hostname.includes(' ')) {
+    if (normalizedHostname.includes(' ')) {
         return false;
     }
 
     // test the hostname against the allowed characters regex
-    if (!HOSTNAME_REGEX.test(hostname)) {
+    if (!HOSTNAME_REGEX.test(normalizedHostname)) {
         return false;
     }
 
     // split the hostname into labels
-    const hostnameLabels = hostname.split(HOSTNAME_LABELS_SEPARATOR);
+    const hostnameLabels = normalizedHostname.split(HOSTNAME_LABELS_SEPARATOR);
 
     // check each of the given labels
     for (const label of hostnameLabels) {
