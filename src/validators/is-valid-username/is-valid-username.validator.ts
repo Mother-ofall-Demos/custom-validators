@@ -1,3 +1,4 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import type { UsernameOptions } from '../../types/username-options.type.ts';
 
 /** Every ASCII letter and digit; usernames always permit these characters. */
@@ -12,32 +13,24 @@ const ASCII_SYMBOLS_PATTERN = /^[!-/:-@[-`{-~]*$/;
 /**
  * Checks a username against a configurable length range and set of permitted symbols.
  *
- * A username may contain ASCII letters in either case, ASCII digits and the symbols listed
- * in `allowedSymbols`. The defaults require 3–32 characters and permit underscore as the
- * only symbol. `allowedSymbols` replaces that default rather than extending it, and may
- * list only the 32 printable ASCII punctuation characters; `''` permits letters and digits
- * only. Symbols are compared literally, never interpreted as a regular expression.
+ * Trims the username before length and character checks. Always permits ASCII letters in either
+ * case and digits. allowedSymbols lists literal permitted punctuation, replacing the underscore
+ * default; an empty string permits no symbols. Symbols must be among the 32 printable ASCII
+ * punctuation characters. Length defaults to 3–32; minLength must be a positive safe integer and
+ * maxLength a safe integer or Infinity. Reversed bounds fail; symbol placement and composition
+ * are unchecked. Interior spaces and Unicode always fail. Malformed fields and
+ * null/array/non-object options fail without coercion; getter errors propagate. Does not check
+ * availability, case-insensitive uniqueness, reserved names or impersonation.
  *
- * Symbol placement and composition are not checked: leading, trailing, consecutive and
- * symbol-only usernames pass when their characters are permitted. Spaces, control
- * characters, non-ASCII letters and digits, lookalike Unicode characters, invisible
- * characters, emoji and lone surrogates always fail. Every accepted character is a single
- * ASCII code unit, so lengths count characters. Inputs are not trimmed, case-folded,
- * normalized, coerced or mutated.
- *
- * `minLength` must be a positive safe integer, so empty usernames always fail. `maxLength`
- * must be a safe integer or Infinity, which removes the upper limit; a maximum below the
- * minimum fails every username. Non-string usernames, malformed fields, and null, array or
- * non-object runtime options return false.
- *
- * This checks syntax only. It does not check availability, case-insensitive uniqueness,
- * reserved names such as `admin`, impersonation or offensive content.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param username - Candidate username, as entered.
  * @param options - Optional length limits and permitted symbols.
- * @returns `true` when the username's length is within the limits and every character is
- * an ASCII letter, digit or permitted symbol; otherwise, `false`, including for malformed
- * options and unsupported runtime inputs.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  * @throws If reading an option property invokes a getter or proxy that throws.
  *
  * @example
@@ -54,6 +47,11 @@ const ASCII_SYMBOLS_PATTERN = /^[!-/:-@[-`{-~]*$/;
  * ```
  */
 export function isValidUsername(username: string, options: UsernameOptions = {}): boolean {
+    const normalizedUsername = normalizeString(username);
+    if (normalizedUsername === null) {
+        return false;
+    }
+
     if (typeof options !== 'object' || options === null || Array.isArray(options)) {
         return false;
     }
@@ -73,15 +71,11 @@ export function isValidUsername(username: string, options: UsernameOptions = {})
 
     // Checking length first bounds the work on long input. Any non-ASCII username fails the
     // character check below, so counting UTF-16 code units here gives the same result.
-    if (
-        typeof username !== 'string' ||
-        username.length < minLength ||
-        username.length > maxLength
-    ) {
+    if (normalizedUsername.length < minLength || normalizedUsername.length > maxLength) {
         return false;
     }
 
-    for (const character of username) {
+    for (const character of normalizedUsername) {
         if (!ASCII_ALPHANUMERICS.includes(character) && !allowedSymbols.includes(character)) {
             return false;
         }
