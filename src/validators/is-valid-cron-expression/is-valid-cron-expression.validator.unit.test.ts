@@ -50,11 +50,7 @@ describe('isValidCronExpression', () => {
         { name: 'leading comma', expression: ',15 * * * *' },
         { name: 'trailing comma', expression: '* * * * 1,' },
         { name: 'newline between fields', expression: '* * *\n* *' },
-        { name: 'trailing newline', expression: '0 9 * * MON\n' },
-        { name: 'trailing CRLF', expression: '0 9 * * 1\r\n' },
         { name: 'nonbreaking space between fields', expression: '0\u00a09 * * *' },
-        { name: 'Unicode whitespace around the expression', expression: '\ufeff* * * * *' },
-        { name: 'Unicode line separator', expression: '* * * * *\u2028' },
         { name: 'non-ASCII digits', expression: '١٥ * * * *' },
         { name: 'non-ASCII letters', expression: '* * * * ſun' },
         { name: 'randomization operator', expression: '0~10 * * * *' },
@@ -81,5 +77,43 @@ describe('isValidCronExpression', () => {
     it('exports the string-to-boolean validator from the package entry point', () => {
         expect(publicIsValidCronExpression).toBe(isValidCronExpression);
         expectTypeOf(publicIsValidCronExpression).toEqualTypeOf<(expression: string) => boolean>();
+    });
+});
+
+describe('isValidCronExpression input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from expression',
+        (whitespace) => {
+            const value = '0-59/15 * * * *';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidCronExpression(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['0-59/15 * * * *'],
+        new String('0-59/15 * * * *'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string expression (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidCronExpression, undefined, [value])).toBe(false);
     });
 });

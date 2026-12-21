@@ -28,7 +28,8 @@ isValidDriverLicenseNumber('12345678', 'US'); // false (state required)
 isValidDriverLicenseNumber('A1234567', 'US-ZZ'); // false (unknown jurisdiction)
 ```
 
-- Supply an exact uppercase code from the table. `US`, `CA` and `AU` alone return `false`;
+- Supply an uppercase code from the table; surrounding whitespace is trimmed from both arguments.
+  `US`, `CA` and `AU` alone return `false`;
   the issuing state, province or territory must be supplied. There is no automatic country
   inference, state inference, union of all regional formats, or generic fallback.
 - `GB` specifically selects the Great Britain DVLA number. Northern Ireland's eight-digit
@@ -41,9 +42,10 @@ isValidDriverLicenseNumber('A1234567', 'US-ZZ'); // false (unknown jurisdiction)
 
 ## Input contract and limitations
 
-- Values must match the **entire** documented expression. Letters are uppercase ASCII and
-  digits are ASCII. There is no trimming, case folding, Unicode conversion, or indiscriminate
-  punctuation removal. Trailing newlines and all undocumented whitespace are rejected.
+- After ECMAScript `String.prototype.trim()`, values must match the **entire** documented
+  expression. Letters are uppercase ASCII and digits are ASCII. There is no case folding,
+  Unicode conversion or indiscriminate punctuation removal. Surrounding newlines are trimmed;
+  interior whitespace is accepted only where documented.
 - Separators and padding appear only where specified: the Canadian Alberta six-three hyphen,
   Canadian Manitoba/Nova Scotia asterisks, Italian separator alternatives, Maltese spaces,
   Polish slashes, Portuguese hyphen/space, and Korean positional hyphens. Other profiles use

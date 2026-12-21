@@ -1,27 +1,23 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
+
 const HEX_COLOR_REGEX = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/;
 
 /**
  * Checks a hexadecimal color string in #RGB or #RRGGBB format.
  *
- * Requires a literal ASCII hash followed by exactly three or six ASCII
- * hexadecimal digits (0–9, a–f or A–F). Mixed letter case and all-zero values
- * are accepted. The complete input must match, without whitespace trimming,
- * Unicode normalization or shorthand expansion. The input string is unchanged.
+ * Requires a literal # and exactly three or six ASCII hexadecimal digits after trimming,
+ * accepting either case. Four/eight-digit alpha forms, bare digits, 0x prefixes, named colors
+ * and functional notation are unsupported. Checks syntax without decoding or shorthand
+ * expansion.
  *
- * Four- and eight-digit alpha forms, bare hexadecimal digits, 0x prefixes,
- * named colors and functional color notation are unsupported. This checks only
- * the supported syntax; it does not parse or convert the color.
- *
- * Runtime type validation is not performed. RegExp.test implicitly converts
- * runtime inputs to strings, so matching boxed strings, single-element arrays
- * and string-like objects can pass. Values whose converted strings do not match
- * return false.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param hexColor - Color text with a mandatory hash and three or six hexadecimal digits.
- * @returns True when the complete string after runtime conversion matches a
- * supported format; otherwise, false, including for an empty string.
- * @throws {TypeError} If a runtime input is a Symbol or cannot be converted to a string.
- * @throws If custom input string-conversion hooks throw; their errors propagate unchanged.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -35,11 +31,16 @@ const HEX_COLOR_REGEX = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/;
  * isValidHexColor('#11223344'); // false (eight-digit alpha form unsupported)
  * isValidHexColor('#12'); // false (too few digits)
  * isValidHexColor('#ggg'); // false (non-hexadecimal characters)
- * isValidHexColor(' #fff '); // false (no trimming)
+ * isValidHexColor(' #fff '); // true (surrounding whitespace is trimmed)
  * isValidHexColor('#ＦＦＦ'); // false (non-ASCII letters)
  * isValidHexColor(''); // false
  * ```
  */
 export function isValidHexColor(hexColor: string): boolean {
-    return HEX_COLOR_REGEX.test(hexColor);
+    const normalizedHexColor = normalizeString(hexColor);
+    if (normalizedHexColor === null) {
+        return false;
+    }
+
+    return HEX_COLOR_REGEX.test(normalizedHexColor);
 }

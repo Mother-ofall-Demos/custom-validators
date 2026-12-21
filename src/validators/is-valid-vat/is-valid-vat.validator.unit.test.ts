@@ -35,7 +35,7 @@ describe('isValidVat', () => {
                 );
                 expect(isValidVat(prefix + sample.identifier + '0'.repeat(20))).toBe(false);
                 expect(isValidVat(prefix + '_' + sample.identifier.slice(1))).toBe(false);
-                expect(isValidVat(prefix + sample.identifier + '\n')).toBe(false);
+                expect(isValidVat(prefix + sample.identifier + '\n')).toBe(true);
             }
         }
     );
@@ -91,12 +91,6 @@ describe('isValidVat', () => {
         'de136695976',
         'De136695976',
         'DE13669597a',
-        ' DE136695976',
-        'DE136695976 ',
-        'DE136695976\t',
-        'DE136695976\n',
-        'DE136695976\r',
-        'DE136695976\u00a0',
         'DE136-695-976',
         'DE136.695.976',
         'ＤE136695976',
@@ -104,8 +98,6 @@ describe('isValidVat', () => {
         'DE13669597６',
         'DΕ136695976',
         'DE136695976\0',
-        'DE136695976\u2028',
-        'DE136695976\u2029',
         'NO995525828',
         'CHE107787577',
         'CHE107787577MVA',
@@ -137,8 +129,8 @@ describe('isValidVat', () => {
         expect(publicIsValidVat).toBe(isValidVat);
     });
 
-    it.each([null, undefined, 123, {}])('propagates missing string methods for %j', (input) => {
-        expect(() => Reflect.apply(isValidVat, undefined, [input])).toThrow(TypeError);
+    it.each([null, undefined, 123, {}])('rejects non-string input %j', (input) => {
+        expect(Reflect.apply(isValidVat, undefined, [input])).toBe(false);
     });
 });
 
@@ -205,5 +197,43 @@ describe('VAT registry integrity', () => {
                 expect(Object.hasOwn(VAT_COUNTRY_RULES, country), country).toBe(true);
             }
         }
+    });
+});
+
+describe('isValidVat input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from vat',
+        (whitespace) => {
+            const value = 'DE136695976';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidVat(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['DE136695976'],
+        new String('DE136695976'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string vat (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidVat, undefined, [value])).toBe(false);
     });
 });

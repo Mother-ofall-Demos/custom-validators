@@ -1,3 +1,4 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import { greekAfmChecksum } from '../../utilities/greek-afm-checksum/greek-afm-checksum.utility.ts';
 
 const GREEK_AFM_PREFIXES = ['EL', 'GR'];
@@ -5,20 +6,19 @@ const GREEK_AFM_PREFIXES = ['EL', 'GR'];
 /**
  * Checks a Greek tax identification number (AFM) using its format and checksum.
  *
- * Accepts exactly nine ASCII digits, optionally preceded by EL or GR in any
- * letter case. Only a recognized prefix is removed; whitespace and separators
- * are not normalized. Leading zeros are preserved, but nine zeros are rejected.
- * The first eight digits use descending powers-of-two weights; the remainder
- * modulo 11, then modulo 10, must equal the final digit.
+ * Accepts nine ASCII digits after trimming, optionally prefixed by EL or GR in either case.
+ * Removes only that recognized prefix and rejects nine zeros. Leading zeros are preserved. Uses
+ * the shared MOD 11 then MOD 10 AFM control. Interior whitespace, separators and Unicode digits
+ * fail. Does not confirm registration, activity or VAT eligibility.
  *
- * This checks local mathematical validity only, not taxpayer registration,
- * activity, or VAT eligibility. Input must be a string; runtime type validation
- * is not performed.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param afm - Nine-digit AFM, optionally prefixed by case-insensitive EL or GR.
- * @returns `true` if the nonzero AFM has the required format and checksum;
- * otherwise, `false`.
- * @throws {TypeError} If a non-string input lacks the required string methods.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -32,13 +32,18 @@ const GREEK_AFM_PREFIXES = ['EL', 'GR'];
  * ```
  */
 export function isValidGreekAfm(afm: string): boolean {
-    let destructuredAfm = afm;
+    const normalizedAfm = normalizeString(afm);
+    if (normalizedAfm === null) {
+        return false;
+    }
+
+    let destructuredAfm = normalizedAfm;
 
     // check if has a valid Greek AFM prefix
     // if has a prefix, remove it for further validation
-    const afmPrefix = afm.slice(0, 2).toUpperCase();
+    const afmPrefix = normalizedAfm.slice(0, 2).toUpperCase();
     if (GREEK_AFM_PREFIXES.includes(afmPrefix)) {
-        destructuredAfm = afm.slice(2);
+        destructuredAfm = normalizedAfm.slice(2);
     }
 
     if (

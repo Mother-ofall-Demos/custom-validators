@@ -41,8 +41,6 @@ describe('isValidGreekAfm', () => {
         { name: 'a prefix at the end', value: '094259216EL' },
         { name: 'a letter in the payload', value: '0A4259216' },
         { name: 'a letter in the check digit', value: '09425921A' },
-        { name: 'a leading space', value: ' 094259216' },
-        { name: 'a trailing space', value: '094259216 ' },
         { name: 'a space between prefix and payload', value: 'EL 094259216' },
         { name: 'an ASCII space instead of a zero', value: ' 94259216' },
         { name: 'a prefixed ASCII space instead of a zero', value: 'EL 94259216' },
@@ -50,8 +48,6 @@ describe('isValidGreekAfm', () => {
         { name: 'a newline instead of a zero', value: '\n94259216' },
         { name: 'a carriage return instead of a zero', value: '\r94259216' },
         { name: 'a nonbreaking space instead of a zero', value: '\u00a094259216' },
-        { name: 'a trailing newline', value: '094259216\n' },
-        { name: 'a prefixed trailing newline', value: 'EL094259216\n' },
         { name: 'hyphen-separated digits', value: '094-259-216' },
         { name: 'a decimal point', value: '094259.16' },
         { name: 'a plus sign', value: '+94259216' },
@@ -93,22 +89,49 @@ describe('isValidGreekAfm', () => {
         }
     });
 
-    it.each([
-        { name: 'null', value: null },
-        { name: 'undefined', value: undefined },
-        { name: 'a number', value: 94259216 },
-        { name: 'a bigint', value: 94259216n },
-        { name: 'a boolean', value: false },
-        { name: 'an object without string methods', value: {} },
-    ])('throws TypeError for $name supplied at runtime', ({ value }) => {
-        expect(() => Reflect.apply(isValidGreekAfm, undefined, [value])).toThrow(TypeError);
-    });
-
     it('accepts a string and returns a plain boolean', () => {
         expectTypeOf(isValidGreekAfm).toEqualTypeOf<(afm: string) => boolean>();
     });
 
     it('exposes the same validator through the package entry point', () => {
         expect(publicIsValidGreekAfm).toBe(isValidGreekAfm);
+    });
+});
+
+describe('isValidGreekAfm input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from afm',
+        (whitespace) => {
+            const value = '094259216';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidGreekAfm(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['094259216'],
+        new String('094259216'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string afm (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidGreekAfm, undefined, [value])).toBe(false);
     });
 });

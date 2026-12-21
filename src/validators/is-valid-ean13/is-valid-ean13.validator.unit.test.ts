@@ -3,7 +3,6 @@ import { isValidEan13 as publicIsValidEan13 } from '../../../index.ts';
 import { isValidEan13 } from './is-valid-ean13.validator.ts';
 
 type RuntimeEanCase = { name: string; value: unknown };
-type ThrowingEanCase = { name: string; createInput: (error: Error) => unknown };
 
 // JSDoc examples and synthetic checksum fixtures; these do not assert GS1 allocation.
 const VALID_EANS = [
@@ -93,11 +92,6 @@ describe('isValidEan13', () => {
         '629104-1500213',
         '629104 1500213',
         '629104–1500213',
-        ' 6291041500213',
-        '6291041500213 ',
-        '6291041500213\n',
-        '6291041500213\r\n',
-        '\t6291041500213',
         'EAN:6291041500213',
         '６２９１０４１５００２１３',
         '٦٢٩١٠٤١٥٠٠٢١٣',
@@ -152,134 +146,8 @@ describe('isValidEan13', () => {
         expect(Reflect.apply(isValidEan13, undefined, [value])).toBe(false);
     });
 
-    it.each<RuntimeEanCase>([
-        { name: 'null', value: null },
-        { name: 'undefined', value: undefined },
-        { name: 'a missing split method', value: { length: 13, toString: () => '6291041500213' } },
-        {
-            name: 'a non-callable split method',
-            value: { length: 13, toString: () => '6291041500213', split: '' },
-        },
-        {
-            name: 'a null split result',
-            value: { length: 13, toString: () => '6291041500213', split: () => null },
-        },
-        {
-            name: 'a split result without map',
-            value: { length: 13, toString: () => '6291041500213', split: () => ({}) },
-        },
-        {
-            name: 'a non-callable map method',
-            value: { length: 13, toString: () => '6291041500213', split: () => ({ map: '' }) },
-        },
-    ])('throws TypeError for $name when required runtime operations fail', ({ value }) => {
-        expect(() => Reflect.apply(isValidEan13, undefined, [value])).toThrow(TypeError);
-    });
-
-    it('accepts a frozen boxed string without changing its spelling', () => {
-        const ean13 = Object.freeze(new String('0000000000017'));
-        expect(Reflect.apply(isValidEan13, undefined, [ean13])).toBe(true);
-        expect(ean13.valueOf()).toBe('0000000000017');
-    });
-
     it('returns false for a boxed string with an invalid checksum', () => {
         expect(Reflect.apply(isValidEan13, undefined, [new String('6291041500214')])).toBe(false);
-    });
-
-    it('can accept custom runtime properties, string conversion and split methods', () => {
-        const input = {
-            length: 13,
-            toString: () => '6291041500213',
-            split: () => [...'6291041500213'],
-        };
-        expect(Reflect.apply(isValidEan13, undefined, [input])).toBe(true);
-    });
-
-    it.each<ThrowingEanCase>([
-        {
-            name: 'length property access',
-            createInput: (error) => ({
-                get length() {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'string conversion',
-            createInput: (error) => ({
-                length: 13,
-                [Symbol.toPrimitive]: () => {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'split property access',
-            createInput: (error) => ({
-                length: 13,
-                toString: () => '6291041500213',
-                get split() {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'a split call',
-            createInput: (error) => ({
-                length: 13,
-                toString: () => '6291041500213',
-                split: () => {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'map property access',
-            createInput: (error) => ({
-                length: 13,
-                toString: () => '6291041500213',
-                split: () => ({
-                    get map() {
-                        throw error;
-                    },
-                }),
-            }),
-        },
-        {
-            name: 'a map call',
-            createInput: (error) => ({
-                length: 13,
-                toString: () => '6291041500213',
-                split: () => ({
-                    map: () => {
-                        throw error;
-                    },
-                }),
-            }),
-        },
-        {
-            name: 'digit conversion',
-            createInput: (error) => ({
-                length: 13,
-                toString: () => '6291041500213',
-                split: () => [
-                    {
-                        [Symbol.toPrimitive]: () => {
-                            throw error;
-                        },
-                    },
-                ],
-            }),
-        },
-    ])('propagates the original error from $name', ({ createInput }) => {
-        const inputError = new Error('Cannot read EAN-13');
-        let receivedError: unknown;
-        try {
-            Reflect.apply(isValidEan13, undefined, [createInput(inputError)]);
-        } catch (error) {
-            receivedError = error;
-        }
-        expect(receivedError).toBe(inputError);
     });
 
     it('returns consistent results across repeated calls', () => {
@@ -296,5 +164,43 @@ describe('isValidEan13', () => {
         expect(publicIsValidEan13('6291041500214')).toBe(false);
         expectTypeOf(publicIsValidEan13).toEqualTypeOf<(ean13: string) => boolean>();
         expectTypeOf(isValidEan13('6291041500213')).toEqualTypeOf<boolean>();
+    });
+});
+
+describe('isValidEan13 input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from ean13',
+        (whitespace) => {
+            const value = '6291041500213';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidEan13(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['6291041500213'],
+        new String('6291041500213'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string ean13 (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidEan13, undefined, [value])).toBe(false);
     });
 });

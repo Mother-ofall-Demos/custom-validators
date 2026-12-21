@@ -1,3 +1,4 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import { luhnChecksum } from '../../utilities/luhn/luhn.utility.ts';
 import { convertLettersToNumbers } from '../../utilities/convert-letters-to-numbers/convert-letters-to-numbers.utility.ts';
 
@@ -7,21 +8,20 @@ const ISIN_FORMAT_REGEX = /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
 /**
  * Checks an International Securities Identification Number's format and Luhn checksum.
  *
- * Requires exactly 12 characters: two uppercase ASCII letters, nine uppercase
- * ASCII letters or digits, and a numeric check digit. Does not trim whitespace,
- * remove separators, or convert lowercase letters. Leading zeros are preserved.
- * The shared letter conversion expands A=10 through Z=35 before the decimal
- * Luhn check is applied.
+ * Requires twelve characters after trimming: two uppercase ASCII letters, nine uppercase ASCII
+ * letters/digits and a numeric control digit. Expands letters A=10 through Z=35 before the
+ * shared decimal Luhn checksum. Leading zeros are preserved. Lowercase and interior separators
+ * fail. Prefix membership and the national identifier's own rules are unchecked. Does not
+ * establish issuance or security existence.
  *
- * Prefix membership and the embedded national identifier's own rules or checksum
- * are not validated. Passing does not establish issuance or security existence.
- * Input must be a string; runtime type validation is not performed.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param isin - Complete uppercase ISIN string including its final check digit.
- * @returns `true` if the required structure and expanded decimal Luhn checksum
- * pass; otherwise, `false`.
- * @throws {TypeError} If a non-string input causes access to the required string
- * properties or methods to fail at runtime.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -34,17 +34,22 @@ const ISIN_FORMAT_REGEX = /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
  * ```
  */
 export function isValidIsin(isin: string): boolean {
+    const normalizedIsin = normalizeString(isin);
+    if (normalizedIsin === null) {
+        return false;
+    }
+
     // check that the length of given ISIN matches the fixed length
-    if (isin.length !== ISIN_FIXED_LENGTH) {
+    if (normalizedIsin.length !== ISIN_FIXED_LENGTH) {
         return false;
     }
 
     // check that the ISIN matches the expected format
-    if (!ISIN_FORMAT_REGEX.test(isin)) {
+    if (!ISIN_FORMAT_REGEX.test(normalizedIsin)) {
         return false;
     }
 
-    const expandedIsin = convertLettersToNumbers(isin);
+    const expandedIsin = convertLettersToNumbers(normalizedIsin);
 
     return luhnChecksum(expandedIsin) === 0;
 }

@@ -106,17 +106,8 @@ describe('isValidMod11', () => {
     });
 
     it.each([
-        { name: 'an ASCII space', character: ' ' },
         { name: 'a hyphen', character: '-' },
-        { name: 'a tab', character: '\t' },
-        { name: 'a newline', character: '\n' },
-        { name: 'a carriage return', character: '\r' },
-        { name: 'CRLF', character: '\r\n' },
-        { name: 'a nonbreaking space', character: '\u00a0' },
-        { name: 'a Unicode line separator', character: '\u2028' },
-        { name: 'a Unicode paragraph separator', character: '\u2029' },
         { name: 'a zero-width space', character: '\u200b' },
-        { name: 'a byte-order mark', character: '\ufeff' },
         { name: 'a null character', character: '\u0000' },
         { name: 'an uppercase letter', character: 'A' },
         { name: 'a lowercase letter', character: 'a' },
@@ -191,5 +182,43 @@ describe('isValidMod11', () => {
         expect(publicIsValidMod11('22')).toBe(true);
         expect(publicIsValidMod11('12')).toBe(false);
         expectTypeOf(publicIsValidMod11).toEqualTypeOf<(input: string) => boolean>();
+    });
+});
+
+describe('isValidMod11 input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from input',
+        (whitespace) => {
+            const value = '11';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidMod11(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['11'],
+        new String('11'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string input (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidMod11, undefined, [value])).toBe(false);
     });
 });

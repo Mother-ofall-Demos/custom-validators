@@ -59,29 +59,17 @@ describe('isValidIPv6', () => {
         }
     );
 
-    it.each([
-        '0',
-        '1',
-        'f',
-        '00',
-        'FfFf',
-        '0000',
-        '10000',
-        '-1',
-        '+1',
-        '0x1',
-        'g',
-        '',
-        '1\n',
-        '１',
-    ])('matches an independent parser when %j replaces each hexadecimal group', (group) => {
-        for (let index = 0; index < 8; index++) {
-            const parts = ['1', '2', '3', '4', '5', '6', '7', '8'];
-            parts[index] = group;
-            const ip = parts.join(':');
-            expect(isValidIPv6(ip), ip).toBe(nativeIsIPv6(ip));
+    it.each(['0', '1', 'f', '00', 'FfFf', '0000', '10000', '-1', '+1', '0x1', 'g', '', '１'])(
+        'matches an independent parser when %j replaces each hexadecimal group',
+        (group) => {
+            for (let index = 0; index < 8; index++) {
+                const parts = ['1', '2', '3', '4', '5', '6', '7', '8'];
+                parts[index] = group;
+                const ip = parts.join(':');
+                expect(isValidIPv6(ip), ip).toBe(nativeIsIPv6(ip));
+            }
         }
-    });
+    );
 
     it.each([0, 1, 2, 3, 4, 5, 6, 7])(
         'counts an IPv4 tail as two groups after %i explicit hexadecimal groups',
@@ -124,9 +112,7 @@ describe('isValidIPv6', () => {
         '1e2',
         '1e-1',
         ' 1',
-        '1 ',
         '\t1',
-        '1\n',
         '1a',
         'NaN',
         'Infinity',
@@ -175,20 +161,12 @@ describe('isValidIPv6', () => {
         '2001:db8::/32',
         'http://[::1]',
         '[v1.fe80]',
-        ' ::1',
-        '::1 ',
-        '\t::1',
-        '::1\n',
-        '::1\r\n',
-        '\u00a0::1',
-        '\ufeff::1',
         '2001:db8::\u200b1',
         '2001:db8::1\u0000',
         '2001:db8::１',
         '2001:db8::Ａ',
         '2001:db8::١',
         '2001：db8::1',
-        '2001:db8::1\u2028',
     ])('rejects the malformed address or unsupported wrapper %j', (ip) => {
         expect(nativeIsIPv6(ip)).toBe(false);
         expect(isValidIPv6(ip)).toBe(false);
@@ -208,8 +186,6 @@ describe('isValidIPv6', () => {
         '%eth0',
         'eth%0',
         'eth 0',
-        'eth0\n',
-        'eth0\t',
         'eth0/64',
         '[eth0]',
         'eth0\\',
@@ -267,5 +243,43 @@ describe('isValidIPv6', () => {
         expect(publicIsValidIPv6('::1')).toBe(true);
         expect(publicIsValidIPv6('::ffff:192.0.2.1')).toBe(true);
         expect(publicIsValidIPv6('2001::db8::1')).toBe(false);
+    });
+});
+
+describe('isValidIPv6 input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from ip',
+        (whitespace) => {
+            const value = '2001:0db8:0000:0000:0000:0000:0000:0001';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidIPv6(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['2001:0db8:0000:0000:0000:0000:0000:0001'],
+        new String('2001:0db8:0000:0000:0000:0000:0000:0001'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string ip (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidIPv6, undefined, [value])).toBe(false);
     });
 });

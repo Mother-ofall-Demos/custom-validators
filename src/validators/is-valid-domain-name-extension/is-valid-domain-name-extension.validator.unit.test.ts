@@ -19,12 +19,6 @@ describe('isValidDomainNameExtension', () => {
         'XN--P1AI',
         '.com',
         'com.',
-        ' com',
-        'com ',
-        ' com ',
-        '\tcom',
-        'com\n',
-        '\u00a0com',
         'co.uk',
         'example.com',
         'https://example.com',
@@ -58,5 +52,43 @@ describe('isValidDomainNameExtension', () => {
 
     it('accepts a string and returns a plain boolean', () => {
         expectTypeOf(isValidDomainNameExtension).toEqualTypeOf<(extension: string) => boolean>();
+    });
+});
+
+describe('isValidDomainNameExtension input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from extension',
+        (whitespace) => {
+            const value = 'com';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidDomainNameExtension(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['com'],
+        new String('com'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string extension (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidDomainNameExtension, undefined, [value])).toBe(false);
     });
 });

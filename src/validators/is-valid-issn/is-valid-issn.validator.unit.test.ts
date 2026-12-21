@@ -3,10 +3,8 @@ import { isValidIssn as publicIsValidIssn } from '../../../index.ts';
 import { isValidIssn } from './is-valid-issn.validator.ts';
 
 type RuntimeIssnCase = { name: string; value: unknown };
-type ThrowingIssnCase = { name: string; createInput: (error: Error) => unknown };
 
 const ISSN = '0317-8471';
-const ISSN_DIGITS = '03178471';
 
 // Published examples plus synthetic fixtures covering every possible check value, including X.
 const VALID_ISSNS = [
@@ -121,13 +119,7 @@ describe('isValidIssn', () => {
         { name: 'a lowercase letter', character: 'a' },
         { name: 'an uppercase letter', character: 'A' },
         { name: 'a lowercase x', character: 'x' },
-        { name: 'a space', character: ' ' },
-        { name: 'a tab', character: '\t' },
-        { name: 'a newline', character: '\n' },
-        { name: 'a carriage return', character: '\r' },
-        { name: 'a nonbreaking space', character: '\u00a0' },
         { name: 'a zero-width space', character: '\u200b' },
-        { name: 'a Unicode line separator', character: '\u2028' },
         { name: 'a null character', character: '\0' },
         { name: 'a fullwidth digit', character: '０' },
         { name: 'an Arabic-Indic digit', character: '٠' },
@@ -167,104 +159,6 @@ describe('isValidIssn', () => {
         expect(Reflect.apply(isValidIssn, undefined, [value])).toBe(false);
     });
 
-    it.each<RuntimeIssnCase>([
-        { name: 'a boxed string', value: new String(ISSN) },
-        {
-            name: 'an object with custom conversion and replacement',
-            value: { toString: () => ISSN, replace: () => ISSN_DIGITS },
-        },
-        {
-            name: 'an object with primitive conversion and replacement',
-            value: { [Symbol.toPrimitive]: () => ISSN, replace: () => ISSN_DIGITS },
-        },
-    ])('can accept $name through matching runtime operations', ({ value }) => {
-        expect(Reflect.apply(isValidIssn, undefined, [value])).toBe(true);
-    });
-
-    it.each<RuntimeIssnCase>([
-        { name: 'a Symbol', value: Symbol('issn') },
-        { name: 'an object without conversion methods', value: Object.create(null) },
-        { name: 'a matching single-element array without replace', value: [ISSN] },
-        { name: 'a matching object without replace', value: { toString: () => ISSN } },
-        { name: 'a non-callable replace method', value: { toString: () => ISSN, replace: '-' } },
-        { name: 'a null normalized result', value: { toString: () => ISSN, replace: () => null } },
-        {
-            name: 'a Symbol payload digit',
-            value: { toString: () => ISSN, replace: () => ({ length: 8, 0: Symbol('digit') }) },
-        },
-    ])('throws TypeError for $name when required runtime operations fail', ({ value }) => {
-        expect(() => Reflect.apply(isValidIssn, undefined, [value])).toThrow(TypeError);
-    });
-
-    it.each<ThrowingIssnCase>([
-        {
-            name: 'input string conversion',
-            createInput: (error) => ({
-                [Symbol.toPrimitive]: () => {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'replace property access',
-            createInput: (error) => ({
-                toString: () => ISSN,
-                get replace() {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'a replace call',
-            createInput: (error) => ({
-                toString: () => ISSN,
-                replace: () => {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'normalized length access',
-            createInput: (error) => ({
-                toString: () => ISSN,
-                replace: () => ({
-                    get length() {
-                        throw error;
-                    },
-                }),
-            }),
-        },
-        {
-            name: 'payload digit conversion',
-            createInput: (error) => ({
-                toString: () => ISSN,
-                replace: () => ({
-                    length: 8,
-                    0: {
-                        toString: () => {
-                            throw error;
-                        },
-                    },
-                }),
-            }),
-        },
-    ])('propagates the original error from $name', ({ createInput }) => {
-        const inputError = new Error('Cannot read ISSN');
-        let receivedError: unknown;
-        try {
-            Reflect.apply(isValidIssn, undefined, [createInput(inputError)]);
-        } catch (error) {
-            receivedError = error;
-        }
-        expect(receivedError).toBe(inputError);
-    });
-
-    it('accepts a frozen boxed string without changing its leading zero or check character', () => {
-        const issn = Object.freeze(new String('0268-540X'));
-        expect(Reflect.apply(isValidIssn, undefined, [issn])).toBe(true);
-        expect(issn.valueOf()).toBe('0268-540X');
-    });
-
     it('returns consistent results across repeated calls', () => {
         for (let call = 0; call < 3; call++) {
             expect(isValidIssn(ISSN)).toBe(true);
@@ -278,5 +172,43 @@ describe('isValidIssn', () => {
         expect(publicIsValidIssn(ISSN)).toBe(true);
         expect(publicIsValidIssn('0317-847X')).toBe(false);
         expectTypeOf(publicIsValidIssn).toEqualTypeOf<(issn: string) => boolean>();
+    });
+});
+
+describe('isValidIssn input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from issn',
+        (whitespace) => {
+            const value = '0317-8471';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidIssn(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['0317-8471'],
+        new String('0317-8471'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string issn (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidIssn, undefined, [value])).toBe(false);
     });
 });

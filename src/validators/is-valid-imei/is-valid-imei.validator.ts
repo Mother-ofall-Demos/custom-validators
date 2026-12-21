@@ -1,3 +1,4 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import { luhnChecksum } from '../../utilities/luhn/luhn.utility.ts';
 
 // const IMEI_LENGTH = 15;
@@ -6,34 +7,39 @@ const IMEI_REGEX = /^\d{15}$/;
 /**
  * Checks an International Mobile Equipment Identity's format and Luhn checksum.
  *
- * Requires exactly 15 ASCII digits, including the final check digit. Does not
- * trim whitespace, remove separators, or convert Unicode digits. Leading zeros
- * are preserved; an all-zero identifier passes the checksum.
+ * Requires exactly fifteen ASCII decimal digits after trimming with a matching Luhn checksum.
+ * Leading zeros and all-zero values are supported. Interior whitespace, separators and Unicode
+ * digits fail. Does not check device allocation, registration, existence or ownership.
  *
- * This checks structure and mathematical consistency, not identifier allocation,
- * device existence, authenticity, or blacklist status. Input must be a string;
- * runtime type validation is not performed, so other values may be coerced or throw.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param imei - Complete 15-digit IMEI string including its final check digit.
- * @returns `true` if the required format and Luhn checksum pass; otherwise, `false`.
- * @throws {TypeError} If a non-string input cannot be coerced to a string or lacks
- * a required string method used by the checksum calculation.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
  * isValidImei('490154203237518'); // true
  * isValidImei('490154203237519'); // false (checksum)
  * isValidImei('49015420323751'); // false (14 digits)
- * isValidImei(' 490154203237518 '); // false (whitespace is not removed)
+ * isValidImei(' 490154203237518 '); // true (surrounding whitespace is trimmed)
  * isValidImei('49015420-3237518'); // false (separator is not removed)
  * isValidImei('000000000000000'); // true (synthetic checksum example)
  * isValidImei(''); // false
  * ```
  */
 export function isValidImei(imei: string): boolean {
-    if (!IMEI_REGEX.test(imei)) {
+    const normalizedImei = normalizeString(imei);
+    if (normalizedImei === null) {
         return false;
     }
 
-    return luhnChecksum(imei) % 10 === 0;
+    if (!IMEI_REGEX.test(normalizedImei)) {
+        return false;
+    }
+
+    return luhnChecksum(normalizedImei) % 10 === 0;
 }

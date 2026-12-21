@@ -1,3 +1,4 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import { isValidUrl } from '../is-valid-url/is-valid-url.validator.ts';
 
 const CORS_ORIGIN_REGEX = /^https?:\/\/[^/?#@]+$/i;
@@ -5,20 +6,19 @@ const CORS_ORIGIN_REGEX = /^https?:\/\/[^/?#@]+$/i;
 /**
  * Checks the syntax of a single HTTP or HTTPS origin.
  *
- * Requires a case-insensitive `http://` or `https://`, a host, and an optional
- * port of ASCII digits in the range 0–65535. Host validation follows `isValidUrl`,
- * including localhost, IDNA domains, IPv4 and bracketed IPv6. Explicit default
- * ports and leading zeros in ports are accepted.
+ * Accepts an HTTP(S) scheme, host and optional port, using isValidUrl for host syntax after
+ * trimming. Rejects paths (including a trailing slash), queries, fragments, credentials, empty
+ * ports, wildcard patterns, origin lists and the opaque token null. Interior whitespace remains
+ * invalid. Does not check host existence, ownership or reachability.
  *
- * Rejects paths (including a trailing slash), queries, fragments, credentials,
- * an empty port, wildcard patterns and the opaque origin token `null`.
- * No trimming or coercion is performed. This checks input syntax only. A valid
- * input can differ from its browser-serialized form. Passing does not establish host
- * existence, ownership or reachability.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param origin - HTTP(S) scheme, host and optional port as a string.
- * @returns True if the input has valid origin syntax. Malformed inputs and
- * non-string runtime arguments return false.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -30,11 +30,15 @@ const CORS_ORIGIN_REGEX = /^https?:\/\/[^/?#@]+$/i;
  * ```
  */
 export function isValidCorsOrigin(origin: string): boolean {
+    const normalizedOrigin = normalizeString(origin);
+    if (normalizedOrigin === null) {
+        return false;
+    }
+
     // Check raw delimiters before URL parsing can discard them.
     return (
-        typeof origin === 'string' &&
-        CORS_ORIGIN_REGEX.test(origin) &&
-        !origin.endsWith(':') &&
-        isValidUrl(origin)
+        CORS_ORIGIN_REGEX.test(normalizedOrigin) &&
+        !normalizedOrigin.endsWith(':') &&
+        isValidUrl(normalizedOrigin)
     );
 }

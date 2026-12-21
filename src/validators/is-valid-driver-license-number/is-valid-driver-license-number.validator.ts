@@ -1,22 +1,29 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import { DRIVER_LICENSE_RULES } from '../../enums/driver-license-rules.enum.ts';
 import type { DriverLicenseRule } from '../../types/driver-license-rule.type.ts';
 import type { DriverLicenseJurisdiction } from '../../enums/driver-license-rules.enum.ts';
 
 /**
  * Checks a driving-licence number against an explicitly selected jurisdiction profile.
- * Accepts exact uppercase country codes for national profiles, or qualified codes such
- * as US-CA, CA-ON and AU-NSW. US, CA and AU alone are unsupported: the issuing state,
- * province or territory is required. GB denotes DVLA numbers; GB-NIR denotes DVA numbers.
- * Values use uppercase ASCII letters, digits and only the profile's listed separators
- * or padding characters. No trimming, case folding or general separator removal occurs.
- * Unknown jurisdictions and non-string runtime arguments return false without throwing.
- * Profiles may cover a limited document generation or reference input format. Checks of
- * dates, allocation fields and security controls apply only where explicitly documented;
- * see docs/DRIVER-LICENSES.md. Issuance, expiry, identity, revocation and entitlement to
- * drive are not checked. Validation is synchronous, offline and independent of the clock.
+ *
+ * Trims the number and jurisdiction code, then selects an exact uppercase implemented national
+ * or qualified jurisdiction. US, CA and AU require state/province/territory codes such as US-CA,
+ * CA-ON and AU-NSW. GB selects DVLA; GB-NIR selects DVA. Numbers retain their profile's
+ * character set, positional separators and padding; no case folding or general separator removal
+ * occurs. Unknown jurisdictions fail. Profiles can be format-only or cover limited generations;
+ * encoded fields and controls are checked only as documented in docs/DRIVER-LICENSES.md. Does
+ * not establish issuance, identity, expiry, revocation or entitlement to drive.
+ *
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
+ *
  * @param value - Licence or driver number in a documented representation.
  * @param jurisdictionCode - Exact uppercase national or qualified issuing-jurisdiction code.
- * @returns True if a documented profile's implemented format and additional checks pass.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
+ *
  * @example
  * ```ts
  * isValidDriverLicenseNumber('A1234567', 'US-CA'); // true (synthetic)
@@ -26,16 +33,25 @@ import type { DriverLicenseJurisdiction } from '../../enums/driver-license-rules
  * ```
  */
 export function isValidDriverLicenseNumber(value: string, jurisdictionCode: string): boolean {
-    if (
-        typeof value !== 'string' ||
-        typeof jurisdictionCode !== 'string' ||
-        !isDriverLicenseJurisdiction(jurisdictionCode)
-    ) {
+    const normalizedValue = normalizeString(value);
+    if (normalizedValue === null) {
         return false;
     }
 
-    const rule: DriverLicenseRule = DRIVER_LICENSE_RULES[jurisdictionCode];
-    return rule.pattern.exec(value)?.[0] === value && (rule.check?.(value) ?? true);
+    const normalizedJurisdictionCode = normalizeString(jurisdictionCode);
+    if (normalizedJurisdictionCode === null) {
+        return false;
+    }
+
+    if (!isDriverLicenseJurisdiction(normalizedJurisdictionCode)) {
+        return false;
+    }
+
+    const rule: DriverLicenseRule = DRIVER_LICENSE_RULES[normalizedJurisdictionCode];
+    return (
+        rule.pattern.exec(normalizedValue)?.[0] === normalizedValue &&
+        (rule.check?.(normalizedValue) ?? true)
+    );
 }
 
 /**

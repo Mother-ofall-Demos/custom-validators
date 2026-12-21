@@ -1,3 +1,4 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import { semverIdentifiersChecks } from '../../utilities/semver-identifiers-checks/semver-identifiers-checks.utility.ts';
 
 const CORE_NUMERIC_IDENTIFIER_REGEX = /^(?:0|[1-9][0-9]*)$/;
@@ -5,19 +6,21 @@ const CORE_NUMERIC_IDENTIFIER_REGEX = /^(?:0|[1-9][0-9]*)$/;
 /**
  * Checks a complete Semantic Versioning 2.0.0 version string.
  *
- * Requires major.minor.patch, optionally followed by -prerelease and/or +build.
- * Core numbers and entirely numeric prerelease identifiers forbid leading zeros
- * except the digit 0. Dot-separated prerelease and build identifiers must be
- * nonempty ASCII letters, digits or hyphens; numeric build identifiers may have
- * leading zeros. Case and spelling are preserved, without trimming or normalization.
+ * Checks SemVer 2.0.0 syntax after trimming, including optional prerelease and build metadata.
+ * Core numbers and entirely numeric prerelease identifiers reject leading zeros except 0;
+ * numeric build identifiers permit them. Identifiers use nonempty dot-separated ASCII
+ * letters/digits/hyphens. No numeric conversion or length cap occurs. Interior whitespace,
+ * prefixes and version ranges fail. Does not check release existence, precedence or
+ * release-policy compliance.
  *
- * No v prefix, ranges, wildcards or shortened versions are accepted. Components
- * remain strings, with no safe-integer or length cap. Passing checks syntax only,
- * not release existence, precedence or whether changes follow SemVer policy.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param version - Exact SemVer string, including optional prerelease and build metadata.
- * @returns True for valid SemVer syntax; otherwise, false, including for non-string
- * runtime inputs without coercion.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -33,15 +36,17 @@ const CORE_NUMERIC_IDENTIFIER_REGEX = /^(?:0|[1-9][0-9]*)$/;
  * ```
  */
 export function isValidSemver(version: string): boolean {
-    if (typeof version !== 'string') {
+    const normalizedVersion = normalizeString(version);
+    if (normalizedVersion === null) {
         return false;
     }
 
-    const buildSeparator = version.indexOf('+');
-    const withoutBuild = buildSeparator === -1 ? version : version.slice(0, buildSeparator);
+    const buildSeparator = normalizedVersion.indexOf('+');
+    const withoutBuild =
+        buildSeparator === -1 ? normalizedVersion : normalizedVersion.slice(0, buildSeparator);
     if (
         buildSeparator !== -1 &&
-        !semverIdentifiersChecks(version.slice(buildSeparator + 1), true)
+        !semverIdentifiersChecks(normalizedVersion.slice(buildSeparator + 1), true)
     ) {
         return false;
     }

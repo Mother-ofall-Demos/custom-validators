@@ -24,13 +24,8 @@ describe('isValidIbanCountryCode', () => {
         { name: 'digits', value: '00' },
         { name: 'a letter and digit', value: 'D0' },
         { name: 'only spaces', value: '  ' },
-        { name: 'a leading space', value: ' DE' },
-        { name: 'a trailing space', value: 'DE ' },
         { name: 'an internal space', value: 'D E' },
         { name: 'a hyphen', value: 'D-E' },
-        { name: 'a tab', value: 'DE\t' },
-        { name: 'a newline', value: 'DE\n' },
-        { name: 'a nonbreaking space', value: '\u00a0DE' },
         { name: 'a Unicode dash', value: 'D\u2013E' },
         { name: 'full-width letters', value: '\uff24\uff25' },
         { name: 'a non-ASCII letter', value: '\u00c9S' },
@@ -48,5 +43,43 @@ describe('isValidIbanCountryCode', () => {
 
     it('accepts a string and returns a plain boolean', () => {
         expectTypeOf(isValidIbanCountryCode).toEqualTypeOf<(countryCode: string) => boolean>();
+    });
+});
+
+describe('isValidIbanCountryCode input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from countryCode',
+        (whitespace) => {
+            const value = 'DE';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidIbanCountryCode(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['DE'],
+        new String('DE'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string countryCode (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidIbanCountryCode, undefined, [value])).toBe(false);
     });
 });

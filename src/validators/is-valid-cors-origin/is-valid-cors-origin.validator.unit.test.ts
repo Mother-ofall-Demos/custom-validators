@@ -61,9 +61,7 @@ describe('isValidCorsOrigin', () => {
         'http://::1',
         'http://[::1',
         'http://[fe80::1%25eth0]',
-        ' https://example.com',
         'https://exam\tple.com',
-        'https://example.com\n',
     ])('rejects the malformed or unsupported origin %j', (origin) => {
         expect(isValidCorsOrigin(origin)).toBe(false);
     });
@@ -81,5 +79,43 @@ describe('isValidCorsOrigin', () => {
     it('exports a plain boolean validator from the package entry point', () => {
         expect(publicIsValidCorsOrigin).toBe(isValidCorsOrigin);
         expectTypeOf(publicIsValidCorsOrigin).toEqualTypeOf<(origin: string) => boolean>();
+    });
+});
+
+describe('isValidCorsOrigin input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from origin',
+        (whitespace) => {
+            const value = 'https://example.com';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidCorsOrigin(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['https://example.com'],
+        new String('https://example.com'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string origin (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidCorsOrigin, undefined, [value])).toBe(false);
     });
 });

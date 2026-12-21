@@ -186,16 +186,8 @@ describe('isValidPrivateIp', () => {
         '167772161',
         '10.0.0.NaN',
         '10.0.0.Infinity',
-        ' fd00::1',
-        'fd00::1\n',
-        'fd00::1\u2028',
-        ' 10.0.0.1',
-        '10.0.0.1 ',
-        '10.0.0.1\n',
-        '10.0.0.1\r\n',
         '10.\t0.0.1',
         '10.0.0.1\u0000',
-        '\u00a010.0.0.1',
         '１０.0.0.1',
         '١٠.0.0.1',
         '10。0.0.1',
@@ -264,5 +256,43 @@ describe('isValidPrivateIp', () => {
         expect(publicIsValidPrivateIp('192.168.1.1')).toBe(true);
         expect(publicIsValidPrivateIp('8.8.8.8')).toBe(false);
         expectTypeOf(publicIsValidPrivateIp).toEqualTypeOf<(ip: string) => boolean>();
+    });
+});
+
+describe('isValidPrivateIp input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from ip',
+        (whitespace) => {
+            const value = '10.0.0.1';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidPrivateIp(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['10.0.0.1'],
+        new String('10.0.0.1'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string ip (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidPrivateIp, undefined, [value])).toBe(false);
     });
 });

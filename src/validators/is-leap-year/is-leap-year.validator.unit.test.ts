@@ -3,7 +3,6 @@ import { isLeapYear as publicIsLeapYear } from '../../../index.ts';
 import { isLeapYear } from './is-leap-year.validator.ts';
 
 type RuntimeYearCase = { name: string; value: unknown };
-type ThrowingYearCase = { name: string; createInput: (error: Error) => unknown };
 
 describe('isLeapYear', () => {
     it.each([
@@ -82,18 +81,10 @@ describe('isLeapYear', () => {
     it.each([
         { name: 'a lowercase letter', character: 'a' },
         { name: 'an uppercase letter', character: 'A' },
-        { name: 'a space', character: ' ' },
         { name: 'a hyphen', character: '-' },
         { name: 'a plus sign', character: '+' },
         { name: 'a decimal point', character: '.' },
-        { name: 'a tab', character: '\t' },
-        { name: 'a newline', character: '\n' },
-        { name: 'a carriage return', character: '\r' },
-        { name: 'a nonbreaking space', character: '\u00a0' },
         { name: 'a zero-width space', character: '\u200b' },
-        { name: 'a Unicode line separator', character: '\u2028' },
-        { name: 'a Unicode paragraph separator', character: '\u2029' },
-        { name: 'a byte-order mark', character: '\ufeff' },
         { name: 'a null character', character: '\0' },
         { name: 'a fullwidth digit', character: '０' },
         { name: 'an Arabic-Indic digit', character: '٠' },
@@ -132,115 +123,49 @@ describe('isLeapYear', () => {
         expect(Reflect.apply(isLeapYear, undefined, [value])).toBe(false);
     });
 
-    it.each<RuntimeYearCase>([
-        { name: 'a boxed string', value: new String('2000') },
-        { name: 'a string-like object', value: { length: 4, toString: () => '2000' } },
-        {
-            name: 'an object with primitive conversion',
-            value: { length: 4, [Symbol.toPrimitive]: () => '0400' },
-        },
-        {
-            name: 'an object falling back to valueOf',
-            value: { length: 4, toString: () => ({}), valueOf: () => 2000 },
-        },
-    ])('can accept $name through matching length and string conversion', ({ value }) => {
-        expect(Reflect.apply(isLeapYear, undefined, [value])).toBe(true);
-    });
-
-    it.each<RuntimeYearCase>([
-        { name: 'null', value: null },
-        { name: 'undefined', value: undefined },
-        {
-            name: 'an unconvertible object with length four',
-            value: Object.assign(Object.create(null), { length: 4 }),
-        },
-        {
-            name: 'an object converting to a Symbol',
-            value: { length: 4, toString: () => Symbol('2000') },
-        },
-        {
-            name: 'an object converting to a nonprimitive',
-            value: { length: 4, [Symbol.toPrimitive]: () => ({}) },
-        },
-    ])('throws TypeError for $name when required runtime operations fail', ({ value }) => {
-        expect(() => Reflect.apply(isLeapYear, undefined, [value])).toThrow(TypeError);
-    });
-
-    it.each<ThrowingYearCase>([
-        {
-            name: 'length property access',
-            createInput: (error) => ({
-                get length() {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'primitive conversion during the format check',
-            createInput: (error) => ({
-                length: 4,
-                [Symbol.toPrimitive]: () => {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'a toString call',
-            createInput: (error) => ({
-                length: 4,
-                toString: () => {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'a valueOf fallback',
-            createInput: (error) => ({
-                length: 4,
-                toString: () => ({}),
-                valueOf: () => {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'string conversion during decimal parsing',
-            createInput: (error) => {
-                let conversions = 0;
-                return {
-                    length: 4,
-                    toString: () => {
-                        conversions++;
-                        if (conversions === 1) {
-                            return '2000';
-                        }
-                        throw error;
-                    },
-                };
-            },
-        },
-    ])('propagates the original error from $name', ({ createInput }) => {
-        const inputError = new Error('Cannot read year');
-        let receivedError: unknown;
-        try {
-            Reflect.apply(isLeapYear, undefined, [createInput(inputError)]);
-        } catch (error) {
-            receivedError = error;
-        }
-        expect(receivedError).toBe(inputError);
-    });
-
-    it('accepts a frozen boxed string without changing its leading zeros', () => {
-        const year = Object.freeze(new String('0096'));
-        expect(Reflect.apply(isLeapYear, undefined, [year])).toBe(true);
-        expect(year.valueOf()).toBe('0096');
-    });
-
     it('exports a plain boolean validator from the package entry point', () => {
         expect(publicIsLeapYear).toBe(isLeapYear);
         expect(publicIsLeapYear('2024')).toBe(true);
         expect(publicIsLeapYear('1900')).toBe(false);
         expectTypeOf(publicIsLeapYear).toEqualTypeOf<(year: string) => boolean>();
         expectTypeOf(isLeapYear('2024')).toEqualTypeOf<boolean>();
+    });
+});
+
+describe('isLeapYear input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from year',
+        (whitespace) => {
+            const value = '2024';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isLeapYear(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['2024'],
+        new String('2024'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string year (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isLeapYear, undefined, [value])).toBe(false);
     });
 });

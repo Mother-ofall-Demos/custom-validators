@@ -1,26 +1,23 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 /** Every character a slug may contain: ASCII letters in either case, digits and hyphen-minus. */
 const SLUG_ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-';
 
 /**
  * Checks whether a string contains only URL slug characters.
  *
- * Accepts nonempty strings made solely of ASCII letters in either case, ASCII digits
- * and hyphen-minus (`-`). Hyphen placement is not checked: leading, trailing and
- * consecutive hyphens pass, as do hyphen-only values such as `-`. Uppercase letters
- * are allowed, and there is no length limit.
+ * Requires nonempty ASCII letters in either case, digits and hyphen-minus after trimming. Hyphen
+ * placement is unchecked, so leading, trailing, repeated and hyphen-only inputs pass without a
+ * length cap. Interior whitespace, Unicode, transliteration and percent-encoded forms are
+ * unsupported. Does not check uniqueness, reserved words or route availability.
  *
- * Underscores, dots, slashes, whitespace, percent-encoded octets, non-ASCII letters
- * and digits, Unicode dashes, invisible characters, emoji and lone surrogates fail.
- * No trimming, case folding, transliteration, Unicode normalization or coercion is
- * performed. Empty strings and non-string runtime inputs return false without calling
- * conversion hooks, and the input is unchanged.
- *
- * This checks the character set only. It does not generate a slug from a title or
- * check uniqueness, reserved words, or whether a matching route or resource exists.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param slug - Candidate slug, without surrounding slashes or the rest of a URL.
- * @returns `true` when the slug is nonempty and every character is an ASCII letter,
- * digit or hyphen-minus; otherwise, `false`, including for non-string runtime inputs.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -37,11 +34,16 @@ const SLUG_ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ01234
  * ```
  */
 export function isValidSlug(slug: string): boolean {
-    if (!slug || typeof slug !== 'string') {
+    const normalizedSlug = normalizeString(slug);
+    if (normalizedSlug === null) {
         return false;
     }
 
-    for (const char of slug) {
+    if (!normalizedSlug) {
+        return false;
+    }
+
+    for (const char of normalizedSlug) {
         if (!SLUG_ALPHABET.includes(char)) {
             return false;
         }

@@ -53,8 +53,6 @@ describe('isValidUsername', () => {
         { name: 'a hyphen', username: 'alice-smith' },
         { name: 'an at sign', username: '@alice' },
         { name: 'an inner space', username: 'alice smith' },
-        { name: 'a leading space', username: ' alice' },
-        { name: 'a trailing newline', username: 'alice\n' },
         { name: 'a tab', username: 'alice\tsmith' },
         { name: 'a NUL character', username: 'alice\0' },
         { name: 'a non-ASCII letter', username: 'ålice' },
@@ -389,5 +387,43 @@ describe('isValidUsername', () => {
         expect(publicIsValidUsername('alice_99')).toBe(true);
         expect(publicIsValidUsername('alice.smith', { allowedSymbols: '.' })).toBe(true);
         expect(publicIsValidUsername('al')).toBe(false);
+    });
+});
+
+describe('isValidUsername input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from username',
+        (whitespace) => {
+            const value = 'alice_99';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidUsername(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['alice_99'],
+        new String('alice_99'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string username (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidUsername, undefined, [value])).toBe(false);
     });
 });

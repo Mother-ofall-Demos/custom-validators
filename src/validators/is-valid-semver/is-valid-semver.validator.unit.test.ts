@@ -117,16 +117,7 @@ describe('isValidSemver', () => {
     );
 
     it.each([
-        { name: 'an ASCII space', character: ' ' },
-        { name: 'a tab', character: '\t' },
-        { name: 'a newline', character: '\n' },
-        { name: 'a carriage return', character: '\r' },
-        { name: 'CRLF', character: '\r\n' },
-        { name: 'a nonbreaking space', character: '\u00a0' },
-        { name: 'a line separator', character: '\u2028' },
-        { name: 'a paragraph separator', character: '\u2029' },
         { name: 'a zero-width space', character: '\u200b' },
-        { name: 'a byte-order mark', character: '\ufeff' },
         { name: 'a null character', character: '\u0000' },
         { name: 'an underscore', character: '_' },
         { name: 'a slash', character: '/' },
@@ -220,5 +211,43 @@ describe('isValidSemver', () => {
         expect(publicIsValidSemver('1.2.3-rc.1+build.42')).toBe(true);
         expect(publicIsValidSemver('v1.2.3')).toBe(false);
         expectTypeOf(publicIsValidSemver).toEqualTypeOf<(version: string) => boolean>();
+    });
+});
+
+describe('isValidSemver input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from version',
+        (whitespace) => {
+            const value = '1.2.3';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidSemver(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['1.2.3'],
+        new String('1.2.3'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string version (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidSemver, undefined, [value])).toBe(false);
     });
 });

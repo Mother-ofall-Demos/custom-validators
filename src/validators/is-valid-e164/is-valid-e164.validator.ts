@@ -1,22 +1,22 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
+
 const E164_REGEX = /^\+?[1-9]\d{1,14}$/;
 
 /**
  * Checks whether a phone number matches the supported E.164-style format.
  *
- * Requires 2–15 ASCII digits with an optional leading `+`. The first digit must
- * be `1`–`9`. The plus sign is excluded from the digit count. The expression
- * matches the entire string as supplied, so whitespace, separators, extensions,
- * and non-ASCII digits cause the match to fail.
+ * Requires 2–15 ASCII digits after trimming, optionally preceded by +, with a first digit from 1
+ * to 9. Interior whitespace, separators, extensions and non-ASCII digits fail. Does not check
+ * calling-code assignment, national rules, allocation, existence, ownership or reachability.
  *
- * The check covers syntax only. Country calling code assignment, national
- * numbering rules, number allocation, existence, ownership and reachability are outside its scope.
- * At runtime, `RegExp.test` converts non-string arguments to strings, so a
- * matching number or string-like object can pass.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param value - Phone number string with an optional leading `+`.
- * @returns True if the full string matches the format. Otherwise, false.
- * @throws {TypeError} If a runtime argument is a Symbol or cannot be converted to a string.
- * @throws Any error raised by a custom string conversion hook.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -32,5 +32,10 @@ const E164_REGEX = /^\+?[1-9]\d{1,14}$/;
  * ```
  */
 export function isValidE164(value: string): boolean {
-    return E164_REGEX.test(value);
+    const normalizedValue = normalizeString(value);
+    if (normalizedValue === null) {
+        return false;
+    }
+
+    return E164_REGEX.test(normalizedValue);
 }

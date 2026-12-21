@@ -1,33 +1,27 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import { isValidIPv4 } from '../is-valid-ipv4/is-valid-ipv4.validator.ts';
 import { isValidIPv6 } from '../is-valid-ipv6/is-valid-ipv6.validator.ts';
 
 const CIDR_SPLIT_CHARACTER = '/';
-const CIDR_PARTS = 2;
 
 /**
  * Checks an IP address and prefix length in address/prefix notation.
  *
- * Requires exactly one ASCII slash and a nonempty prefix of ASCII decimal digits.
- * Prefix lengths range from 0 to 32 for IPv4 and 0 to 128 for IPv6, inclusive.
- * Leading zeros in the prefix are accepted; signs, fractions, exponent notation,
- * and whitespace in the prefix are rejected.
+ * Requires exactly one ASCII slash with an address and nonempty ASCII decimal prefix. Prefixes
+ * range from 0 to 32 for IPv4 and 0 to 128 for IPv6; leading zeros are accepted. Outer
+ * whitespace is trimmed, while whitespace before the slash is not removed from an IPv6
+ * component. IPv4 retains isValidIPv4's permissive numeric-part rules. IPv6 supports full,
+ * compressed and mixed notation and literal %zone identifiers. Host bits need not be zero.
+ * Checks syntax and prefix length without network alignment, assignment or reachability checks.
  *
- * Address validation delegates to isValidIPv4 and isValidIPv6. IPv4 parts follow
- * the existing permissive Number() conversion rules, including leading zeros,
- * surrounding whitespace, signs, numeric-base prefixes, and exponent notation.
- * IPv6 supports full, compressed, and mixed notation and optional literal %zone
- * identifiers. There is no additional trimming or Unicode normalization, and the
- * input is unchanged.
- *
- * Host bits need not be zero. This checks the implemented address rules and prefix
- * length, not canonical network alignment, assignment, or reachability. Input must
- * be a string; runtime type validation is not performed before splitting it.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param cidr - IPv4 or IPv6 address followed by a slash and decimal prefix length.
- * @returns `true` if the address passes its validator and the prefix is an ASCII
- * decimal integer within the address family's range; otherwise, `false`.
- * @throws {TypeError} If a non-string runtime input lacks a callable split method,
- * such as null, undefined, or a number.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -46,28 +40,29 @@ const CIDR_PARTS = 2;
  * isValidCidr('192.0.2.1/'); // false (empty prefix)
  * isValidCidr('192.0.2.1/24.5'); // false (fractional prefix)
  * isValidCidr('192.0.2.1/0x10'); // false (nondecimal prefix)
- * isValidCidr('192.0.2.1/24 '); // false (prefix whitespace)
+ * isValidCidr('192.0.2.1/24 '); // true (surrounding whitespace is trimmed)
  * isValidCidr('192.0.2.1'); // false (missing prefix)
  * ```
  */
 export function isValidCidr(cidr: string): boolean {
-    const parts = cidr.split(CIDR_SPLIT_CHARACTER);
-    if (parts.length !== CIDR_PARTS) {
+    const normalizedCidr = normalizeString(cidr);
+    if (normalizedCidr === null) {
         return false;
     }
 
-    const [ip, prefix] = parts;
-
-    // sanity check for the type of the ip and prefix
-    if (typeof ip !== 'string') {
-        return false;
-    }
-    if (typeof prefix !== 'string') {
+    const separator = normalizedCidr.indexOf(CIDR_SPLIT_CHARACTER);
+    if (separator === -1 || separator !== normalizedCidr.lastIndexOf(CIDR_SPLIT_CHARACTER)) {
         return false;
     }
 
-    // verify the ip address (initial format before checking the prefix)
-    if (!isValidIPv4(ip) && !isValidIPv6(ip)) {
+    const ip = normalizedCidr.slice(0, separator);
+    const prefix = normalizedCidr.slice(separator + 1);
+
+    // Whitespace before the slash is interior to the CIDR, so do not trim an IPv6 part.
+    // IPv4 retains its documented permissive numeric-part parsing.
+    const ipv4 = isValidIPv4(ip);
+    const ipv6 = ip === ip.trim() && isValidIPv6(ip);
+    if (!ipv4 && !ipv6) {
         return false;
     }
 
@@ -78,10 +73,10 @@ export function isValidCidr(cidr: string): boolean {
 
     const numberedPrefix = Number(prefix);
     // check that the ip address is compatible with the prefix length
-    if (isValidIPv4(ip) && numberedPrefix > 32) {
+    if (ipv4 && numberedPrefix > 32) {
         return false;
     }
-    if (isValidIPv6(ip) && numberedPrefix > 128) {
+    if (ipv6 && numberedPrefix > 128) {
         return false;
     }
 

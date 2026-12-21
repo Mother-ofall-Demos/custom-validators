@@ -17,11 +17,7 @@ describe('isValidHex', () => {
         ['a leading minus sign', '-af'],
         ['a hash prefix', '#af'],
         ['a separator', 'af_01'],
-        ['leading space', ' af'],
         ['embedded whitespace', 'a f'],
-        ['a trailing tab', 'af\t'],
-        ['a trailing line feed', 'af\n'],
-        ['a trailing Unicode line separator', 'af\u2028'],
         ['a fullwidth letter', 'ａf'],
         ['a non-ASCII digit', '٠f'],
         ['a lone surrogate', 'af\ud800'],
@@ -163,5 +159,43 @@ describe('isValidHex', () => {
         }>();
         expect(publicIsValidHex('0Xff', { prefix: 'required', maxLength: 2 })).toBe(true);
         expect(publicIsValidHex('0Xff')).toBe(false);
+    });
+});
+
+describe('isValidHex input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from value',
+        (whitespace) => {
+            const value = '00aF';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidHex(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['00aF'],
+        new String('00aF'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string value (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidHex, undefined, [value])).toBe(false);
     });
 });

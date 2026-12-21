@@ -7,25 +7,24 @@ import {
 /**
  * Checks whether a date falls within configurable inclusive or exclusive bounds.
  *
- * The value and each bound accept a valid Date or a string accepted by isValidIsoDate:
- * YYYY-MM-DD, or YYYY-MM-DDTHH:mm:ss[.digits](Z|+HH:mm|-HH:mm). Date-only strings mean
- * midnight UTC at the start of that day, so a later timestamp on an inclusive maximum's
- * day falls outside the range. Use the next day with maxInclusive false for whole days.
+ * Accepts valid Dates and isValidIsoDate strings for the value and optional min/max bounds. All
+ * date strings are trimmed before parsing. Date-only strings mean midnight UTC; timestamps apply
+ * their written offsets; Dates use their millisecond time value. Exact comparison preserves
+ * every fractional digit without rounding or host-zone dependence. Inclusive flags default to
+ * true; omitted or undefined bounds leave a side open. Equal bounds pass only with both
+ * endpoints inclusive; reversed bounds fail. Malformed bounds, flags and null/array/non-object
+ * options fail without coercion. Option getter errors propagate. Checks range membership without
+ * issuance or event verification.
  *
- * Both endpoints are included by default. An omitted or undefined bound leaves that
- * side open; with neither bound, any supported date passes. Equal bounds accept only
- * that instant when both endpoints are inclusive. Reversed bounds always fail.
- *
- * Compares exact instants after applying written UTC offsets. Fractional seconds keep
- * every digit without rounding; Date instances have millisecond precision. Results do
- * not depend on the clock or host time zone. Inputs and options are not mutated,
- * trimmed, normalized or coerced. Unsupported runtime values, invalid Dates, malformed
- * bounds or inclusion flags, and null, array or non-object options return false.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Valid Date instances are also accepted. Other runtime types are rejected without coercion.
+ * Caller-owned inputs are unchanged.
  *
  * @param value - Date or ISO date/timestamp string to check.
  * @param options - Optional min/max bounds and independent minInclusive/maxInclusive flags.
- * @returns `true` when the value is a supported date that satisfies every configured
- * bound; otherwise, `false`, including for empty ranges and unsupported runtime inputs.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * unsupported runtime input types.
  * @throws If reading an option property invokes a getter or proxy that throws.
  *
  * @example

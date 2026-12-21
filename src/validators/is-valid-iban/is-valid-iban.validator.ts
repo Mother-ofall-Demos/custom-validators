@@ -1,3 +1,4 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import { IBAN_CODE_LENGTHS } from '../../enums/iban-code-lengths.enum.ts';
 import { convertLettersToNumbers } from '../../utilities/convert-letters-to-numbers/convert-letters-to-numbers.utility.ts';
 import { mod97 } from '../../utilities/mod-97/mod-97.utility.ts';
@@ -7,32 +8,40 @@ import { isValidIbanCountryCode } from '../is-valid-iban-country-code/is-valid-i
 /**
  * Checks if the given IBAN (International Bank Account Number) is valid.
  *
- * Removes all ASCII spaces (` `) and hyphens (`-`) before validating and accepts
- * uppercase or lowercase ASCII letters. Other characters, including tabs, newlines,
- * and Unicode digits, return `false`.
- * Requires a supported country code, two check digits, the country's IBAN length,
- * and an alphanumeric account number with a valid checksum. This only checks the
- * format and checksum of the IBAN, not the existence of the bank account itself.
- * Uses the shared letter conversion (A=10 through Z=35) after uppercasing the
- * rearranged identifier, preserving the existing case-insensitive input rules.
+ * After trimming, removes every ASCII space and hyphen. Requires ASCII letters in either case, a
+ * supported country, its configured length and two numeric check digits. Rearranges the first
+ * four characters and expands letters before requiring mod97 remainder one. Leading zeros are
+ * preserved without whole-number conversion. Interior tabs, newlines, nonbreaking spaces and
+ * Unicode dashes/digits fail. Country-specific account patterns and domestic checksums are not
+ * enforced. Does not establish account existence, ownership or usability.
+ *
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param iban - The IBAN string to validate.
- * @returns `true` if the IBAN is valid, `false` otherwise.
- * @throws {TypeError} If a non-string input lacks the required string methods.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
  * isValidIban('DE89370400440532013000'); // true
  * isValidIban('DE89370400440532013001'); // false
  * isValidIban('DE89370400440532013000 '); // true (spaces are ignored)
- * isValidIban('DE89370400440532013000\t'); // false (tabs are not ignored)
- * isValidIban('DE89370400440532013000\n'); // false (newlines are not ignored)
- * isValidIban('DE89370400440532013000\u00A0'); // false (non-breaking spaces are not ignored)
+ * isValidIban('DE89370400440532013000\t'); // true (surrounding whitespace is trimmed)
+ * isValidIban('DE89370400440532013000\n'); // true (surrounding whitespace is trimmed)
+ * isValidIban('DE89370400440532013000\u00A0'); // true (surrounding whitespace is trimmed)
  * isValidIban('DE89 3704 0044 0532 0130 00'); // true (spaces are ignored)
  * ```
  */
 export function isValidIban(iban: string): boolean {
-    const sanitizedIban = removeCharacterFromStringUtility(iban, [' ', '-']);
+    const normalizedIban = normalizeString(iban);
+    if (normalizedIban === null) {
+        return false;
+    }
+
+    const sanitizedIban = removeCharacterFromStringUtility(normalizedIban, [' ', '-']);
 
     // require the IBAN to have at least 4 characters (country code + check digits)
     if (sanitizedIban.length < 4) {
