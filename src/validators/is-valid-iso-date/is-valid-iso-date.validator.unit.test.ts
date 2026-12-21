@@ -173,16 +173,7 @@ describe('isValidIsoDate', () => {
     });
 
     it.each([
-        { name: 'a space', character: ' ' },
-        { name: 'a tab', character: '\t' },
-        { name: 'a newline', character: '\n' },
-        { name: 'a carriage return', character: '\r' },
-        { name: 'CRLF', character: '\r\n' },
-        { name: 'a nonbreaking space', character: '\u00a0' },
         { name: 'a zero-width space', character: '\u200b' },
-        { name: 'a Unicode line separator', character: '\u2028' },
-        { name: 'a Unicode paragraph separator', character: '\u2029' },
-        { name: 'a byte-order mark', character: '\ufeff' },
         { name: 'a null character', character: '\0' },
     ])('rejects $name without whitespace removal or normalization', ({ character }) => {
         for (const value of ['2024-02-29', '2024-02-29T12:30:45.123Z']) {
@@ -261,5 +252,43 @@ describe('isValidIsoDate', () => {
         expect(publicIsValidIsoDate('2024-02-29')).toBe(true);
         expect(publicIsValidIsoDate('2023-02-29')).toBe(false);
         expectTypeOf(publicIsValidIsoDate).toEqualTypeOf<(value: string) => boolean>();
+    });
+});
+
+describe('isValidIsoDate input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from value',
+        (whitespace) => {
+            const value = '2024-02-29';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidIsoDate(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['2024-02-29'],
+        new String('2024-02-29'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string value (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidIsoDate, undefined, [value])).toBe(false);
     });
 });

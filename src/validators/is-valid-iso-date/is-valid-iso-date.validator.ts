@@ -1,3 +1,4 @@
+import { normalizeString } from '../../utilities/normalize-string/normalize-string.utility.ts';
 import { isValidDateParts } from '../../utilities/is-valid-date-parts/is-valid-date-parts.utility.ts';
 
 const ISO_DATE_REGEX = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/;
@@ -7,25 +8,21 @@ const ISO_TIME_REGEX =
 /**
  * Checks a strict ISO calendar-date or timezone-qualified timestamp profile.
  *
- * Accepts YYYY-MM-DD or YYYY-MM-DDTHH:mm:ss[.digits](Z|+HH:mm|-HH:mm), using
- * ASCII digits and four-digit years 0000–9999. Lowercase t and z are also
- * accepted. Calendar dates follow Gregorian leap-year rules, including year
- * zero. Hours and offset hours must be 00–23; minutes, seconds and offset
- * minutes must be 00–59. Fractions require one or more digits, without a cap.
+ * Accepts exact ASCII YYYY-MM-DD dates or YYYY-MM-DDTHH:mm:ss[.digits](Z|+HH:mm|-HH:mm)
+ * timestamps after trimming, with lowercase t/z also supported. Years are 0000–9999 with
+ * Gregorian leap rules; hours and offset hours are 00–23 and minutes/seconds are 00–59.
+ * Fractions have one or more digits without conversion, rounding or a cap. No UTC conversion,
+ * clock lookup or zone resolution occurs. Other ISO forms, leap seconds, 24:00, interior
+ * whitespace and rollover dates fail. Checks calendar and syntax only.
  *
- * Reuses isValidDateParts without accepting date rollover. Does not trim,
- * normalize Unicode, coerce runtime values, round fractions or modify input.
- * Checks written fields without converting to UTC, consulting the clock or
- * resolving time zones. An offset's real-world use is not verified; -00:00
- * is accepted as syntax. Date objects are not supported.
- *
- * Partial, basic, week and ordinal dates, expanded years, timezone-free times,
- * minute-only timestamps, comma fractions, leap seconds, 24:00 and intervals
- * are outside this profile.
+ * String inputs are trimmed with String.prototype.trim() before validation. Interior characters,
+ * case and Unicode spelling are preserved except for the format-specific rules described here.
+ * Non-string runtime inputs are rejected without coercion or calls to their methods.
+ * Caller-owned inputs are unchanged.
  *
  * @param value - Complete ISO calendar-date or supported zoned timestamp string.
- * @returns True when the exact format, calendar date, time and offset ranges
- * pass; otherwise, false, including for non-string runtime inputs.
+ * @returns True when the documented checks pass after trimming; otherwise false, including for
+ * non-string runtime inputs.
  *
  * @example
  * ```ts
@@ -39,17 +36,21 @@ const ISO_TIME_REGEX =
  * isValidIsoDate('2024-02-29T24:00:00Z'); // false (hour out of range)
  * isValidIsoDate('2024-02-29T12:30:45'); // false (timezone required)
  * isValidIsoDate('20240229'); // false (basic format unsupported)
- * isValidIsoDate(' 2024-02-29 '); // false (no trimming)
+ * isValidIsoDate(' 2024-02-29 '); // true (surrounding whitespace is trimmed)
  * isValidIsoDate(''); // false
  * ```
  */
 export function isValidIsoDate(value: string): boolean {
-    if (typeof value !== 'string') {
+    const normalizedValue = normalizeString(value);
+    if (normalizedValue === null) {
         return false;
     }
 
-    const date = ISO_DATE_REGEX.exec(value.slice(0, 10));
-    if (date === null || (value.length > 10 && !ISO_TIME_REGEX.test(value.slice(10)))) {
+    const date = ISO_DATE_REGEX.exec(normalizedValue.slice(0, 10));
+    if (
+        date === null ||
+        (normalizedValue.length > 10 && !ISO_TIME_REGEX.test(normalizedValue.slice(10)))
+    ) {
         return false;
     }
 
