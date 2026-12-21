@@ -27,12 +27,7 @@ describe('isValidDriverLicenseNumber', () => {
                     '',
                     '0'.repeat(128),
                     value.repeat(128),
-                    ' ' + value,
-                    value + ' ',
-                    value + '\n',
-                    value + '\r\n',
-                    value + '\t',
-                    value + '\u00a0',
+
                     value + '\u200b',
                     '１' + value.slice(1),
                     '١' + value.slice(1),
@@ -136,9 +131,6 @@ describe('isValidDriverLicenseNumber', () => {
         'MX',
         'us-ca',
         'US-ca',
-        ' US-CA',
-        'US-CA ',
-        'US-CA\n',
         'California',
         'toString',
         'constructor',
@@ -193,5 +185,80 @@ describe('isValidDriverLicenseNumber', () => {
         expectTypeOf(isValidDriverLicenseNumber).toEqualTypeOf<
             (value: string, jurisdictionCode: string) => boolean
         >();
+    });
+});
+
+describe('isValidDriverLicenseNumber input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from value',
+        (whitespace) => {
+            const value = 'A1234567';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidDriverLicenseNumber(candidate, 'US-CA')).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['A1234567'],
+        new String('A1234567'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string value (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidDriverLicenseNumber, undefined, [value, 'US-CA'])).toBe(false);
+    });
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from jurisdictionCode',
+        (whitespace) => {
+            const value = 'US-CA';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidDriverLicenseNumber('A1234567', candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['US-CA'],
+        new String('US-CA'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string jurisdictionCode (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidDriverLicenseNumber, undefined, ['A1234567', value])).toBe(
+            false
+        );
     });
 });
