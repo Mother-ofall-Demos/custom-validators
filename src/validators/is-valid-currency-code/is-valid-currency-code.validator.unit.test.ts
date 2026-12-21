@@ -59,16 +59,7 @@ describe('isValidCurrencyCode', () => {
         { name: 'a numeric code', value: '840' },
         { name: 'a leading zero', value: '0USD' },
         { name: 'a digit instead of a letter', value: 'US0' },
-        { name: 'a leading space', value: ' USD' },
-        { name: 'a trailing space', value: 'USD ' },
-        { name: 'surrounding spaces', value: ' USD ' },
         { name: 'an internal space', value: 'U SD' },
-        { name: 'a trailing tab', value: 'USD\t' },
-        { name: 'a leading newline', value: '\nUSD' },
-        { name: 'a trailing newline', value: 'USD\n' },
-        { name: 'a trailing carriage return', value: 'USD\r' },
-        { name: 'a leading nonbreaking space', value: '\u00a0USD' },
-        { name: 'a leading byte-order mark', value: '\ufeffUSD' },
         { name: 'a zero-width space', value: 'US\u200bD' },
         { name: 'a null character', value: 'USD\u0000' },
         { name: 'a hyphen separator', value: 'U-SD' },
@@ -93,24 +84,8 @@ describe('isValidCurrencyCode', () => {
         expect(isValidCurrencyCode(value)).toBe(false);
     });
 
-    it.each<{ name: string; value: unknown }>([
-        { name: 'null', value: null },
-        { name: 'undefined', value: undefined },
-        { name: 'a number', value: 840 },
-        { name: 'NaN', value: NaN },
-        { name: 'a bigint', value: 840n },
-        { name: 'a boolean', value: false },
-        { name: 'a symbol', value: Symbol('USD') },
-        { name: 'a plain object', value: {} },
-        { name: 'an array containing a code', value: ['USD'] },
-        { name: 'an object with only a toString method', value: { toString: () => 'USD' } },
-        { name: 'a non-callable toUpperCase property', value: { toUpperCase: 'USD' } },
-    ])('throws TypeError for $name supplied at runtime', ({ value }) => {
-        expect(() => Reflect.apply(isValidCurrencyCode, undefined, [value])).toThrow(TypeError);
-    });
-
-    it('declares a string parameter and a CurrencyCode type predicate', () => {
-        expectTypeOf(isValidCurrencyCode).toEqualTypeOf<(code: string) => code is CurrencyCode>();
+    it('declares a string parameter and a boolean result after normalization', () => {
+        expectTypeOf(isValidCurrencyCode).toEqualTypeOf<(code: string) => boolean>();
     });
 
     it('exposes the same validator, currency codes, and type through the package entry point', () => {
@@ -120,5 +95,43 @@ describe('isValidCurrencyCode', () => {
         expectTypeOf<PublicCurrencyCode>().toEqualTypeOf<CurrencyCode>();
         expect(publicIsValidCurrencyCode('usd')).toBe(true);
         expect(publicIsValidCurrencyCode('ZZZ')).toBe(false);
+    });
+});
+
+describe('isValidCurrencyCode input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from code',
+        (whitespace) => {
+            const value = 'USD';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidCurrencyCode(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['USD'],
+        new String('USD'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string code (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidCurrencyCode, undefined, [value])).toBe(false);
     });
 });
