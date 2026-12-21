@@ -2,9 +2,6 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import { isValidIsbn10 as publicIsValidIsbn10 } from '../../../index.ts';
 import { isValidIsbn10 } from './is-valid-isbn10.validator.ts';
 
-type RuntimeIsbnCase = { name: string; value: unknown };
-type ThrowingIsbnCase = { name: string; createInput: (error: Error) => unknown };
-
 // Includes the JSDoc examples and synthetic checksum fixtures, without asserting assignment.
 const VALID_ISBNS = [
     '0306406152',
@@ -126,15 +123,7 @@ describe('isValidIsbn10', () => {
     );
 
     it.each([
-        { name: 'an ASCII space', character: ' ' },
-        { name: 'a tab', character: '\t' },
-        { name: 'a newline', character: '\n' },
-        { name: 'a carriage return', character: '\r' },
-        { name: 'a nonbreaking space', character: '\u00a0' },
-        { name: 'a Unicode line separator', character: '\u2028' },
-        { name: 'a Unicode paragraph separator', character: '\u2029' },
         { name: 'a zero-width space', character: '\u200b' },
-        { name: 'a byte-order mark', character: '\ufeff' },
         { name: 'a null character', character: '\u0000' },
         { name: 'a lowercase x', character: 'x' },
         { name: 'an uppercase letter other than X', character: 'A' },
@@ -168,99 +157,8 @@ describe('isValidIsbn10', () => {
         }
     );
 
-    it.each<RuntimeIsbnCase>([
-        { name: 'null', value: null },
-        { name: 'undefined', value: undefined },
-        { name: 'a number', value: 306406152 },
-        { name: 'a bigint', value: 306406152n },
-        { name: 'a boolean', value: true },
-        { name: 'NaN', value: NaN },
-        { name: 'Infinity', value: Infinity },
-        { name: 'a Symbol', value: Symbol('isbn') },
-        { name: 'a plain object', value: {} },
-        { name: 'an empty array', value: [] },
-        { name: 'an ISBN array', value: ['0306406152'] },
-        { name: 'a non-callable split method', value: { split: '-' } },
-        { name: 'a null split result', value: { split: () => null } },
-        { name: 'a split result without join', value: { split: () => ({}) } },
-        { name: 'a non-callable join method', value: { split: () => ({ join: '' }) } },
-    ])('throws TypeError for $name when required string operations fail', ({ value }) => {
-        expect(() => Reflect.apply(isValidIsbn10, undefined, [value])).toThrow(TypeError);
-    });
-
-    it('accepts a frozen boxed string without changing its spelling', () => {
-        const isbn = Object.freeze(new String('0-8044-2957-X'));
-        expect(Reflect.apply(isValidIsbn10, undefined, [isbn])).toBe(true);
-        expect(isbn.valueOf()).toBe('0-8044-2957-X');
-    });
-
     it('returns false for a boxed string with an invalid checksum', () => {
         expect(Reflect.apply(isValidIsbn10, undefined, [new String('0306406153')])).toBe(false);
-    });
-
-    it('checks the string produced by a custom runtime split/join chain', () => {
-        const value = { split: () => ['030', '640', '615', '2'] };
-        expect(Reflect.apply(isValidIsbn10, undefined, [value])).toBe(true);
-    });
-
-    it.each<ThrowingIsbnCase>([
-        {
-            name: 'split property access',
-            createInput: (error) => ({
-                get split() {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'a split call',
-            createInput: (error) => ({
-                split: () => {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'join property access',
-            createInput: (error) => ({
-                split: () => ({
-                    get join() {
-                        throw error;
-                    },
-                }),
-            }),
-        },
-        {
-            name: 'a join call',
-            createInput: (error) => ({
-                split: () => ({
-                    join: () => {
-                        throw error;
-                    },
-                }),
-            }),
-        },
-        {
-            name: 'string conversion inside join',
-            createInput: (error) => ({
-                split: () => [
-                    {
-                        toString: () => {
-                            throw error;
-                        },
-                    },
-                ],
-            }),
-        },
-    ])('propagates the original error from $name', ({ createInput }) => {
-        const inputError = new Error('Cannot read ISBN');
-        let receivedError: unknown;
-        try {
-            Reflect.apply(isValidIsbn10, undefined, [createInput(inputError)]);
-        } catch (error) {
-            receivedError = error;
-        }
-        expect(receivedError).toBe(inputError);
     });
 
     it('returns consistent results across repeated calls', () => {
@@ -276,5 +174,43 @@ describe('isValidIsbn10', () => {
         expect(publicIsValidIsbn10('0306406152')).toBe(true);
         expect(publicIsValidIsbn10('0306406153')).toBe(false);
         expectTypeOf(publicIsValidIsbn10).toEqualTypeOf<(isbn: string) => boolean>();
+    });
+});
+
+describe('isValidIsbn10 input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from isbn',
+        (whitespace) => {
+            const value = '0306406152';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidIsbn10(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['0306406152'],
+        new String('0306406152'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string isbn (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidIsbn10, undefined, [value])).toBe(false);
     });
 });
