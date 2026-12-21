@@ -72,9 +72,7 @@ describe('isValidNationalId', () => {
             '',
             valid.slice(1),
             valid + '0',
-            valid + '\n',
-            ' ' + valid,
-            valid + ' ',
+
             valid.slice(0, 2) + '-' + valid.slice(2),
             '１' + valid.slice(1),
         ]) {
@@ -179,10 +177,7 @@ describe('isValidNationalId', () => {
                     '',
                     '0'.repeat(128),
                     value.repeat(20),
-                    value + '\n',
-                    value + '\t',
-                    ' ' + value,
-                    value + ' ',
+
                     '１' + value.slice(1),
                     value + '!',
                     value.slice(0, -1) + '😀',
@@ -280,7 +275,7 @@ describe('isValidNationalId', () => {
                 expect(isValidNationalId('12345678Z', country), country).toBe(false);
         }
     });
-    it.each(['', 'es', ' ES', 'ES ', 'XK', 'ZZ', 'toString', 'constructor', '__proto__'])(
+    it.each(['', 'es', 'XK', 'ZZ', 'toString', 'constructor', '__proto__'])(
         'rejects unknown country code %j',
         (code) => {
             expect(getNationalIdCoverage(code)).toBeUndefined();
@@ -302,5 +297,116 @@ describe('isValidNationalId', () => {
         expectTypeOf(isValidNationalId).toEqualTypeOf<
             (value: string, countryCode: string) => boolean
         >();
+    });
+});
+
+describe('getNationalIdCoverage input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from countryCode',
+        (whitespace) => {
+            const value = 'ES';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(getNationalIdCoverage(candidate)).toBe('partial');
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['ES'],
+        new String('ES'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string countryCode (case %#) without coercion', (value) => {
+        expect(Reflect.apply(getNationalIdCoverage, undefined, [value])).toBeUndefined();
+    });
+});
+
+describe('isValidNationalId input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from value',
+        (whitespace) => {
+            const value = '12345678Z';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidNationalId(candidate, 'ES')).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['12345678Z'],
+        new String('12345678Z'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string value (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidNationalId, undefined, [value, 'ES'])).toBe(false);
+    });
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from countryCode',
+        (whitespace) => {
+            const value = 'ES';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidNationalId('12345678Z', candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['ES'],
+        new String('ES'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string countryCode (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidNationalId, undefined, ['12345678Z', value])).toBe(false);
     });
 });
