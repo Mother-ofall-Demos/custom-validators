@@ -8,8 +8,9 @@ about current registration. No runtime dependency or network service is used.
 ## Public prefix contract
 
 The existing `VAT_PREFIXES` registry recognizes 31 prefixes for 30 jurisdictions. Resolution
-uses the longest matching prefix. Uppercase ASCII letters and digits are required throughout;
-spaces, punctuation, lowercase and Unicode are rejected without normalization. Leading zeros
+uses the longest matching prefix. Surrounding ECMAScript whitespace is trimmed before validation.
+Uppercase ASCII letters and digits are then required throughout; interior whitespace,
+punctuation, lowercase and Unicode are rejected. Non-string inputs return `false` without coercion. Leading zeros
 are preserved. `EL → GR`, `XI → GB`, and `CHE → CH` are intentional mappings. `GR`, `CH`,
 `IM`, `MC`, and arbitrary ISO codes are not accepted as prefixes.
 
