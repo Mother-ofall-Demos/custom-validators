@@ -3,7 +3,6 @@ import { isValidPhone as publicIsValidPhone } from '../../../index.ts';
 import { isValidPhone } from './is-valid-phone.validator.ts';
 
 type RuntimePhoneCase = { name: string; value: unknown };
-type ThrowingPhoneCase = { name: string; createInput: (error: Error) => unknown };
 
 const PHONE = '+12025550123';
 
@@ -82,18 +81,7 @@ describe('isValidPhone', () => {
     });
 
     it.each([
-        { name: 'a space', character: ' ' },
-        { name: 'a tab', character: '\t' },
-        { name: 'a newline', character: '\n' },
-        { name: 'a carriage return', character: '\r' },
-        { name: 'CRLF', character: '\r\n' },
-        { name: 'a vertical tab', character: '\v' },
-        { name: 'a form feed', character: '\f' },
-        { name: 'a nonbreaking space', character: '\u00a0' },
         { name: 'a zero-width space', character: '\u200b' },
-        { name: 'a byte-order mark', character: '\ufeff' },
-        { name: 'a Unicode line separator', character: '\u2028' },
-        { name: 'a Unicode paragraph separator', character: '\u2029' },
         { name: 'a null character', character: '\0' },
         { name: 'a hyphen', character: '-' },
         { name: 'an en dash', character: '–' },
@@ -161,91 +149,6 @@ describe('isValidPhone', () => {
         expect(Reflect.apply(isValidPhone, undefined, [value])).toBe(false);
     });
 
-    it.each<RuntimePhoneCase>([
-        { name: 'a two-digit number', value: 12 },
-        { name: 'an ordinary integer', value: 12025550123 },
-        { name: 'a fifteen-digit integer', value: 999999999999999 },
-        { name: 'a bigint', value: 12n },
-        { name: 'a boxed number', value: new Number(12) },
-        { name: 'a boxed string', value: new String(PHONE) },
-        { name: 'a single-element array', value: Object.freeze([PHONE]) },
-        { name: 'a string-like object', value: { toString: () => PHONE } },
-        {
-            name: 'an object with primitive conversion',
-            value: { [Symbol.toPrimitive]: () => PHONE },
-        },
-        {
-            name: 'an object falling back to valueOf',
-            value: { toString: () => ({}), valueOf: () => PHONE },
-        },
-    ])('accepts $name when runtime conversion yields a matching number', ({ value }) => {
-        expect(Reflect.apply(isValidPhone, undefined, [value])).toBe(true);
-    });
-
-    it.each<RuntimePhoneCase>([
-        { name: 'a Symbol', value: Symbol('phone') },
-        { name: 'a boxed Symbol', value: Object(Symbol('phone')) },
-        { name: 'an object without conversion methods', value: Object.create(null) },
-        { name: 'an object converting to a Symbol', value: { toString: () => Symbol('phone') } },
-        {
-            name: 'an object converting to a nonprimitive',
-            value: { [Symbol.toPrimitive]: () => ({}) },
-        },
-    ])('throws TypeError when $name cannot be converted to a string', ({ value }) => {
-        expect(() => Reflect.apply(isValidPhone, undefined, [value])).toThrow(TypeError);
-    });
-
-    it.each<ThrowingPhoneCase>([
-        {
-            name: 'primitive-conversion property access',
-            createInput: (error) => ({
-                get [Symbol.toPrimitive]() {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'primitive conversion',
-            createInput: (error) => ({
-                [Symbol.toPrimitive]: () => {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'a toString call',
-            createInput: (error) => ({
-                toString: () => {
-                    throw error;
-                },
-            }),
-        },
-        {
-            name: 'a valueOf fallback',
-            createInput: (error) => ({
-                toString: () => ({}),
-                valueOf: () => {
-                    throw error;
-                },
-            }),
-        },
-    ])('propagates the original error from $name', ({ createInput }) => {
-        const conversionError = new Error('Cannot convert phone');
-        let receivedError: unknown;
-        try {
-            Reflect.apply(isValidPhone, undefined, [createInput(conversionError)]);
-        } catch (error) {
-            receivedError = error;
-        }
-        expect(receivedError).toBe(conversionError);
-    });
-
-    it('accepts a frozen boxed string without changing its spelling', () => {
-        const phone = Object.freeze(new String(PHONE));
-        expect(Reflect.apply(isValidPhone, undefined, [phone])).toBe(true);
-        expect(phone.valueOf()).toBe(PHONE);
-    });
-
     it('returns consistent results across repeated calls', () => {
         for (let call = 0; call < 3; call++) {
             expect(isValidPhone(PHONE)).toBe(true);
@@ -261,5 +164,43 @@ describe('isValidPhone', () => {
         expect(publicIsValidPhone('invalid')).toBe(false);
         expectTypeOf(publicIsValidPhone).toEqualTypeOf<(phone: string) => boolean>();
         expectTypeOf(isValidPhone(PHONE)).toEqualTypeOf<boolean>();
+    });
+});
+
+describe('isValidPhone input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from phone',
+        (whitespace) => {
+            const value = '+12025550123';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidPhone(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['+12025550123'],
+        new String('+12025550123'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string phone (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidPhone, undefined, [value])).toBe(false);
     });
 });
