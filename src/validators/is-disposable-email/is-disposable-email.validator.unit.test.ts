@@ -48,8 +48,6 @@ describe('isDisposableEmail', () => {
         { name: 'a quoted local part', email: '"user"@mailinator.com' },
         { name: 'a non-ASCII local part', email: 'usér@mailinator.com' },
         { name: 'a display name and brackets', email: 'User <user@mailinator.com>' },
-        { name: 'a leading space', email: ' user@mailinator.com' },
-        { name: 'a trailing newline', email: 'user@mailinator.com\n' },
         { name: 'a host with a port', email: 'user@mailinator.com:443' },
         { name: 'a host with a trailing root dot', email: 'user@mailinator.com.' },
         { name: 'a non-ASCII domain lookalike', email: 'user@inboxKitten.com' },
@@ -79,5 +77,43 @@ describe('isDisposableEmail', () => {
             expect(isDisposableEmail(value as string)).toBe(false);
         }
         expect(toString).not.toHaveBeenCalled();
+    });
+});
+
+describe('isDisposableEmail input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from email',
+        (whitespace) => {
+            const value = 'user@mailinator.com';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isDisposableEmail(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['user@mailinator.com'],
+        new String('user@mailinator.com'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string email (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isDisposableEmail, undefined, [value])).toBe(false);
     });
 });
