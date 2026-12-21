@@ -25,8 +25,6 @@ describe('isValidE164', () => {
     it.each([
         { name: 'a duplicate plus', value: '++12025550123' },
         { name: 'an embedded plus', value: '1202+5550123' },
-        { name: 'a leading space', value: ' +12025550123' },
-        { name: 'a trailing newline', value: '+12025550123\n' },
         { name: 'embedded spaces', value: '+1 202 555 0123' },
         { name: 'hyphens', value: '+1-202-555-0123' },
         { name: 'parentheses', value: '+1(202)5550123' },
@@ -37,37 +35,42 @@ describe('isValidE164', () => {
     ])('rejects $name', ({ value }) => {
         expect(isValidE164(value)).toBe(false);
     });
+});
 
-    it.each<{ name: string; value: unknown; expected: boolean }>([
-        { name: 'a matching number', value: 12025550123, expected: true },
-        { name: 'a fractional number', value: 12.5, expected: false },
-        { name: 'a string-like object', value: { toString: () => '+12025550123' }, expected: true },
-        { name: 'null', value: null, expected: false },
-    ])('returns $expected after converting $name to a string', ({ value, expected }) => {
-        expect(Reflect.apply(isValidE164, undefined, [value])).toBe(expected);
-    });
-
-    it.each<{ name: string; value: unknown }>([
-        { name: 'a Symbol', value: Symbol('phone number') },
-        { name: 'an object without conversion methods', value: Object.create(null) },
-    ])('throws TypeError when given $name', ({ value }) => {
-        expect(() => Reflect.apply(isValidE164, undefined, [value])).toThrow(TypeError);
-    });
-
-    it('propagates the original error from custom string conversion', () => {
-        const conversionError = new Error('Cannot convert phone number');
-        const value = {
-            toString() {
-                throw conversionError;
-            },
-        };
-
-        let receivedError: unknown;
-        try {
-            Reflect.apply(isValidE164, undefined, [value]);
-        } catch (error) {
-            receivedError = error;
+describe('isValidE164 input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from value',
+        (whitespace) => {
+            const value = '+12025550123';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidE164(candidate)).toBe(true);
+            }
         }
-        expect(receivedError).toBe(conversionError);
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['+12025550123'],
+        new String('+12025550123'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string value (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidE164, undefined, [value])).toBe(false);
     });
 });
