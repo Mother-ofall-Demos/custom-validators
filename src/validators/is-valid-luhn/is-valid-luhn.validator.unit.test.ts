@@ -92,17 +92,8 @@ describe('isValidLuhn', () => {
     });
 
     it.each([
-        { name: 'an ASCII space', character: ' ' },
         { name: 'a hyphen', character: '-' },
-        { name: 'a tab', character: '\t' },
-        { name: 'a newline', character: '\n' },
-        { name: 'a carriage return', character: '\r' },
-        { name: 'CRLF', character: '\r\n' },
-        { name: 'a nonbreaking space', character: '\u00a0' },
-        { name: 'a Unicode line separator', character: '\u2028' },
-        { name: 'a Unicode paragraph separator', character: '\u2029' },
         { name: 'a zero-width space', character: '\u200b' },
-        { name: 'a byte-order mark', character: '\ufeff' },
         { name: 'a null character', character: '\u0000' },
         { name: 'an uppercase letter', character: 'A' },
         { name: 'a lowercase letter', character: 'a' },
@@ -186,5 +177,43 @@ describe('isValidLuhn', () => {
         expect(publicIsValidLuhn('79927398713')).toBe(true);
         expect(publicIsValidLuhn('79927398714')).toBe(false);
         expectTypeOf(publicIsValidLuhn).toEqualTypeOf<(input: string) => boolean>();
+    });
+});
+
+describe('isValidLuhn input normalization', () => {
+    it.each([' ', '\t', '\n', '\u00a0', '\u2003', '\ufeff', ' \t\n\u00a0\ufeff'])(
+        'trims surrounding whitespace %j from input',
+        (whitespace) => {
+            const value = '79927398713';
+            for (const candidate of [
+                whitespace + value,
+                value + whitespace,
+                whitespace + value + whitespace,
+            ]) {
+                expect(isValidLuhn(candidate)).toBe(true);
+            }
+        }
+    );
+
+    it.each([
+        undefined,
+        null,
+        123,
+        123n,
+        true,
+        Symbol('input'),
+        [],
+        ['79927398713'],
+        new String('79927398713'),
+        {
+            [Symbol.toPrimitive]() {
+                throw new Error('Must not coerce input');
+            },
+            get trim() {
+                throw new Error('Must not access input methods');
+            },
+        },
+    ])('rejects non-string input (case %#) without coercion', (value) => {
+        expect(Reflect.apply(isValidLuhn, undefined, [value])).toBe(false);
     });
 });
