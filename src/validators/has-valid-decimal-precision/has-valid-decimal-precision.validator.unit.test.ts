@@ -51,6 +51,7 @@ describe('hasValidDecimalPrecision', () => {
         { value: -1.25e21, integerDigits: 22, fractionDigits: 0 },
         { value: 999999999999999.9, integerDigits: 15, fractionDigits: 1 },
         { value: Number.MAX_SAFE_INTEGER, integerDigits: 16, fractionDigits: 0 },
+        // eslint-disable-next-line no-loss-of-precision -- Deliberately tests an already-rounded input.
         { value: 12345678901234567890, integerDigits: 20, fractionDigits: 0 },
         { value: Number.MAX_VALUE, integerDigits: 309, fractionDigits: 0 },
         { value: Number.EPSILON, integerDigits: 0, fractionDigits: 31 },

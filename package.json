@@ -50,6 +50,9 @@
         "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
         "format": "prettier . --check",
         "format:fix": "prettier . --write",
+        "lint": "eslint . --max-warnings 0",
+        "lint:fix": "eslint . --fix --max-warnings 0",
+        "test:lint": "node --test eslint/*.unit.test.js",
         "test": "vitest run",
         "test:watch": "vitest --watch",
         "test:coverage": "vitest run --coverage",
@@ -63,12 +66,18 @@
         "npm": "^10.0.0 || ^11.0.0"
     },
     "devDependencies": {
+        "@eslint/js": "^10.0.1",
         "@types/node": "26.6.12",
+        "@typescript/native": "npm:typescript@7.0.2",
         "@vitest/coverage-v8": "5.1.2",
         "concurrently": "^10.0.5",
+        "eslint": "^10.17.0",
+        "eslint-config-prettier": "^10.2.0",
+        "globals": "^17.15.1",
         "husky": "^9.1.7",
         "prettier": "^3.9.9",
-        "typescript": "^7.0.2",
+        "typescript": "6.0.2",
+        "typescript-eslint": "^8.77.0",
         "vitest": "5.1.2"
     }
 }
