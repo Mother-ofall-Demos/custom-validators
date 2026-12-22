@@ -2,6 +2,7 @@ import { normalizeString } from '../../utilities/normalize-string/normalize-stri
 import { urlHostnameChecks } from '../../utilities/url-hostname-checks/url-hostname-checks.utility.ts';
 
 const ABSOLUTE_WEB_URL_REGEX = /^https?:\/\/[^/?#]/i;
+// eslint-disable-next-line no-control-regex -- URL validation explicitly rejects C0/C1 controls.
 const INVALID_URL_CHARACTER_REGEX = /[\s\u0000-\u001f\u007f-\u009f\\<>"`{}|^\uD800-\uDFFF]/u;
 const INVALID_PERCENT_ESCAPE_REGEX = /%(?![0-9a-f]{2})/i;
 
