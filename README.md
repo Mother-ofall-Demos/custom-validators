@@ -14,6 +14,8 @@ The library covers:
 String validators trim surrounding whitespace and reject non-string inputs without coercion.
 Passwords and the Unicode normalization/confusable checks preserve exact content. Case and
 separator handling remain specific to each format; numeric validators keep their numeric inputs.
+See [invalid and empty inputs](docs/API.md#invalid-and-empty-inputs) for explicit `null`,
+`undefined`, non-string and empty-value results, including empty base64 and coordinate coercion.
 A passing result means only that the documented checks passed. Syntax and checksum checks do not establish ownership, real-world
 existence, issuance or reachability, and do not verify digital signatures. In particular,
 `isValidJwt` checks token format without verifying its signature or claims. See the

@@ -39,6 +39,41 @@ These rules change acceptance of padded values and replace legacy coercion or no
 exceptions with rejection. Validators return results rather than normalized values. Consumers
 that store, compare, decode or verify input must apply the same trimming explicitly.
 
+## Invalid and empty inputs
+
+For primary data arguments, the following results assume that other required arguments and
+options are valid. Non-string runtime inputs include numbers, booleans, bigints, symbols,
+arrays, plain objects, functions and boxed strings; string validators do not coerce them.
+
+| Function group                                     | `null`, `undefined` and unsupported runtime types | Empty string `''` or whitespace-only string                                                          |
+| -------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Other boolean string/date validators               | `false`                                           | `false` after trimming.                                                                              |
+| `isValidBase64`                                    | `false`                                           | `true`: the empty encoding represents zero bytes.                                                    |
+| `isUnicodeNormalized`                              | `false`                                           | Empty input passes for a supported form; whitespace must already be in that form, without trimming.  |
+| `hasConfusableCharacters`                          | `false`                                           | Empty input returns `false`; whitespace is checked against the bundled confusables without trimming. |
+| `meetsPasswordPolicy`                              | `false`                                           | `false` for empty input with the default policy; whitespace counts toward length.                    |
+| `detectCardBrand`, `getNationalIdCoverage`         | `undefined`                                       | `undefined`.                                                                                         |
+| Numeric validators other than `isValidCoordinates` | `false` for non-number data arguments             | `false` without conversion to a number.                                                              |
+
+`meetsPasswordPolicy('', { minLength: 0 })` passes; other configured requirements still apply.
+Whitespace-only passwords can pass when their exact code-point length and other requirements
+satisfy the policy. `isValidJson('null')` passes, while a runtime `null` value returns `false`.
+For Unicode normalization, `isUnicodeNormalized('\u00a0', 'NFKC')` returns `false` because a
+nonbreaking space normalizes to an ASCII space; `isUnicodeNormalized('')` returns `true`.
+`hasConfusableCharacters('\u00a0')` returns `true`, while ASCII spaces return `false`.
+
+`isValidCoordinates` preserves JavaScript relational coercion: `null`, empty strings and
+whitespace-only strings compare as zero and can pass in either position. `undefined` fails;
+an evaluated Symbol throws `TypeError`, and errors from conversion hooks propagate. See its
+[runtime contract](#isvalidcoordinates) for the other accepted non-number values.
+
+Required country/jurisdiction arguments reject `null`, `undefined`, non-strings and empty
+strings. Optional arguments use their documented defaults when omitted or `undefined`; this
+includes the current card-expiry reference date. Undefined date-range bounds leave that side
+open, whereas `null` and empty bounds fail. Null, array and non-object options fail; omitted
+required decimal-precision options fail. Unsupported port range selectors can throw, as
+documented under [`isValidPort`](#isvalidport).
+
 ## Public exports
 
 The package exports 71 functions, 9 runtime constants and 20 types. Import them from the
@@ -237,26 +272,10 @@ import {
 The [internal utilities](#internal-utilities) are implementation helpers and are not exported
 from the package entry point. The package's export map does not expose utility subpaths.
 
-`isInteger` and `isSafeInteger` accept `unknown`. String validators expect strings, and some may throw
-for other runtime types. `isValidCardExpiry` accepts strings or Dates. `isValidPort` expects
-a number and rejects non-number port values without coercion for supported range selectors.
-`isValidPercentage` expects a finite number and rejects non-number values or malformed options
-without coercion.
-`isMultipleOf` expects two finite numbers, rejecting non-number arguments and zero divisors
-without coercion.
-`hasValidDecimalPrecision` expects a finite number and rejects non-number values or malformed
-options without coercion.
-`isValidUsername` and `isValidHex` expect strings and reject non-string inputs or malformed
-options without coercion.
-`isValidCoordinates` expects numeric latitude and longitude arguments without runtime type checks.
-`isValidLuhn`, `isValidMod97`, `isValidMod11`, `isValidPassportNumber`, `isValidNationalId`,
-`getNationalIdCoverage`, `isValidDriverLicenseNumber`, `isValidIPv6`, `isValidPrivateIp`,
-`isValidPublicIp`, `isValidMacAddress`, `isValidUrl`, `isValidCorsOrigin`, `isValidIsoDate`,
-`isValidSemver`, `isValidCronExpression`, `isValidJson`, `isValidJwt`, `isValidBase64`,
-`isDisposableEmail`, `meetsPasswordPolicy`, `hasConfusableCharacters` and `isUnicodeNormalized`
-also reject unsupported runtime types. Detection functions use their own negative result:
-`detectCardBrand` and `getNationalIdCoverage` return `undefined` for unsupported runtime types,
-while `hasConfusableCharacters` returns `false`.
+`isInteger` and `isSafeInteger` accept `unknown`. Other TypeScript signatures describe the
+intended input types; runtime rejection results, empty values and coercion exceptions follow
+the [invalid and empty input rules](#invalid-and-empty-inputs). `isValidCardExpiry` and
+`isValidDateRange` accept strings or Dates.
 
 Option objects are read through ordinary property access. Getters can execute and their errors
 can propagate as specified in each function's section. These APIs do not promise to accept
