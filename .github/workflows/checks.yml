@@ -59,6 +59,14 @@ jobs:
             - name: Check formatting
               run: npm run format
 
+            - name: Lint code and source layout
+              if: matrix.artifact == 'node-nvmrc'
+              run: npm run lint
+
+            - name: Test repository lint rules
+              if: matrix.artifact == 'node-nvmrc'
+              run: npm run test:lint
+
             - name: Check TypeScript
               run: npm run tsc
 

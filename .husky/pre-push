@@ -1,6 +1,7 @@
 npm run concurrently -- --kill-others-on-fail \
-    --names "FORMAT,TYPECHECK,TEST" \
+    --names "FORMAT,LINT,TYPECHECK,TEST" \
     -c auto \
     "npm run format" \
+    "npm run lint && npm run test:lint" \
     "npm run tsc" \
     "npm run test:coverage"
