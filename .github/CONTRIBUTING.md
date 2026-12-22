@@ -69,7 +69,30 @@ Follow the existing TypeScript style:
 - Preserve strict TypeScript checks and use literal constant objects rather than TypeScript enums.
 - Keep validators deterministic, without I/O, shared mutable state, or mutation of caller inputs.
 - Preserve identifier leading zeros and avoid whole-number conversions that lose precision.
-- Let Prettier apply the repository's formatting rules. There is no separate lint command.
+- Let Prettier apply formatting rules; use ESLint for code and source-layout checks.
+
+ESLint uses `eslint.config.js` and recommended JavaScript/TypeScript rules. The local rules in
+`eslint/repository-plugin.js` enforce kebab-case source filenames and the exact paths in the table
+above. Validator and utility filenames must match their containing directory and have a matching
+`.unit.test.ts` file alongside them. Tests must also have the corresponding implementation file;
+`.test.ts`, `.spec.ts`, and tests in a nested directory do not satisfy this rule. Enum and type
+modules use `.enum.ts` and `.type.ts` respectively, without required test siblings.
+
+Run `npm run lint` to check the repository or `npm run lint:fix` to apply available fixes. Naming
+and missing-sibling errors require creating or moving the appropriate files. Avoid ESLint's
+file-content cache because sibling changes must be checked on every run. File presence does not
+verify the assertions or replace the coverage requirements. When changing the local lint rules,
+add regression cases to `eslint/repository-plugin.unit.test.js`; `npm run test:lint` runs these
+tooling tests with Node.js's built-in runner.
+
+ESLint 10 and its parser dependencies require Node.js 22.13+ or 24+; use the development version
+in `.nvmrc` for lint commands. CI runs linting and lint-rule tests on that version. The Node.js
+22.12.0 job retains the existing library compatibility checks, and consumer engines are unchanged.
+The `typescript` dependency aliases Microsoft's TypeScript 6 compatibility package for
+typescript-eslint's parser API, while `@typescript/native` aliases TypeScript 7.0.2 and supplies
+`tsc` for builds and type checking. Keep these aliases until
+typescript-eslint supports the TypeScript 7 API. Linting uses syntax rules; `npm run tsc` remains
+the type-checking step.
 
 Add or update JSDoc for each new or changed named production function, including internal helpers.
 Describe accepted formats, normalization, parameters, return values, exceptions, examples, and
@@ -104,6 +127,8 @@ Before submitting code changes, run:
 
 ```sh
 npm run format
+npm run lint
+npm run test:lint
 npm run tsc
 npm run test:coverage
 npm run build
@@ -118,8 +143,9 @@ npm exec -- prettier .github/CONTRIBUTING.md --write
 For documentation-only changes, check formatting and affected examples and links. Review any
 formatter diff for unrelated edits.
 
-The pre-push hook runs formatting, type checking, and coverage. CI also runs these checks and
-builds on Node.js 22.12.0 and the version in `.nvmrc`, then installs a packed tarball in a clean
+The pre-push hook runs formatting, linting, lint-rule tests, type checking, and coverage.
+CI runs formatting, type checking, coverage, and builds on Node.js 22.12.0 and the version in
+`.nvmrc`, with linting and lint-rule tests on the latter, then installs a packed tarball in a clean
 consumer to verify JavaScript import, Node.js require, and TypeScript entry points.
 
 ## Submit a pull request

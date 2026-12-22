@@ -76,6 +76,8 @@ Prepare the version on `release/1.0.2`:
 ```sh
 npm version 1.0.2 --no-git-tag-version
 npm run format
+npm run lint
+npm run test:lint
 npm run tsc
 npm run test:coverage
 npm run build
@@ -147,8 +149,8 @@ and select the run for your tag. The workflow performs these jobs in order:
 1. **Validate release tag:** verifies package destination, names, versions, tag syntax, and
    membership in `master` history.
 2. **Release checks:** runs formatting, type checking, 100% coverage, builds, and packed consumer
-   checks on Node.js 22.12.0 and the version in `.nvmrc`. Consumer checks cover JavaScript import,
-   Node.js require, and TypeScript entry points.
+   checks on Node.js 22.12.0 and the version in `.nvmrc`, plus linting and lint-rule tests on the
+   `.nvmrc` version. Consumer checks cover JavaScript import, Node.js require, and TypeScript entry points.
 3. **Publish to npm:** downloads the verified `npm-package` tarball and publishes it with public
    access using OIDC. Complete any GitHub environment approval if configured.
 4. **Create GitHub release:** creates a release for the tag with generated notes.

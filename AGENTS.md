@@ -23,9 +23,10 @@ TypeScript declarations to the public npm registry.
 | `docs/DRIVER-LICENSES.md`               | Driving-licence jurisdictions, representations, checks, and sources.    |
 | `README.md`                             | Library overview, consumer installation, usage, and API links.          |
 | `vitest.config.ts`                      | Test discovery, isolation, and coverage requirements.                   |
+| `eslint.config.js` / `eslint/`          | ESLint configuration, repository rules, and their tooling tests.        |
 | `tsconfig.json` / `tsconfig.build.json` | Development type checking / package emission.                           |
 | `.github/workflows/`                    | CI, reusable quality checks, and releases.                              |
-| `.husky/pre-push`                       | Formatting, type checking, and coverage checks before pushing.          |
+| `.husky/pre-push`                       | Formatting, linting, type checking, and coverage checks before pushing. |
 | `dist/`, `coverage/`, `node_modules/`   | Generated output; do not edit or commit.                                |
 
 Keep each validator in `src/validators/<kebab-case-name>/<kebab-case-name>.validator.ts`, with its tests
@@ -48,6 +49,9 @@ Use npm and maintain `package-lock.json` when dependencies change.
 | ------------------------------------------ | --------------------------------------------------------------------- |
 | `npm run format`                           | Check formatting throughout the project.                              |
 | `npm run format:fix`                       | Format the project; review the diff for unrelated edits.              |
+| `npm run lint`                             | Check code, source filenames, and colocated unit test files.          |
+| `npm run lint:fix`                         | Apply available ESLint fixes; review the diff.                        |
+| `npm run test:lint`                        | Run the repository ESLint rules' Node.js test suite.                  |
 | `npm run tsc`                              | Type-check implementation, tests, and TypeScript configuration files. |
 | `npm test`                                 | Run all unit tests once.                                              |
 | `npm run test:watch`                       | Rerun tests during development.                                       |
@@ -57,7 +61,22 @@ Use npm and maintain `package-lock.json` when dependencies change.
 
 For formatting only the files you changed, use the installed formatter, for example
 `npm exec -- prettier AGENTS.md --check` or replace `--check` with `--write`.
-There is no separate lint script; formatting and TypeScript checks are distinct steps.
+Formatting, linting, and TypeScript checks are distinct steps. ESLint uses a flat configuration
+and recommended JavaScript/TypeScript rules, with Prettier handling formatting. Repository rules
+enforce the source paths above, including kebab-case names, matching folder/file stems, and exact
+validator/utility implementation and `.unit.test.ts` siblings in both directions. Enum and type
+modules do not require test siblings. Do not enable ESLint's file-content cache: removing a sibling
+must be detected even when an implementation's content has not changed. File presence does not
+replace behavioral tests or coverage.
+
+ESLint 10 and its parser dependencies require Node.js 22.13+ or 24+. Run lint commands with the
+development version in `.nvmrc`; CI runs linting and lint-rule tests on that version, while the
+Node.js 22.12.0 job retains the existing library compatibility checks. Consumer engines are unchanged.
+Until typescript-eslint supports the TypeScript 7 API, `typescript` aliases
+`@typescript/typescript6` for lint parsing, and `@typescript/native` aliases TypeScript 7.0.2 for
+the `tsc` executable. Builds and type checking
+continue to use TypeScript 7. Keep both aliases and the lockfile aligned; do not replace them with
+an unsupported compiler API or bypass peer dependency checks.
 
 ## Coding style
 
@@ -388,7 +407,7 @@ Verify IBAN mapping updates against an authoritative registry and add regression
 
 - Vitest runs in Node.js with `globals: false`. Import APIs such as `describe`, `it`,
   `expect`, and `vi` explicitly from `vitest`.
-- Only `src/**/*.unit.test.ts` is discovered. Colocate suites with implementations and
+- Vitest discovers only `src/**/*.unit.test.ts`. Colocate library suites with implementations and
   import the neighboring `.ts` source file. Cover public entry-point exports from a suite
   under `src/` when adding or changing the public API.
 - Name suites after their functions and tests after observable behavior. Use `it.each`
@@ -403,16 +422,19 @@ Verify IBAN mapping updates against an authoritative registry and add regression
 - Keep tests independent and deterministic. Mock history, spies, and stubbed environments
   and globals are cleaned up by configuration. Restore fake timers with
   `afterEach(() => vi.useRealTimers())` if used, and await asynchronous work if introduced.
-- Add `test/` only when shared fixtures or helpers are needed; suites remain under `src/`.
+- Add `test/` only when shared fixtures or helpers are needed; library suites remain under `src/`.
   Register any necessary global setup explicitly in `vitest.config.ts`.
+- Tooling tests for repository lint rules live in `eslint/*.unit.test.js` and run with Node.js's
+  built-in test runner via `npm run test:lint`. Keep temporary filesystem fixtures isolated and
+  remove them after each test. These files are outside library coverage and package emission.
 - Coverage requires **100% functions, branches, lines, and statements for each source file**.
   It includes `index.ts` and `src/**/*.ts`, including unimported implementations, and excludes
   tests and declaration files. Do not lower thresholds or exclude code to bypass a failure.
   Assertions must verify correctness as well as execute branches.
 
-For code changes, run formatting, type checking, the full coverage suite, and the build before
-finishing. Focused tests help during development but do not replace the full checks. For
-documentation-only changes, check formatting and any affected examples or links. Report the
+For code changes, run formatting, linting, lint-rule tests, type checking, the full coverage suite,
+and the build before finishing. Focused tests help during development but do not replace the full
+checks. For documentation-only changes, check formatting and any affected examples or links. Report the
 checks run and any failures or environment limitations accurately.
 
 ## Adding or changing functionality
@@ -439,7 +461,8 @@ with contribution pull requests. See `.github/CONTRIBUTING.md` for setup instruc
   subpaths are not exposed by `package.json`. Keep exports, declarations, and documentation
   in sync when changing the public surface.
 - CI runs formatting, type checking, coverage, and builds on both supported Node.js
-  configurations. It also installs a package tarball in a clean consumer and verifies
+  configurations. Linting and lint-rule tests additionally run on the `.nvmrc` version. CI also
+  installs a package tarball in a clean consumer and verifies
   JavaScript `import`, Node.js `require`, and TypeScript entry points. Preserve these
   checks when changing packaging or workflows.
 - `prepack` runs the build for `npm pack` and local publishing. Package contents are
